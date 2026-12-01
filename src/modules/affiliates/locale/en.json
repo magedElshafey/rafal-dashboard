@@ -208,6 +208,9 @@
       "paid": "Paid"
     },
     "applications": {
+      "unnamedCustomer": "Unnamed customer #{{id}}",
+      "decided_by": "Decision maker",
+      "affiliate_id": "Linked Affiliate ID",
       "unnamed": "Unnamed application #{{id}}",
       "total": "Applications in selected status: {{count}}",
       "emptyStatus": {

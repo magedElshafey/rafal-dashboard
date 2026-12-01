@@ -161,11 +161,14 @@ function ApplicationDetails({ id }: { id: number }) {
     retry: false,
   })
   const app = query.data
+  const customerName =
+    app?.customer.name.trim() || t('affiliates.applications.unnamedCustomer', { id: app?.customer.id })
+  const linkedAffiliateId = app?.status === 'approved' ? app.affiliate_id : approvedId
   if (!allowed) return null
   return (
     <main className="space-y-5">
       <DashboardPageHeader
-        title={app?.name || t('affiliates.applications.title')}
+        title={app ? customerName : t('affiliates.applications.title')}
         actions={
           <Button asChild variant="outline">
             <Link to={Routes.affiliateApplications}>{t('affiliates.applications.title')}</Link>
@@ -182,8 +185,8 @@ function ApplicationDetails({ id }: { id: number }) {
         hasData={Boolean(app)}
         onRetry={query.refetch}
       >
-        {approvedId ? (
-          <Link className="underline focus-visible:outline-ring" to={Routes.affiliateDetailPath(approvedId)}>
+        {linkedAffiliateId ? (
+          <Link className="underline focus-visible:outline-ring" to={Routes.affiliateDetailPath(linkedAffiliateId)}>
             {t('affiliates.detail.title')}
           </Link>
         ) : null}
@@ -192,7 +195,6 @@ function ApplicationDetails({ id }: { id: number }) {
             <dl className="grid gap-4 sm:grid-cols-2">
               {(
                 [
-                  'phone',
                   'platform',
                   'followers_range',
                   'email',
@@ -200,6 +202,8 @@ function ApplicationDetails({ id }: { id: number }) {
                   'promotion_plan',
                   'rejection_reason',
                   'decided_at',
+                  'decided_by',
+                  'affiliate_id',
                 ] as const
               ).map((field) => (
                 <ResponsiveDataFact key={field} label={t('affiliates.applications.' + field)}>
@@ -214,7 +218,7 @@ function ApplicationDetails({ id }: { id: number }) {
             <dl className="grid gap-4 sm:grid-cols-2">
               {(['name', 'phone', 'account_email', 'customer_since', 'orders_count'] as const).map((field) => (
                 <ResponsiveDataFact key={field} label={t('affiliates.applications.' + field)}>
-                  <bdi>{app.customer[field] ?? '—'}</bdi>
+                  <bdi>{field === 'name' ? customerName : (app.customer[field] ?? '—')}</bdi>
                 </ResponsiveDataFact>
               ))}
             </dl>

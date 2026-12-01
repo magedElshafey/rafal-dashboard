@@ -20,7 +20,7 @@ const applicationIndex = successSchema.extend({
   meta: paginationSchema.extend({ pending_count: z.number().int().nonnegative() }),
 })
 const applicationDetail = successSchema.extend({
-  data: applicationSchema.extend({
+  data: applicationSchema.omit({ name: true, phone: true }).extend({
     customer: z.object({
       id,
       name: z.string(),
@@ -37,6 +37,8 @@ const applicationDetail = successSchema.extend({
     suggested_code_message: z.string().nullish(),
     rejection_reason: z.string().nullish(),
     decided_at: z.string().nullish(),
+    decided_by: z.string().nullable(),
+    affiliate_id: id.nullable(),
   }),
 })
 const payoutSchema = z.object({

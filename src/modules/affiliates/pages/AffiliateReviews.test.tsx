@@ -37,6 +37,8 @@ const row = {
 }
 const detail = {
   ...row,
+  affiliate_id: null,
+  decided_by: null,
   customer: {
     id: 8,
     name: 'Synthetic customer',
@@ -150,7 +152,7 @@ describe('Affiliate application and payout UI', () => {
   it('approves the edited code once, shows SMS failure and links the returned Affiliate', async () => {
     const user = userEvent.setup()
     mount()
-    expect(await screen.findByText('Synthetic customer')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Synthetic customer' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Approve application' }))
     const dialog = await screen.findByRole('alertdialog')
     const input = within(dialog).getByRole('textbox', { name: 'Affiliate code' })

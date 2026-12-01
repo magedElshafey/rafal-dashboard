@@ -212,6 +212,9 @@
       "paid": "مدفوع"
     },
     "applications": {
+      "unnamedCustomer": "عميل بدون اسم #{{id}}",
+      "decided_by": "صاحب القرار",
+      "affiliate_id": "رقم المسوّق المرتبط",
       "unnamed": "طلب بدون اسم #{{id}}",
       "total": "عدد الطلبات في الحالة المحددة: {{count}}",
       "emptyStatus": {

@@ -284,6 +284,8 @@ describe('Documented review service subsets', () => {
           orders_count: 2,
         },
         decided_at: null,
+        decided_by: null,
+        affiliate_id: null,
         rejection_reason: null,
         proposed_code: 'CODE1',
         suggested_code_unavailable: true,
