@@ -1,20 +1,34 @@
-import env from '@/config/env'
-import { bannersMockTransport } from '@/modules/banners/mocks/banners.mock'
 import type {
   Banner,
   BannerPayload,
   BannerResponse,
+  BannersFilters,
   BannersIndexResponse,
   DeleteBannerResponse,
 } from '@/modules/banners/types/banner.types'
+import { emptyBannersFilters, serializeBannersFilters } from '@/modules/banners/utils/banner-filters'
 import { $http } from '@/utils/http'
 
-type RawBanner = Omit<Banner, 'sort_order'> & { sort_order: number | string }
+import { bannerPositions } from '../types/banner.types'
+import { normalizeBannerDestinationId } from '../utils/banner.utils'
+
+type RawBanner = Omit<Banner, 'sort_order' | 'product_id' | 'category_id' | 'position'> & {
+  sort_order: number | string
+  product_id?: number | string | null
+  category_id?: number | string | null
+  position?: string | null
+}
 type RawBannerResponse = Omit<BannerResponse, 'data'> & { data: RawBanner }
 type RawBannersIndexResponse = Omit<BannersIndexResponse, 'data'> & { data: RawBanner[] }
 
 export function normalizeBanner(banner: RawBanner): Banner {
-  return { ...banner, sort_order: Number(banner.sort_order) }
+  return {
+    ...banner,
+    sort_order: Number(banner.sort_order),
+    product_id: normalizeBannerDestinationId(banner.product_id),
+    category_id: normalizeBannerDestinationId(banner.category_id),
+    position: bannerPositions.find(position => position === banner.position) ?? null,
+  }
 }
 
 function normalizeResponse(response: RawBannerResponse): BannerResponse {
@@ -26,14 +40,24 @@ function appendOptional(body: FormData, key: string, value: string | null) {
 }
 
 export function serializeBanner(payload: BannerPayload) {
+  const product = normalizeBannerDestinationId(payload.product_id)
+  const category = normalizeBannerDestinationId(payload.category_id)
+  if (!bannerPositions.includes(payload.position) ||
+    !((product !== null && Number.isSafeInteger(product) && category === null) ||
+      (category !== null && Number.isSafeInteger(category) && product === null))) {
+    throw new Error('Invalid banner destination or position')
+  }
   const body = new FormData()
-  body.set('placement', payload.placement)
+  body.set('position', payload.position)
+  // Existing Laravel multipart convention: an empty field clears a nullable ID.
+  body.set('product_id', product === null ? '' : String(product))
+  body.set('category_id', category === null ? '' : String(category))
+  body.set('placement', 'home')
   body.set('title[ar]', payload.title.ar)
   body.set('title[en]', payload.title.en)
   body.set('platform', payload.platform)
   body.set('is_active', payload.is_active ? '1' : '0')
   body.set('sort_order', String(payload.sort_order))
-  appendOptional(body, 'link_url', payload.link_url)
   appendOptional(body, 'starts_at', payload.starts_at)
   appendOptional(body, 'ends_at', payload.ends_at)
   if (payload.image) body.set('image', payload.image)
@@ -41,10 +65,10 @@ export function serializeBanner(payload: BannerPayload) {
 }
 
 const bannersHttpTransport = {
-  async list(page: number, signal?: AbortSignal) {
+  async list(page: number, signal?: AbortSignal, filters: BannersFilters = emptyBannersFilters) {
     const response = await $http.get<RawBannersIndexResponse>({
       url: '/dashboard/banners',
-      query: { page },
+      query: { ...serializeBannersFilters(filters), page },
       signal,
       suppressErrorNotification: true,
     })
@@ -88,11 +112,13 @@ const bannersHttpTransport = {
   },
 }
 
-const transport = env.BANNERS_USE_MOCK ? bannersMockTransport : bannersHttpTransport
-
 export const bannersService = {
-  async list(page: number, signal?: AbortSignal): Promise<PaginatedData<Banner>> {
-    const response = (await transport.list(page, signal)) as RawBannersIndexResponse
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: BannersFilters = emptyBannersFilters
+  ): Promise<PaginatedData<Banner>> {
+    const response = await bannersHttpTransport.list(page, signal, filters)
     const items = response.data.map(normalizeBanner)
     return {
       items,
@@ -110,13 +136,13 @@ export const bannersService = {
     }
   },
   async show(id: number, signal?: AbortSignal) {
-    return normalizeResponse((await transport.show(id, signal)) as RawBannerResponse)
+    return normalizeResponse(await bannersHttpTransport.show(id, signal))
   },
   async create(payload: BannerPayload) {
-    return normalizeResponse((await transport.create(payload)) as RawBannerResponse)
+    return normalizeResponse(await bannersHttpTransport.create(payload))
   },
   async update(id: number, payload: BannerPayload) {
-    return normalizeResponse((await transport.update(id, payload)) as RawBannerResponse)
+    return normalizeResponse(await bannersHttpTransport.update(id, payload))
   },
-  delete: (id: number) => transport.delete(id),
+  delete: (id: number) => bannersHttpTransport.delete(id),
 }

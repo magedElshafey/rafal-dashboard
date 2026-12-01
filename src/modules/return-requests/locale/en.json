@@ -1,0 +1,113 @@
+{
+  "returnRequests": {
+    "invalidRows": "Some return requests could not be displayed because their data is invalid. This list is incomplete.",
+    "invalidRowDiagnostic": "Page {{page}}, row {{row}} - invalid fields:",
+    "direction": "ltr",
+    "title": "Return Requests",
+    "details": "Return Request Details",
+    "workspace": {
+      "notFound": "Return request not found",
+      "notFoundDescription": "This return request is unavailable or the link is invalid.",
+      "reviewDecision": "Review decision",
+      "decisionSummary": "Decision summary",
+      "requestStatus": "Request status",
+      "currentStatus": "Current status",
+      "reviewGuidance": "Review the customer's reason and order before confirming a decision. Approval changes the related order status to returned.",
+      "freshnessRequired": "Decisions are unavailable until the latest request details are loaded.",
+      "viewOrder": "View full order",
+      "viewOrderNamed": "View full order {{number}}",
+      "viewCustomer": "View customer",
+      "viewCustomerNamed": "View customer {{name}}",
+      "customerFallback": "Customer #{{id}}",
+      "adminFallback": "Admin #{{id}}",
+      "lifecycle": "Request lifecycle",
+      "submitted": "Request submitted",
+      "awaitingDecision": "Awaiting admin decision",
+      "metadata": "Metadata"
+    },
+    "requestTitle": "Return Request #{{id}}",
+    "listTitle": "Return Requests ({{count}})",
+    "empty": "No return requests",
+    "emptyDescription": "Return requests will appear here when customers submit them.",
+    "view": "View details",
+    "viewNamed": "View return request {{id}}",
+    "back": "Back to return requests",
+    "invalidId": "This return request ID is invalid.",
+    "unavailable": "Unavailable",
+    "loading": "Loading return requests",
+    "error": "Unable to load return requests",
+    "retry": "Try again",
+    "filters": {
+      "title": "Return request filters",
+      "all": "All",
+      "order": "Order",
+      "ordersEmpty": "No orders available.",
+      "ordersLoading": "Loading orders…",
+      "ordersLoadMore": "Load more orders",
+      "clearOrder": "Clear order",
+      "date_from": "Date from",
+      "date_to": "Date to",
+      "invalidRange": "The date-from value cannot be after the date-to value.",
+      "sortBy": "Sort by",
+      "sortDir": "Sort direction",
+      "sort": { "created_at": "Created date", "status": "Status" },
+      "direction": { "asc": "Ascending", "desc": "Descending" }
+    },
+    "fields": {
+      "id": "Request ID",
+      "order": "Order Number",
+      "user": "Customer",
+      "status": "Status",
+      "reason": "Reason",
+      "comment": "Customer Comment",
+      "decision": "Decision",
+      "decisionNote": "Decision Note",
+      "decidedBy": "Decided By",
+      "adminEmail": "Admin Email",
+      "decidedAt": "Decided At",
+      "createdAt": "Created At",
+      "updatedAt": "Updated At",
+      "actions": "Actions",
+      "orderStatus": "Order Status",
+      "name": "Name",
+      "email": "Email"
+    },
+    "sections": {
+      "request": "Return Request",
+      "order": "Order",
+      "customer": "Customer",
+      "reason": "Return Reason",
+      "decision": "Decision",
+      "dates": "Dates"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "reason": {
+      "damaged": "Damaged"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "confirmApproval": "Confirm Approval",
+      "confirmRejection": "Confirm Rejection",
+      "approveDescription": "Approve return request #{{id}}. The backend will update the related order transaction.",
+      "rejectDescription": "Reject return request #{{id}}. A decision note is required.",
+      "optionalDecisionNote": "Optional decision note",
+      "requiredDecisionNote": "Required decision note",
+      "cancel": "Cancel",
+      "submitting": "Submitting…"
+    },
+    "validation": {
+      "decisionNoteRequired": "Decision note is required."
+    },
+    "feedback": {
+      "approved": "Return request approved successfully",
+      "rejected": "Return request rejected successfully",
+      "approveError": "Could not approve the return request. Please try again.",
+      "rejectError": "Could not reject the return request. Please try again."
+    }
+  }
+}

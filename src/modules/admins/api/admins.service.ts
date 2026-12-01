@@ -1,13 +1,13 @@
-import env from '@/config/env'
-import { adminsMockTransport } from '@/modules/admins/mocks/admins.mock'
 import type {
   Admin,
   AdminResponse,
   AdminsIndexResponse,
+  AdminsFilters,
   CreateAdminPayload,
   DeleteAdminResponse,
   UpdateAdminPayload,
 } from '@/modules/admins/types/admin.types'
+import { emptyAdminsFilters, serializeAdminsFilters } from '@/modules/admins/utils/admin-filters'
 import { $http } from '@/utils/http'
 
 function appendRoles(body: FormData, roles: readonly string[]) {
@@ -33,10 +33,10 @@ export function serializeUpdateAdmin(payload: UpdateAdminPayload) {
 }
 
 const adminsHttpTransport = {
-  async list(page: number, signal?: AbortSignal) {
+  async list(page: number, signal?: AbortSignal, filters: AdminsFilters = emptyAdminsFilters) {
     const response = await $http.get<AdminsIndexResponse>({
       url: '/dashboard/admins',
-      query: { page },
+      query: { ...serializeAdminsFilters(filters), page },
       signal,
       suppressErrorNotification: true,
     })
@@ -80,11 +80,13 @@ const adminsHttpTransport = {
   },
 }
 
-const transport = env.ADMINS_USE_MOCK ? adminsMockTransport : adminsHttpTransport
-
 export const adminsService = {
-  async list(page: number, signal?: AbortSignal): Promise<PaginatedData<Admin>> {
-    const response = await transport.list(page, signal)
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: AdminsFilters = emptyAdminsFilters
+  ): Promise<PaginatedData<Admin>> {
+    const response = await adminsHttpTransport.list(page, signal, filters)
     return {
       items: response.data,
       paginate: {
@@ -100,8 +102,8 @@ export const adminsService = {
       extra: null,
     }
   },
-  show: (id: number, signal?: AbortSignal) => transport.show(id, signal),
-  create: (payload: CreateAdminPayload) => transport.create(payload),
-  update: (id: number, payload: UpdateAdminPayload) => transport.update(id, payload),
-  delete: (id: number) => transport.delete(id),
+  show: (id: number, signal?: AbortSignal) => adminsHttpTransport.show(id, signal),
+  create: (payload: CreateAdminPayload) => adminsHttpTransport.create(payload),
+  update: (id: number, payload: UpdateAdminPayload) => adminsHttpTransport.update(id, payload),
+  delete: (id: number) => adminsHttpTransport.delete(id),
 }

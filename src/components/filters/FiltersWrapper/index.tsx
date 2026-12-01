@@ -59,7 +59,7 @@ const FiltersWrapperDialog = ({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <header className="flex shrink-0 items-center justify-between bg-black-50  px-5 py-5">
-            <h2 className="text-lg text-neutral-800 font-semibold flex items-center gap-2">
+            <h2 className="text-lg text-foreground font-semibold flex items-center gap-2">
               {typeof title === 'string' ? (
                 <>
                   <Funnel aria-hidden="true" className="size-4" />
@@ -192,8 +192,8 @@ const FiltersWrapper = ({
   const handleResetDraft = useCallback(() => {
     setDraftQuery(null)
     onReset?.()
-    forwardReplaceQueries(managedFilterNames, null, queryUpdateOptions)
-  }, [forwardReplaceQueries, managedFilterNames, onReset, queryUpdateOptions])
+    forwardReplaceQueries([searchName, ...managedFilterNames], null, queryUpdateOptions)
+  }, [forwardReplaceQueries, managedFilterNames, onReset, queryUpdateOptions, searchName])
 
   const handleCancel = useCallback(() => {
     onCancel?.()
@@ -201,7 +201,11 @@ const FiltersWrapper = ({
   }, [handleOpenChange, onCancel])
 
   const handleApply = useCallback(() => {
-    const nextDraftQuery = onApply?.(draftQuery) ?? draftQuery
+    const applyResult = onApply?.(draftQuery)
+
+    if (applyResult === false) return
+
+    const nextDraftQuery = applyResult ?? draftQuery
 
     forwardReplaceQueries(managedFilterNames, nextDraftQuery, queryUpdateOptions)
     handleOpenChange(false)
@@ -226,16 +230,18 @@ const FiltersWrapper = ({
           )}
 
           {shouldRenderFilterTrigger && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
               onClick={handleFilterClick}
               className={cn(
-                'flex   items-center justify-center gap-1  rounded-lg  bg-black-50  text-sm text-neutral-800 font-semibold cursor-pointer min-h-12 w-full  px-5 md:w-auto',
+                'min-h-12 w-full rounded-lg border border-border bg-muted px-5 text-foreground hover:bg-accent focus-visible:ring-ring/20 md:w-auto',
                 buttonClassName
               )}
             >
+              <Funnel aria-hidden="true" />
               {resolvedFilterLabel}
-            </button>
+            </Button>
           )}
         </div>
       )}

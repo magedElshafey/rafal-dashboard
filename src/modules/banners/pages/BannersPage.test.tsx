@@ -1,17 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { bannersService } from '@/modules/banners/api/banners.service'
-import { resetBannersMock, seedBannersMock } from '@/modules/banners/mocks/banners.mock'
 import BannersPage from '@/modules/banners/pages/BannersPage'
-import type { Banner } from '@/modules/banners/types/banner.types'
+import type { Banner, BannerPayload } from '@/modules/banners/types/banner.types'
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
+
+vi.mock('@/modules/products/hooks/useProducts', () => ({ useProducts: () => ({
+  data: { pages: [{ items: [{ id: 37, name: { en: 'Selected product', ar: 'المنتج المحدد' } }] }] },
+  isLoading: false, isFetching: false, hasNextPage: false, isError: false,
+}) }))
+vi.mock('@/modules/products/hooks/useProduct', () => ({ useProduct: () => ({ isLoading: false, isFetching: false, isError: false }) }))
+vi.mock('@/modules/categories/hooks/useCategories', () => ({ useCategories: () => ({
+  data: { pages: [{ items: [{ id: 12, name: { en: 'Selected category', ar: 'التصنيف المحدد' } }] }] },
+  isLoading: false, isFetching: false, hasNextPage: false, isError: false,
+}) }))
+vi.mock('@/modules/categories/hooks/useCategory', () => ({ useCategory: () => ({ isLoading: false, isFetching: false, isError: false }) }))
 
 class ResizeObserverMock {
   observe() {}
@@ -29,6 +40,9 @@ const banner = (id: number, title = `Banner ${id}`): Banner => ({
   placement: 'home',
   title: { ar: `لافتة ${id}`, en: title },
   link_url: null,
+  position: 'hero',
+  product_id: 37,
+  category_id: null,
   platform: 'both',
   starts_at: null,
   ends_at: null,
@@ -39,7 +53,66 @@ const banner = (id: number, title = `Banner ${id}`): Banner => ({
   updated_at: '2026-09-06T20:01:03+00:00',
 })
 
-function renderPage() {
+let banners: Banner[] = []
+
+function installServiceFixtures() {
+  const perPage = 15
+  vi.spyOn(bannersService, 'list').mockImplementation(async (page) => {
+    const start = (page - 1) * perPage
+    const items = banners.slice(start, start + perPage)
+    const totalPages = Math.max(1, Math.ceil(banners.length / perPage))
+    return {
+      items,
+      paginate: {
+        current_page: page,
+        total_pages: totalPages,
+        per_page: perPage,
+        total: banners.length,
+        count: items.length,
+        next_page_url: page < totalPages ? String(page + 1) : null,
+        prev_page_url: page > 1 ? String(page - 1) : null,
+      },
+      extra: null,
+    }
+  })
+  vi.spyOn(bannersService, 'show').mockImplementation(async (id) => {
+    const item = banners.find((candidate) => candidate.id === id)
+    if (!item) throw new Error('Banner not found')
+    return { success: true, message: 'ok', data: item }
+  })
+  vi.spyOn(bannersService, 'create').mockImplementation(async (payload: BannerPayload) => {
+    const id = Math.max(0, ...banners.map((item) => item.id)) + 1
+    const created: Banner = {
+      ...payload,
+      placement: 'home',
+      link_url: null,
+      id,
+      image_url: `https://example.test/banner-${id}.jpg`,
+      created_at: '2026-09-28T00:00:00+00:00',
+      updated_at: '2026-09-28T00:00:00+00:00',
+    }
+    banners.unshift(created)
+    return { success: true, message: 'created', data: created }
+  })
+  vi.spyOn(bannersService, 'update').mockImplementation(async (id, payload) => {
+    const index = banners.findIndex((item) => item.id === id)
+    if (index < 0) throw new Error('Banner not found')
+    const updated: Banner = {
+      ...banners[index],
+      ...payload,
+      placement: 'home',
+      image_url: payload.image ? `https://example.test/banner-${id}-replacement.jpg` : banners[index].image_url,
+    }
+    banners[index] = updated
+    return { success: true, message: 'updated', data: updated }
+  })
+  vi.spyOn(bannersService, 'delete').mockImplementation(async (id) => {
+    banners = banners.filter((item) => item.id !== id)
+    return { success: true, message: 'deleted' }
+  })
+}
+
+function renderPage(initialEntry = '/dashboard/banners') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
@@ -47,7 +120,9 @@ function renderPage() {
     queryClient,
     ...render(
       <QueryClientProvider client={queryClient}>
-        <BannersPage />
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <BannersPage />
+        </MemoryRouter>
       </QueryClientProvider>
     ),
   }
@@ -59,6 +134,10 @@ async function openAction(user: ReturnType<typeof userEvent.setup>, title: strin
 }
 
 async function fillRequiredCreate(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: /^Position/ }))
+  await user.click(await screen.findByRole('option', { name: 'Hero' }))
+  await user.click(screen.getByRole('combobox', { name: /^Product/ }))
+  await user.click(await screen.findByRole('option', { name: 'Selected product' }))
   await user.type(screen.getByRole('textbox', { name: /^Arabic Title/ }), 'عنوان جديد')
   await user.type(screen.getByRole('textbox', { name: /^English Title/ }), 'New banner')
   await user.upload(screen.getByLabelText('Browse images'), new File(['image'], 'banner.png', { type: 'image/png' }))
@@ -66,7 +145,13 @@ async function fillRequiredCreate(user: ReturnType<typeof userEvent.setup>) {
 
 describe('BannersPage', () => {
   beforeEach(async () => {
-    resetBannersMock()
+    banners = [
+      {
+        ...banner(42, 'New collection arrived'),
+        title: { ar: 'مجموعة جديدة وصلت', en: 'New collection arrived' },
+      },
+    ]
+    installServiceFixtures()
     toastMocks.success.mockReset()
     toastMocks.error.mockReset()
     URL.createObjectURL = vi.fn(() => 'blob:banner-preview')
@@ -76,9 +161,9 @@ describe('BannersPage', () => {
 
   afterEach(() => vi.restoreAllMocks())
 
-  it('renders mirrored responsive data, localized titles, infinite pagination, and no search or filters', async () => {
-    seedBannersMock(Array.from({ length: 16 }, (_, index) => banner(index + 1)))
-    const list = vi.spyOn(bannersService, 'list')
+  it('renders mirrored responsive data, localized titles, infinite pagination, and no search', async () => {
+    banners = Array.from({ length: 16 }, (_, index) => banner(index + 1))
+    const list = vi.mocked(bannersService.list)
     renderPage()
     expect(screen.getByTestId('query-loading-state')).toBeInTheDocument()
     expect(document.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(8)
@@ -87,14 +172,75 @@ describe('BannersPage', () => {
     expect(document.querySelector('[data-slot="responsive-data-desktop"]')).toBeInTheDocument()
     expect(document.querySelector('[data-slot="responsive-data-mobile-cards"]')).toBeInTheDocument()
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-    expect(screen.queryByText(/filter/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
+  })
+
+  it('keeps drafts unapplied, retains filters on next pages, restarts pagination, and resets', async () => {
+    banners = Array.from({ length: 16 }, (_, index) => banner(index + 1))
+    const list = vi.mocked(bannersService.list)
+    const user = userEvent.setup()
+    renderPage('/dashboard/banners?page=4&platform=web&is_active=0&active_now=1')
+
+    await waitFor(() =>
+      expect(
+        list.mock.calls.some(
+          ([page, , filters]) =>
+            page === 2 && filters?.platform === 'web' && filters.isActive === false && filters.activeNow === true
+        )
+      ).toBe(true)
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    const appliedRequestCount = list.mock.calls.length
+    await user.click(screen.getByRole('combobox', { name: 'Sort by' }))
+    await user.click(await screen.findByRole('option', { name: 'Starts at' }))
+    expect(list).toHaveBeenCalledTimes(appliedRequestCount)
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    await waitFor(() =>
+      expect(
+        list.mock.calls.some(
+          ([page, , filters]) =>
+            page === 1 &&
+            filters?.platform === 'web' &&
+            filters.isActive === false &&
+            filters.activeNow === true &&
+            filters.sortBy === 'starts_at'
+        )
+      ).toBe(true)
+    )
+    await waitFor(() =>
+      expect(
+        list.mock.calls.some(
+          ([page, , filters]) =>
+            page === 2 &&
+            filters?.platform === 'web' &&
+            filters.isActive === false &&
+            filters.activeNow === true &&
+            filters.sortBy === 'starts_at'
+        )
+      ).toBe(true)
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await waitFor(() =>
+      expect(
+        list.mock.calls.some(
+          ([page, , filters]) =>
+            page === 1 &&
+            filters?.platform === null &&
+            filters.isActive === null &&
+            filters.activeNow === null &&
+            filters.sortBy === null
+        )
+      ).toBe(true)
+    )
   })
 
   it('uses the shared empty and safe retry states', async () => {
-    seedBannersMock([])
-    const originalList = bannersService.list
-    const list = vi.spyOn(bannersService, 'list').mockRejectedValueOnce(new Error('unsafe details'))
-    list.mockImplementation(originalList)
+    banners = []
+    vi.mocked(bannersService.list).mockRejectedValueOnce(new Error('unsafe details'))
     const user = userEvent.setup()
     renderPage()
     expect(await screen.findByTestId('query-state-loading-error')).toBeInTheDocument()
@@ -126,18 +272,16 @@ describe('BannersPage', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('creates with selected placement/platform, optional link/schedule, normalized order, and image', async () => {
+  it('creates without a placement selector and with selected platform, required destination/position and optional schedule, normalized order, and image', async () => {
     const create = vi.spyOn(bannersService, 'create')
     const user = userEvent.setup()
     renderPage()
     await screen.findAllByText('New collection arrived')
     await user.click(screen.getByRole('button', { name: 'Create Banner' }))
     await fillRequiredCreate(user)
-    await user.click(screen.getByRole('combobox', { name: /^Placement/ }))
-    await user.click(screen.getByRole('option', { name: 'Splash' }))
+    expect(screen.queryByRole('combobox', { name: /^Placement/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('combobox', { name: /^Platform/ }))
     await user.click(screen.getByRole('option', { name: 'Web' }))
-    await user.type(screen.getByRole('textbox', { name: 'Link URL' }), '/products/example')
     const order = screen.getByRole('spinbutton', { name: /^Sort Order/ })
     await user.clear(order)
     await user.type(order, '3')
@@ -147,9 +291,8 @@ describe('BannersPage', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         title: { ar: 'عنوان جديد', en: 'New banner' },
-        placement: 'splash',
         platform: 'web',
-        link_url: '/products/example',
+        position: 'hero', product_id: 37, category_id: null,
         sort_order: 3,
         image: expect.objectContaining({ name: 'banner.png' }),
       })
@@ -179,14 +322,16 @@ describe('BannersPage', () => {
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'New collection arrived', 'Edit')
-    expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).toBeInTheDocument()
     expect(await screen.findByRole('textbox', { name: /^English Title/ })).toHaveValue('New collection arrived')
     expect(show).toHaveBeenCalledWith(42, expect.any(AbortSignal))
     expect(screen.getByRole('img', { name: 'New collection arrived' })).toHaveAttribute(
       'src',
       expect.stringMatching(/^https:/)
     )
-    expect(screen.getByRole('combobox', { name: /^Placement/ })).toHaveTextContent('Home')
+    expect(screen.queryByRole('combobox', { name: /^Placement/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: /^Position/ })).toHaveTextContent('Hero')
+    expect(screen.getByRole('combobox', { name: /^Destination Type/i })).toHaveTextContent('Product')
+    expect(screen.getByRole('combobox', { name: /^Product/ })).toHaveTextContent('Selected product')
     expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled()
     expect(update).not.toHaveBeenCalled()
   })
@@ -230,9 +375,7 @@ describe('BannersPage', () => {
   })
 
   it('shows a safe detail retry state', async () => {
-    const originalShow = bannersService.show
-    const show = vi.spyOn(bannersService, 'show').mockRejectedValueOnce(new Error('unsafe detail'))
-    show.mockImplementation(originalShow)
+    vi.mocked(bannersService.show).mockRejectedValueOnce(new Error('unsafe detail'))
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'New collection arrived', 'Edit')
@@ -244,8 +387,8 @@ describe('BannersPage', () => {
   })
 
   it('requires delete confirmation and removes the banner', async () => {
-    seedBannersMock([banner(8, 'Disposable banner')])
-    const remove = vi.spyOn(bannersService, 'delete')
+    banners = [banner(8, 'Disposable banner')]
+    const remove = vi.mocked(bannersService.delete)
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'Disposable banner', 'Delete')

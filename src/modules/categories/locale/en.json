@@ -8,13 +8,46 @@
     "total_other": "{{count}} categories",
     "loadingMore": "Loading more categories",
     "noImage": "No image",
+    "details": {
+      "title": "Category details",
+      "back": "Back to Categories",
+      "overview": "Overview",
+      "id": "Category ID",
+      "slug": "Slug",
+      "description": "Description",
+      "hierarchy": "Hierarchy",
+      "metadata": "Dates",
+      "createdAt": "Created at",
+      "updatedAt": "Updated at",
+      "notFound": {
+        "title": "Category not found",
+        "description": "This category is unavailable or the link is invalid."
+      }
+    },
+    "filters": {
+      "title": "Category filters",
+      "all": "All",
+      "yes": "Yes",
+      "no": "No",
+      "is_active": "Active",
+      "created_from": "Created from",
+      "created_to": "Created to",
+      "sortBy": "Sort by",
+      "sortDir": "Sort direction",
+      "invalidRange": "The created-from date cannot be after the created-to date.",
+      "sort": {
+        "sort_order": "Sort order",
+        "name": "Name",
+        "created_at": "Created date"
+      },
+      "direction": { "asc": "Ascending", "desc": "Descending" }
+    },
     "fields": {
       "image": "Image",
       "currentImage": "Current Image",
       "name": "Name",
       "nameAr": "Arabic Name",
       "nameEn": "English Name",
-      "slug": "Slug",
       "descriptionAr": "Arabic Description",
       "descriptionEn": "English Description",
       "parent": "Parent Category",
@@ -40,10 +73,11 @@
     "status": { "active": "Active", "inactive": "Inactive" },
     "form": {
       "createDescription": "Add bilingual category details and hierarchy settings.",
-      "editDescription": "Update category details and hierarchy settings.",
-      "imageReadOnly": "Image editing is unavailable until the backend upload contract is confirmed."
+      "editDescription": "Update category details, image, and hierarchy settings."
     },
     "actions": {
+      "view": "View",
+      "viewNamed": "View {{name}}",
       "label": "Actions",
       "create": "Create",
       "createAnother": "Create & Create Another",
@@ -76,10 +110,10 @@
     "validation": {
       "nameArRequired": "Arabic name is required.",
       "nameEnRequired": "English name is required.",
-      "slugRequired": "Slug is required.",
       "sortRequired": "Sort order is required.",
       "sortInteger": "Sort order must be an integer.",
-      "sortNonNegative": "Sort order cannot be negative."
+      "sortNonNegative": "Sort order cannot be negative.",
+      "imageRequired": "An image is required."
     }
   }
 }

@@ -1,0 +1,75 @@
+# Prepared assumptions and verified settings results
+
+## Dashboard Integration & QA reconciliation - 2026-11-26
+
+Evidence source: user-reported live Laravel results, not new requests by this agent. Local mocks establish frontend behavior only; no browser integration run has been completed.
+
+| Area | Current frontend / verified evidence | Remaining acceptance |
+| --- | --- | --- |
+| Settings | Nullable GET/form; positive published ID required for six-field PUT. Null PUT rejected; unchanged read-back and published ID 9 PUT/persistence VERIFIED_AGAINST_LIVE_API. String Settings title and localized Static Pages titles supported. | Browser selection/pagination and settings-only staff page access; no initial-only null inference. |
+| List | URL pagination/search/status and meta.totals supported; live success VERIFIED_AGAINST_LIVE_API. Decimal strings retained without financial arithmetic. | Browser filter/back navigation and populated page rendering. |
+| Generate Code, Details, Date Range, Edit, Suspend, Reactivate | Successful requests VERIFIED_AGAINST_LIVE_API. Reactivate requires a reason; omitted body returned HTTP 422. Existing service/dialog require nonblank reason and send trimmed text. Active status retains the returned reactivation reason. | Local fix preserves status_reason in detail schema/model/adapter and renders it for active and suspended status. Browser reconciliation still pending. |
+| Nullable details | Null application_id/login timestamps and empty orders/payouts accepted. Unused nullable user_id and bank fields are excluded from the UI model. | Populated history row semantics and history pagination still unverified; date-range success does not prove these. |
+| Create | BACKEND_BUG_VERIFIED: record persisted, then serialization failed with Attempt to read property "value" on null in AffiliateDetailResource.php:39. | Backend must fix serialization and provide a safely reconciled successful create response. No blind replay. Local create retry remains false; network/5xx/malformed-response errors show an unconfirmed-result warning, preserve the open draft and disable resubmission in the mounted drawer, including reopen. Route reload is not proof of noncreation; reconcile the record with Backend before creating again. |
+| CSV | Endpoint success VERIFIED_AGAINST_LIVE_API. Existing Blob anchor download, sanitized header filename and affiliates.csv fallback are tested locally, including URL cleanup. | Real browser file save, actual CSV MIME and cross-origin Content-Disposition exposure remain browser checks. |
+| Applications / Payouts | Only empty-list responses VERIFIED_AGAINST_LIVE_API. | Populated lists/details, decisions and financial transitions remain unverified. No financial or SMS mutations authorized in this task. |
+| Authorization | Unknown grants fail closed; verified grants are in-memory and token-bound. Changes cancel/evict Affiliate queries and fence obsolete mutation results. All four release flags remain false. | Authoritative staff permissions hydration is absent; positive real-browser access remains blocked pending verified source integration and separate release authorization. |
+
+
+2026-11-26. The reconciliation table above classifies the latest live results. The preparation table below records remaining shape/browser checks; it does not negate reported endpoint success. Local fixtures prove only frontend behavior. Document 10 tracks the permissions dependency and create serialization defect.
+
+| Surface | Prepared interpretation | Required observation |
+| --- | --- | --- |
+| Code generation | GET /dashboard/affiliates/generate-code?name=; common success envelope with data.code, 4-20 alphanumeric characters. Suggestion is unreserved. Manual input survives failures and edits while pending. | Verify response key, name parameter and actual code format with disposable data. |
+| Affiliate detail | Existing profile plus optional pending, approved_unpaid and paid decimal strings; orders/payouts are arrays or data collections with optional meta.current_page/last_page. Missing/malformed optional sections render unavailable, never zero. | GET a populated detail and compare actual nesting. The assumed history page parameters are orders_page/payouts_page, combined with from/to. Verify each page changes and no repeated page; revise adapter if actual names differ. |
+| History rows | Positive id, optional status/created_at, amount/commission/total/adjustment_amount exact decimal strings. No client financial calculations. | Verify row meaning and identifiers before activating links. Missing sections stay unavailable. |
+| Payout enrichment | Optional amount, created_at, transfer_reference, transferred_at, rejection_reason; detail payout identity/status required. Available balance may be absent/null and renders unavailable. | Compare pending/paid/rejected read-only examples. Never log full IBAN. |
+| Settings | Nullable GET/form initialization; PUT requires a positive selected published-page ID and all six fields. Null/invalid IDs are blocked before transport. Selected metadata and numeric/string money normalization are preserved. | GET null and unchanged settings after rejection are VERIFIED_AGAINST_LIVE_API. Null PUT is REJECTED_BY_LIVE_VALIDATION. Published-ID 9 PUT and persisted read-back are VERIFIED_AGAINST_LIVE_API; no initial-only null rule is inferred. |
+| Permissions | V for list/detail/applications/export; M for create/generator/profile/status/reset/application decisions; V-or-S settings reads, S writes; P payout reads/decisions. All gated by release readiness. | Test independent grant sets after authoritative hydration. Do not derive grants from the assignable catalog or labels. |
+| Financial acknowledgments | Parse common success envelope, invalidate relevant caches and read authoritative details. Network/5xx/malformed results block resubmission even if fresh GET still returns pending; 409 reconciles without replay. Date defaults to local calendar today, with no future date. | Authorized disposable transition testing only after explicit approval. Verify business-date behavior during acceptance, not a separate frontend permission system. |
+| Remaining routine reads | Totals scope, CSV MIME/filename, selected-page metadata and application optional fields use existing documented shapes and safe absence handling. | Capture sanitized shapes from authorized GET/export and update adapters only when observed evidence differs. |
+
+The supplied endpoint observations above and settings observations below are labeled live-verified only to their stated extent. No messages have been sent. No raw customer responses, credentials or bank identifiers are included here.
+
+## Verified settings read/write distinction - 2026-11-26
+
+Evidence supplied by the user from a live Laravel smoke test; no new live requests were made by the agent in this alignment task. Exact HTTP status numbers were not supplied.
+
+| Observation | Classification |
+| --- | --- |
+| GET /api/v1/dashboard/affiliate-settings succeeded with terms_page_id: null and terms_page: null | VERIFIED_AGAINST_LIVE_API |
+| Full six-field PUT with terms_page_id: null returned success: false and terms_page_id validation errors | REJECTED_BY_LIVE_VALIDATION |
+| Follow-up GET confirmed every original setting unchanged | VERIFIED_AGAINST_LIVE_API |
+| Full six-field PUT with published Static Page ID 9 succeeded | VERIFIED_AGAINST_LIVE_API |
+| Subsequent GET confirmed ID 9 persisted and all other settings unchanged; enabled and applications_enabled remain false | VERIFIED_AGAINST_LIVE_API |
+| Settings terms_page.title is a plain string; Static Pages list titles are localized { ar, en } objects | VERIFIED_AGAINST_LIVE_API |
+
+The initial observed settings were enabled=false, applications_enabled=false, customer_discount_percent=10, commission_percent=10, min_payout=100, terms_page_id=null and terms_page=null. The rejected PUT message and errors.terms_page_id[0] both read: "يرجى اختيار صفحة الشروط".
+
+This proves null is readable, the tested null write is rejected, and the tested published-ID 9 write succeeds and persists. It does not prove null is an initial-only state or establish a lifecycle rule. The existing parser and selector support both the verified plain-string Settings title and localized Static Pages titles. Read/form types remain nullable; the write type requires a number, with positive safe-integer guards and a published-page check before form submission. All six PUT fields, selected-page metadata, pagination, 422 feedback and draft preservation remain supported. Authorization and release gates are unchanged.
+
+<details>
+<summary>Historical record before this frontend completion task; superseded by the active status above</summary>
+
+# Consolidated nonblocking Laravel missings
+
+2026-11-26. Evidence: approved extraction of the 2026-11-24 guide, not fresh PDF verification. The consolidated message is **READY TO SEND — NOT SENT**. Authorization, unsafe settings saves and financial decisions are tracked separately in document 10.
+
+| Missing detail / endpoint                                            | Frontend fallback and why safe                                                                                                                                                                                                               | Production acceptance / Backend confirmation                                                                |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Totals filter scope, GET affiliates                                  | Four cards now use documented pending, approved_unpaid, paid_this_month and open_requests count/amount, preserving exact SAR strings. Missing/malformed totals show unavailable; no row sums. Labels do not assert global or filtered scope. | Field names/types are no longer missing. Confirm only whether totals follow search/status filters.          |
+| Generator result, GET affiliates/generate-code                       | No request; manual or omitted optional creation code. No guessed key or overwritten draft.                                                                                                                                                   | Generator deferred; confirm envelope.                                                                       |
+| CSV headers, GET affiliates/export                                   | Accept nonempty CSV MIME only; reject JSON/error blobs. Shared filename sanitization defaults to affiliates.csv.                                                                                                                             | Confirm actual MIME/headers; other types fail closed.                                                       |
+| Optional profile/source metadata, GET affiliates/{id}                | Missing scalars show unavailable; no full bank field copied into profile DTOs.                                                                                                                                                               | Confirm scalar nullability/source enum; financial nesting is B03.                                           |
+| Reactivation reason bounds and status conflict shape                 | Require nonblank reason; additional bounds remain Backend 422. Reconcile HTTP 409 without Mock error codes.                                                                                                                                  | Confirm bounds/conflicts. Existing staff field maxima remain provisional UX limits, not Backend guarantees. |
+| Application/payout pagination details                                | Adapt current_page/last_page/per_page/total to existing pagination. Malformed responses fail visibly; counts/order are never invented.                                                                                                       | Validate sanitized empty/multipage envelopes; guide does not fully enumerate these metadata fields.         |
+| Application decided_by and rejection SMS detail                      | Show date/reason, omit actor. Rejection uses authoritative success message, never fabricates sms_sent. Approval uses actual SMS result.                                                                                                      | Confirm actor/null shape and any rejection delivery fields.                                                 |
+| Application other_accounts and historical approved-Affiliate linkage | Omit unknown nested account representation. Immediate approval links returned Affiliate ID; reopened approved records have no guessed link.                                                                                                  | Enrichment incomplete; provide representation and persisted relationship if exposed.                        |
+| Minimum-payout precision beyond the documented numeric case          | Use the documented numeric request; range is validated. Explicit null/page clearing is now supported independently; live acceptance remains unverified (B02).                                                                                | Confirm any additional precision constraint; this does not block the valid numeric case.                    |
+| Selected terms-page metadata                                         | No options request while page access unknown; read-only selector has no guessed title. Null never becomes ID 0.                                                                                                                              | Confirm title representation; save/access uncertainty is B02.                                               |
+
+## One Backend message — READY TO SEND — NOT SENT
+
+Please provide sanitized examples for: (1) whether documented Affiliate totals follow search/status filters; (2) generator result; (3) CSV MIME/filename headers; (4) optional profile nullability/source enum, staff field limits and reactivation bounds; (5) empty/multipage application and payout metadata; (6) application decision actor, optional rejection delivery fields, other_accounts and any persisted approved-Affiliate relationship; and (7) selected terms-page metadata. Safe fallbacks omit unknown values, preserve server money, allow manual/omitted creation codes and use a CSV filename fallback. No reconfirmation is needed for the documented totals fields, numeric non-null settings case, full settings PUT, application decision requests, SMS-false behavior or 409 already-decided behavior. Urgent blockers have separate prepared messages in document 10. No message has been sent.
+
+</details>

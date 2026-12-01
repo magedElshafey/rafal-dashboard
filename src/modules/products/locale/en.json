@@ -1,0 +1,322 @@
+{
+  "products": {
+    "title": "Products",
+    "listTitle": "Product list",
+    "total_one": "{{count}} product",
+    "total_other": "{{count}} products",
+    "variantCount_one": "{{value}} variant",
+    "variantCount_other": "{{value}} variants",
+    "loadingMore": "Loading more products",
+    "noImage": "No product image",
+    "imageAlt": "Image of {{name}}",
+    "filters": {
+      "title": "Product filters",
+      "all": "All",
+      "yes": "Yes",
+      "no": "No",
+      "is_personalizable": "Personalizable",
+      "is_new_arrival": "New arrival",
+      "has_discount": "Has discount",
+      "price_min": "Minimum price",
+      "price_max": "Maximum price",
+      "created_from": "Created from",
+      "created_to": "Created to",
+      "sortBy": "Sort by",
+      "sortDir": "Sort direction",
+      "invalidRange": "The minimum value or start date cannot be after the maximum value or end date.",
+      "sort": {
+        "sort_order": "Sort order",
+        "name": "Name",
+        "base_price": "Base price",
+        "created_at": "Created date",
+        "rating_average": "Average rating"
+      },
+      "direction": { "asc": "Ascending", "desc": "Descending" }
+    },
+    "actions": {
+      "view": "View",
+      "viewNamed": "View {{name}}",
+      "create": "Create Product",
+      "creating": "Creating Product",
+      "save": "Save Changes",
+      "saving": "Saving Changes",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting",
+      "label": "Actions",
+      "forProduct": "Actions for {{name}}",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}",
+      "deleteImage": "Delete image",
+      "deletingImage": "Deleting image",
+      "deleteImageNamed": "Delete existing product image {{id}}",
+      "cancel": "Cancel"
+    },
+    "feedback": {
+      "created": "Product created successfully.",
+      "createError": "Product could not be created. Your changes have been preserved.",
+      "updated": "Product updated successfully.",
+      "updateError": "Product could not be updated. Your changes have been preserved.",
+      "deleted": "Product deleted successfully.",
+      "deleteError": "Product could not be deleted.",
+      "deleteVariantConflict": "Delete this product's variants before deleting the product.",
+      "imageDeleted": "Product image deleted successfully.",
+      "imageDeleteError": "Product image could not be deleted."
+    },
+    "validation": {
+      "personalizationLanguagesRequired": "Select at least one personalization language.",
+      "required": "This field is required.",
+      "validNumber": "Enter a valid number.",
+      "nonNegative": "Enter zero or a positive number.",
+      "integer": "Enter a whole number.",
+      "minimumOne": "Enter a whole number of at least 1.",
+      "discountRange": "Discount percentage must be between 0 and 100.",
+      "maxLength": "Enter no more than 255 characters.",
+      "dateInvalid": "Enter a valid date and time.",
+      "imageType": "Upload image files only.",
+      "imageSize": "Each image must be 5 MB or smaller.",
+      "imageRequired": "Upload at least one product image.",
+      "variantRequired": "At least one variant is required.",
+      "duplicateVariantSku": "Variant SKUs must be unique.",
+      "duplicateWarehouse": "Each warehouse can be assigned only once per variant."
+    },
+    "create": {
+      "languages": { "ar": "Arabic", "en": "English" },
+      "title": "Create Product",
+      "description": "Create the product, variants, and warehouse stock in one submission.",
+      "aggregate": {
+        "title": "Variants & Inventory",
+        "description": "Configure purchasable variants, attributes, and warehouse quantities.",
+        "variantHeading": "Variant {{index}}",
+        "removeVariant": "Remove Variant",
+        "removeStock": "Remove stock row {{index}}"
+      },
+      "fields": {
+        "category": "Category",
+        "sku": "SKU",
+        "nameAr": "Arabic Name",
+        "nameEn": "English Name",
+        "descriptionAr": "Arabic Description",
+        "descriptionEn": "English Description",
+        "basePrice": "Base Price",
+        "discountPercentage": "Discount Percentage",
+        "discountEndAt": "Discount End Date",
+        "isPersonalizable": "Personalizable",
+        "personalizationMaxLength": "Maximum Personalization Length",
+        "personalizationLanguages": "Personalization Languages",
+        "personalizationFee": "Personalization Fee",
+        "images": "Product Images",
+        "maxCartItemQuantity": "Maximum Cart Item Quantity",
+        "isNewArrival": "New Arrival",
+        "isActive": "Active",
+        "sortOrder": "Sort Order"
+      },
+      "category": {
+        "placeholder": "Select a category",
+        "empty": "No categories available",
+        "loading": "Loading categories",
+        "loadMore": "Scroll to load more categories",
+        "error": "Categories could not be loaded.",
+        "retry": "Try again"
+      },
+      "sections": {
+        "basic": {
+          "title": "Basic Information",
+          "description": "Choose the category and enter the product identity."
+        },
+        "description": {
+          "title": "Description",
+          "description": "Add optional Arabic and English product descriptions."
+        },
+        "pricing": {
+          "title": "Pricing & Discount",
+          "description": "Set the base price and optional discount details."
+        },
+        "personalization": {
+          "title": "Personalization",
+          "description": "Enable and configure customer personalization when available."
+        },
+        "images": {
+          "title": "Product Images",
+          "description": "Upload at least one product image, up to 5 MB each."
+        },
+        "settings": {
+          "title": "Product Settings",
+          "description": "Control storefront presentation and display order."
+        }
+      }
+    },
+    "edit": {
+      "title": "Edit Product",
+      "description": "Update the product information and append new images.",
+      "existingImages": "Existing product images",
+      "existingImageAlt": "Existing product image {{id}}"
+    },
+    "details": {
+      "title": "Product details",
+      "back": "Back to Products",
+      "overview": "Overview",
+      "identifier": "Product ID",
+      "slug": "Slug",
+      "basePriceInclVat": "Base Price Including VAT",
+      "additionalImages": "Additional product images",
+      "inventory": "Inventory",
+      "metadata": "Activity & Metadata",
+      "createdAt": "Created",
+      "updatedAt": "Last Updated",
+      "simulatedViewers": "Simulated Viewers",
+      "simulatedOrders": "Simulated Orders",
+      "notFound": {
+        "title": "Product not found",
+        "description": "This product is unavailable or the product link is invalid."
+      }
+    },
+    "variants": {
+      "attributeNames": {
+        "color": "Color",
+        "size": "Size",
+        "length": "Length",
+        "width": "Width",
+        "height": "Height",
+        "material": "Material",
+        "weight": "Weight",
+        "diameter": "Diameter",
+        "capacity": "Capacity",
+        "style": "Style",
+        "shape": "Shape",
+        "finish": "Finish",
+        "plating": "Plating",
+        "stone_type": "Stone Type",
+        "flower_color": "Flower Color",
+        "flower_count": "Flower Count",
+        "packaging_type": "Packaging Type",
+        "occasion": "Occasion",
+        "scent": "Scent",
+        "model": "Model"
+      },
+      "useCustomAttribute": "Use \"{{key}}\"",
+      "title": "Variants",
+      "description": "Manage the purchasable options for this product.",
+      "empty": "No variants have been added.",
+      "createTitle": "Add Variant",
+      "createDescription": "Create a product variant with optional attributes, price override, and images.",
+      "editTitle": "Edit Variant",
+      "editDescription": "Update this variant independently from the product.",
+      "default": "Default",
+      "usesBasePrice": "Uses Product Base Price",
+      "priceHelp": "Leave the override empty to use the Product Base Price.",
+      "noAttributes": "No attributes",
+      "existingImages": "Existing variant images",
+      "imageAlt": "Image {{id}} for variant {{sku}}",
+      "fields": {
+        "sku": "SKU",
+        "attributes": "Attributes",
+        "attributeKey": "Attribute Name",
+        "attributeValue": "Attribute Value",
+        "priceOverride": "Price Override",
+        "active": "Active",
+        "images": "Variant Images"
+      },
+      "actions": {
+        "add": "Add Variant",
+        "create": "Create Variant",
+        "edit": "Edit Variant",
+        "update": "Update Variant",
+        "delete": "Delete Variant",
+        "deleting": "Deleting Variant",
+        "close": "Close Variant form",
+        "forVariant": "Actions for variant {{sku}}",
+        "deleteNamed": "Delete variant {{sku}}",
+        "editNamed": "Edit variant {{sku}}",
+        "addAttribute": "Add Attribute",
+        "removeAttribute": "Remove attribute row {{index}}",
+        "deleteImageNamed": "Delete image {{id}} from variant {{sku}}"
+      },
+      "validation": {
+        "attributeIncomplete": "Enter both an attribute name and value.",
+        "attributeDuplicate": "Attribute names must be unique.",
+        "attributeInvalidKey": "This attribute name is reserved. Choose another name.",
+        "attributeInvalidColor": "Enter a six-digit HEX color such as #C8102E."
+      },
+      "feedback": {
+        "created": "Variant created successfully.",
+        "createError": "Variant could not be created. Your changes have been preserved.",
+        "updated": "Variant updated successfully.",
+        "updateError": "Variant could not be updated. Your changes have been preserved.",
+        "deleted": "Variant deleted successfully.",
+        "deleteError": "Variant could not be deleted.",
+        "imageDeleted": "Variant image deleted successfully.",
+        "imageDeleteError": "Variant image could not be deleted."
+      },
+      "delete": {
+        "title": "Delete Variant?",
+        "description": "This variant will be permanently deleted. This action cannot be undone."
+      },
+      "imageDelete": {
+        "title": "Delete Variant Image?",
+        "description": "This existing variant image will be permanently deleted."
+      },
+      "stock": {
+        "title": "Stock",
+        "empty": "No stock assigned.",
+        "addTitle": "Add Stock",
+        "editTitle": "Edit Quantity",
+        "addDescription": "Assign this variant to a warehouse and set its quantity.",
+        "editDescription": "Update the quantity for this warehouse.",
+        "selectWarehouse": "Select a warehouse",
+        "noWarehouses": "No unassigned warehouses available",
+        "loadingWarehouses": "Loading warehouses",
+        "loadMoreWarehouses": "Scroll to load more warehouses",
+        "warehouseError": "Warehouses could not be loaded.",
+        "warehouseFallback": "Warehouse #{{id}}",
+        "fields": {
+          "warehouse": "Warehouse",
+          "quantity": "Quantity"
+        },
+        "actions": {
+          "add": "Add Stock",
+          "save": "Save Stock",
+          "close": "Close Stock form",
+          "editNamed": "Edit quantity for {{warehouse}}",
+          "remove": "Remove Stock",
+          "removing": "Removing Stock",
+          "removeNamed": "Remove stock from {{warehouse}}"
+        },
+        "delete": {
+          "title": "Remove Stock?",
+          "description": "Remove this variant's stock assignment from {{warehouse}}?"
+        },
+        "feedback": {
+          "saved": "Variant stock saved successfully.",
+          "saveError": "Variant stock could not be saved. Your changes have been preserved.",
+          "deleted": "Variant stock removed successfully.",
+          "deleteError": "Variant stock could not be removed."
+        }
+      }
+    },
+    "delete": {
+      "title": "Delete Product?",
+      "description": "Delete {{name}} permanently? This action cannot be undone."
+    },
+    "imageDelete": {
+      "title": "Delete Product Image?",
+      "description": "This existing image will be permanently deleted. This action cannot be undone."
+    },
+    "fields": {
+      "product": "Product",
+      "sku": "SKU",
+      "basePrice": "Base Price",
+      "discount": "Discount",
+      "variants": "Variants",
+      "newArrival": "New Arrival",
+      "status": "Status",
+      "sortOrder": "Sort Order"
+    },
+    "flags": { "newArrival": "New Arrival" },
+    "status": { "active": "Active", "inactive": "Inactive" },
+    "empty": {
+      "title": "No products yet",
+      "description": "Products will appear here after they are created."
+    }
+  }
+}

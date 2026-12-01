@@ -11,6 +11,15 @@
     "noPermissions": "No permissions",
     "loadingForm": "Loading role form…",
     "loadingMore": "Loading more roles…",
+    "filters": {
+      "title": "Role filters",
+      "search": "Search roles",
+      "all": "All",
+      "sortBy": "Sort by",
+      "sortDir": "Sort direction",
+      "sort": { "name": "Name", "created_at": "Created at" },
+      "direction": { "asc": "Ascending", "desc": "Descending" }
+    },
     "morePermissions_one": "{{count}} more permission",
     "morePermissions_other": "{{count}} more permissions",
     "actions": {
@@ -29,17 +38,22 @@
     },
     "form": {
       "namePlaceholder": "Enter role name",
-      "permissionsPlaceholder": "Select permissions",
       "permissionsLoading": "Loading permissions…",
-      "permissionsLoadMore": "Scroll to load more permissions…",
       "permissionsEmpty": "No permissions available.",
       "permissionsError": "Permissions could not be loaded.",
       "permissionsRetry": "Try again",
-      "permissionsClear": "Clear selected permissions",
       "createDescription": "Add a role and select its permissions.",
-      "editDescription": "Update the role name or permissions."
+      "editDescription": "Update the role name or permissions.",
+      "selectGroup": "Select all in {{group}}",
+      "deselectGroup": "Deselect all in {{group}}",
+      "selectedCount": "{{count}} of {{total}} selected",
+      "retainedPermissions": "Other assigned permissions",
+      "retainedDescription": "These assigned permissions are not in the loaded catalog. They are preserved when you save."
     },
-    "validation": { "nameRequired": "Role name is required." },
+    "validation": {
+      "nameRequired": "Role name is required.",
+      "permissionsRequired": "Select at least one permission."
+    },
     "empty": {
       "title": "No roles yet",
       "description": "Create the first role to start organizing access."

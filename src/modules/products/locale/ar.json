@@ -1,0 +1,330 @@
+{
+  "products": {
+    "title": "المنتجات",
+    "listTitle": "قائمة المنتجات",
+    "total_zero": "لا توجد منتجات",
+    "total_one": "منتج واحد",
+    "total_two": "منتجان",
+    "total_few": "{{count}} منتجات",
+    "total_many": "{{count}} منتجًا",
+    "total_other": "{{count}} منتج",
+    "variantCount_zero": "لا توجد خيارات",
+    "variantCount_one": "خيار واحد",
+    "variantCount_two": "خياران",
+    "variantCount_few": "{{value}} خيارات",
+    "variantCount_many": "{{value}} خيارًا",
+    "variantCount_other": "{{value}} خيار",
+    "loadingMore": "جارٍ تحميل المزيد من المنتجات",
+    "noImage": "لا توجد صورة للمنتج",
+    "imageAlt": "صورة {{name}}",
+    "filters": {
+      "title": "تصفية المنتجات",
+      "all": "الكل",
+      "yes": "نعم",
+      "no": "لا",
+      "is_personalizable": "قابل للتخصيص",
+      "is_new_arrival": "وصل حديثًا",
+      "has_discount": "عليه خصم",
+      "price_min": "الحد الأدنى للسعر",
+      "price_max": "الحد الأقصى للسعر",
+      "created_from": "تاريخ الإنشاء من",
+      "created_to": "تاريخ الإنشاء إلى",
+      "sortBy": "الترتيب حسب",
+      "sortDir": "اتجاه الترتيب",
+      "invalidRange": "لا يمكن أن تكون القيمة الدنيا أو تاريخ البداية بعد القيمة القصوى أو تاريخ النهاية.",
+      "sort": {
+        "sort_order": "ترتيب العرض",
+        "name": "الاسم",
+        "base_price": "السعر الأساسي",
+        "created_at": "تاريخ الإنشاء",
+        "rating_average": "متوسط التقييم"
+      },
+      "direction": { "asc": "تصاعدي", "desc": "تنازلي" }
+    },
+    "actions": {
+      "view": "عرض",
+      "viewNamed": "عرض {{name}}",
+      "create": "إنشاء منتج",
+      "creating": "جارٍ إنشاء المنتج",
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ حفظ التغييرات",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "deleting": "جارٍ الحذف",
+      "label": "الإجراءات",
+      "forProduct": "إجراءات {{name}}",
+      "editNamed": "تعديل {{name}}",
+      "deleteNamed": "حذف {{name}}",
+      "deleteImage": "حذف الصورة",
+      "deletingImage": "جارٍ حذف الصورة",
+      "deleteImageNamed": "حذف صورة المنتج الحالية {{id}}",
+      "cancel": "إلغاء"
+    },
+    "feedback": {
+      "created": "تم إنشاء المنتج بنجاح.",
+      "createError": "تعذر إنشاء المنتج. تم الاحتفاظ بالتغييرات المدخلة.",
+      "updated": "تم تحديث المنتج بنجاح.",
+      "updateError": "تعذر تحديث المنتج. تم الاحتفاظ بالتغييرات المدخلة.",
+      "deleted": "تم حذف المنتج بنجاح.",
+      "deleteError": "تعذر حذف المنتج.",
+      "deleteVariantConflict": "احذف خيارات المنتج قبل حذف المنتج.",
+      "imageDeleted": "تم حذف صورة المنتج بنجاح.",
+      "imageDeleteError": "تعذر حذف صورة المنتج."
+    },
+    "validation": {
+      "personalizationLanguagesRequired": "اختر لغة واحدة على الأقل للتخصيص.",
+      "required": "هذا الحقل مطلوب.",
+      "validNumber": "أدخل رقمًا صالحًا.",
+      "nonNegative": "أدخل صفرًا أو رقمًا موجبًا.",
+      "integer": "أدخل عددًا صحيحًا.",
+      "minimumOne": "أدخل عددًا صحيحًا لا يقل عن 1.",
+      "discountRange": "يجب أن تكون نسبة الخصم بين 0 و100.",
+      "maxLength": "أدخل 255 حرفًا كحد أقصى.",
+      "dateInvalid": "أدخل تاريخًا ووقتًا صالحين.",
+      "imageType": "ارفع ملفات صور فقط.",
+      "imageSize": "يجب ألا يتجاوز حجم كل صورة 5 ميجابايت.",
+      "imageRequired": "ارفع صورة واحدة على الأقل للمنتج.",
+      "variantRequired": "يجب إضافة خيار واحد على الأقل.",
+      "duplicateVariantSku": "يجب أن تكون رموز الخيارات فريدة.",
+      "duplicateWarehouse": "يمكن تعيين كل مستودع مرة واحدة فقط لكل خيار."
+    },
+    "create": {
+      "languages": { "ar": "العربية", "en": "الإنجليزية" },
+      "title": "إنشاء منتج",
+      "description": "أنشئ المنتج وخياراته ومخزون المستودعات في عملية واحدة.",
+      "aggregate": {
+        "title": "الخيارات والمخزون",
+        "description": "اضبط الخيارات والسمات وكميات المستودعات.",
+        "variantHeading": "الخيار {{index}}",
+        "removeVariant": "إزالة الخيار",
+        "removeStock": "إزالة صف المخزون {{index}}"
+      },
+      "fields": {
+        "category": "القسم",
+        "sku": "رمز المنتج",
+        "nameAr": "الاسم بالعربية",
+        "nameEn": "الاسم بالإنجليزية",
+        "descriptionAr": "الوصف بالعربية",
+        "descriptionEn": "الوصف بالإنجليزية",
+        "basePrice": "السعر الأساسي",
+        "discountPercentage": "نسبة الخصم",
+        "discountEndAt": "تاريخ انتهاء الخصم",
+        "isPersonalizable": "قابل للتخصيص",
+        "personalizationMaxLength": "الحد الأقصى لطول التخصيص",
+        "personalizationLanguages": "لغات التخصيص",
+        "personalizationFee": "رسوم التخصيص",
+        "images": "صور المنتج",
+        "maxCartItemQuantity": "الحد الأقصى لكمية المنتج في السلة",
+        "isNewArrival": "وصل حديثًا",
+        "isActive": "نشط",
+        "sortOrder": "ترتيب العرض"
+      },
+      "category": {
+        "placeholder": "اختر قسمًا",
+        "empty": "لا توجد أقسام متاحة",
+        "loading": "جارٍ تحميل الأقسام",
+        "loadMore": "مرر لتحميل المزيد من الأقسام",
+        "error": "تعذر تحميل الأقسام.",
+        "retry": "حاول مرة أخرى"
+      },
+      "sections": {
+        "basic": {
+          "title": "المعلومات الأساسية",
+          "description": "اختر القسم وأدخل هوية المنتج."
+        },
+        "description": {
+          "title": "الوصف",
+          "description": "أضف وصفًا اختياريًا للمنتج بالعربية والإنجليزية."
+        },
+        "pricing": {
+          "title": "السعر والخصم",
+          "description": "حدد السعر الأساسي وتفاصيل الخصم الاختيارية."
+        },
+        "personalization": {
+          "title": "التخصيص",
+          "description": "فعّل تخصيص العميل واضبط إعداداته عند توفره."
+        },
+        "images": {
+          "title": "صور المنتج",
+          "description": "ارفع صورة واحدة على الأقل للمنتج بحجم أقصى 5 ميجابايت لكل صورة."
+        },
+        "settings": {
+          "title": "إعدادات المنتج",
+          "description": "تحكم في عرض المنتج وترتيبه في المتجر."
+        }
+      }
+    },
+    "details": {
+      "title": "تفاصيل المنتج",
+      "back": "العودة إلى المنتجات",
+      "overview": "نظرة عامة",
+      "identifier": "معرّف المنتج",
+      "slug": "الاسم في الرابط",
+      "basePriceInclVat": "السعر الأساسي شامل الضريبة",
+      "additionalImages": "صور إضافية للمنتج",
+      "inventory": "المخزون",
+      "metadata": "النشاط والبيانات الإضافية",
+      "createdAt": "تاريخ الإنشاء",
+      "updatedAt": "آخر تحديث",
+      "simulatedViewers": "المشاهدون الافتراضيون",
+      "simulatedOrders": "الطلبات الافتراضية",
+      "notFound": {
+        "title": "المنتج غير موجود",
+        "description": "هذا المنتج غير متاح أو رابط المنتج غير صالح."
+      }
+    },
+    "edit": {
+      "title": "تعديل المنتج",
+      "description": "حدّث بيانات المنتج وأضف صورًا جديدة.",
+      "existingImages": "صور المنتج الحالية",
+      "existingImageAlt": "صورة المنتج الحالية {{id}}"
+    },
+    "variants": {
+      "attributeNames": {
+        "color": "اللون",
+        "size": "المقاس",
+        "length": "الطول",
+        "width": "العرض",
+        "height": "الارتفاع",
+        "material": "الخامة",
+        "weight": "الوزن",
+        "diameter": "القطر",
+        "capacity": "السعة",
+        "style": "النمط",
+        "shape": "الشكل",
+        "finish": "التشطيب",
+        "plating": "الطلاء",
+        "stone_type": "نوع الحجر",
+        "flower_color": "لون الزهور",
+        "flower_count": "عدد الزهور",
+        "packaging_type": "نوع التغليف",
+        "occasion": "المناسبة",
+        "scent": "الرائحة",
+        "model": "الموديل"
+      },
+      "useCustomAttribute": "استخدام «{{key}}»",
+      "title": "خيارات المنتج",
+      "description": "أدر الخيارات المتاحة للشراء لهذا المنتج.",
+      "empty": "لم تتم إضافة خيارات بعد.",
+      "createTitle": "إضافة خيار",
+      "createDescription": "أنشئ خيارًا للمنتج مع سمات وسعر مخصص وصور اختيارية.",
+      "editTitle": "تعديل الخيار",
+      "editDescription": "حدّث هذا الخيار بشكل مستقل عن المنتج.",
+      "default": "افتراضي",
+      "usesBasePrice": "يستخدم السعر الأساسي للمنتج",
+      "priceHelp": "اترك السعر المخصص فارغًا لاستخدام السعر الأساسي للمنتج.",
+      "noAttributes": "لا توجد سمات",
+      "existingImages": "صور الخيار الحالية",
+      "imageAlt": "الصورة {{id}} للخيار {{sku}}",
+      "fields": {
+        "sku": "رمز الخيار",
+        "attributes": "السمات",
+        "attributeKey": "اسم الخاصية",
+        "attributeValue": "قيمة السمة",
+        "priceOverride": "السعر المخصص",
+        "active": "نشط",
+        "images": "صور الخيار"
+      },
+      "actions": {
+        "add": "إضافة خيار",
+        "create": "إنشاء الخيار",
+        "edit": "تعديل الخيار",
+        "update": "تحديث الخيار",
+        "delete": "حذف الخيار",
+        "deleting": "جارٍ حذف الخيار",
+        "close": "إغلاق نموذج الخيار",
+        "forVariant": "إجراءات الخيار {{sku}}",
+        "deleteNamed": "حذف الخيار {{sku}}",
+        "editNamed": "تعديل الخيار {{sku}}",
+        "addAttribute": "إضافة سمة",
+        "removeAttribute": "إزالة صف السمة {{index}}",
+        "deleteImageNamed": "حذف الصورة {{id}} من الخيار {{sku}}"
+      },
+      "validation": {
+        "attributeIncomplete": "أدخل اسم الخاصية وقيمتها معًا.",
+        "attributeDuplicate": "يجب أن تكون أسماء الخصائص غير مكررة.",
+        "attributeInvalidKey": "اسم الخاصية هذا محجوز. اختر اسمًا آخر.",
+        "attributeInvalidColor": "أدخل لون HEX مكوّنًا من ستة أرقام مثل #C8102E."
+      },
+      "feedback": {
+        "created": "تم إنشاء الخيار بنجاح.",
+        "createError": "تعذر إنشاء الخيار. تم الاحتفاظ بالتغييرات المدخلة.",
+        "updated": "تم تحديث الخيار بنجاح.",
+        "updateError": "تعذر تحديث الخيار. تم الاحتفاظ بالتغييرات المدخلة.",
+        "deleted": "تم حذف الخيار بنجاح.",
+        "deleteError": "تعذر حذف الخيار.",
+        "imageDeleted": "تم حذف صورة الخيار بنجاح.",
+        "imageDeleteError": "تعذر حذف صورة الخيار."
+      },
+      "delete": {
+        "title": "حذف الخيار؟",
+        "description": "سيتم حذف هذا الخيار نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+      },
+      "imageDelete": {
+        "title": "حذف صورة الخيار؟",
+        "description": "سيتم حذف صورة الخيار الحالية نهائيًا."
+      },
+      "stock": {
+        "title": "المخزون",
+        "empty": "لا يوجد مخزون مخصص.",
+        "addTitle": "إضافة مخزون",
+        "editTitle": "تعديل الكمية",
+        "addDescription": "اربط هذا الخيار بمستودع وحدد كميته.",
+        "editDescription": "حدّث كمية هذا المستودع.",
+        "selectWarehouse": "اختر مستودعًا",
+        "noWarehouses": "لا توجد مستودعات غير مخصصة",
+        "loadingWarehouses": "جارٍ تحميل المستودعات",
+        "loadMoreWarehouses": "مرر لتحميل المزيد من المستودعات",
+        "warehouseError": "تعذر تحميل المستودعات.",
+        "warehouseFallback": "المستودع رقم {{id}}",
+        "fields": {
+          "warehouse": "المستودع",
+          "quantity": "الكمية"
+        },
+        "actions": {
+          "add": "إضافة مخزون",
+          "save": "حفظ المخزون",
+          "close": "إغلاق نموذج المخزون",
+          "editNamed": "تعديل كمية {{warehouse}}",
+          "remove": "إزالة المخزون",
+          "removing": "جارٍ إزالة المخزون",
+          "removeNamed": "إزالة المخزون من {{warehouse}}"
+        },
+        "delete": {
+          "title": "إزالة المخزون؟",
+          "description": "هل تريد إزالة مخزون هذا الخيار من {{warehouse}}؟"
+        },
+        "feedback": {
+          "saved": "تم حفظ مخزون الخيار بنجاح.",
+          "saveError": "تعذر حفظ مخزون الخيار. تم الاحتفاظ بالتغييرات المدخلة.",
+          "deleted": "تمت إزالة مخزون الخيار بنجاح.",
+          "deleteError": "تعذر إزالة مخزون الخيار."
+        }
+      }
+    },
+    "delete": {
+      "title": "حذف المنتج؟",
+      "description": "هل تريد حذف {{name}} نهائيًا؟ لا يمكن التراجع عن هذا الإجراء."
+    },
+    "imageDelete": {
+      "title": "حذف صورة المنتج؟",
+      "description": "سيتم حذف هذه الصورة الحالية نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+    },
+    "fields": {
+      "product": "المنتج",
+      "sku": "رمز المنتج",
+      "basePrice": "السعر الأساسي",
+      "discount": "الخصم",
+      "variants": "الخيارات",
+      "newArrival": "وصل حديثًا",
+      "status": "الحالة",
+      "sortOrder": "ترتيب العرض"
+    },
+    "flags": { "newArrival": "وصل حديثًا" },
+    "status": { "active": "نشط", "inactive": "غير نشط" },
+    "empty": {
+      "title": "لا توجد منتجات بعد",
+      "description": "ستظهر المنتجات هنا بعد إنشائها."
+    }
+  }
+}

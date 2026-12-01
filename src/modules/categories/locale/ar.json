@@ -12,13 +12,43 @@
     "total_other": "{{count}} قسم",
     "loadingMore": "جارٍ تحميل المزيد من الأقسام",
     "noImage": "لا توجد صورة",
+    "details": {
+      "title": "تفاصيل القسم",
+      "back": "العودة إلى الأقسام",
+      "overview": "نظرة عامة",
+      "id": "معرّف القسم",
+      "slug": "الرابط المختصر",
+      "description": "الوصف",
+      "hierarchy": "التسلسل الهرمي",
+      "metadata": "التواريخ",
+      "createdAt": "تاريخ الإنشاء",
+      "updatedAt": "تاريخ التحديث",
+      "notFound": { "title": "القسم غير موجود", "description": "هذا القسم غير متاح أو الرابط غير صالح." }
+    },
+    "filters": {
+      "title": "تصفية الأقسام",
+      "all": "الكل",
+      "yes": "نعم",
+      "no": "لا",
+      "is_active": "نشط",
+      "created_from": "تاريخ الإنشاء من",
+      "created_to": "تاريخ الإنشاء إلى",
+      "sortBy": "الترتيب حسب",
+      "sortDir": "اتجاه الترتيب",
+      "invalidRange": "لا يمكن أن يكون تاريخ البداية بعد تاريخ النهاية.",
+      "sort": {
+        "sort_order": "ترتيب العرض",
+        "name": "الاسم",
+        "created_at": "تاريخ الإنشاء"
+      },
+      "direction": { "asc": "تصاعدي", "desc": "تنازلي" }
+    },
     "fields": {
       "image": "الصورة",
       "currentImage": "الصورة الحالية",
       "name": "الاسم",
       "nameAr": "الاسم بالعربية",
       "nameEn": "الاسم بالإنجليزية",
-      "slug": "الرابط المختصر",
       "descriptionAr": "الوصف بالعربية",
       "descriptionEn": "الوصف بالإنجليزية",
       "parent": "القسم الرئيسي",
@@ -44,10 +74,11 @@
     "status": { "active": "نشط", "inactive": "غير نشط" },
     "form": {
       "createDescription": "أضف بيانات القسم باللغتين وإعدادات التسلسل.",
-      "editDescription": "حدّث بيانات القسم وإعدادات التسلسل.",
-      "imageReadOnly": "تعديل الصورة غير متاح حتى يتم تأكيد عقد الرفع من الخادم."
+      "editDescription": "حدّث بيانات القسم والصورة وإعدادات التسلسل."
     },
     "actions": {
+      "view": "عرض",
+      "viewNamed": "عرض {{name}}",
       "label": "الإجراءات",
       "create": "إنشاء",
       "createAnother": "إنشاء وإضافة آخر",
@@ -80,10 +111,10 @@
     "validation": {
       "nameArRequired": "الاسم بالعربية مطلوب.",
       "nameEnRequired": "الاسم بالإنجليزية مطلوب.",
-      "slugRequired": "الرابط المختصر مطلوب.",
       "sortRequired": "ترتيب العرض مطلوب.",
       "sortInteger": "يجب أن يكون ترتيب العرض عددًا صحيحًا.",
-      "sortNonNegative": "لا يمكن أن يكون ترتيب العرض سالبًا."
+      "sortNonNegative": "لا يمكن أن يكون ترتيب العرض سالبًا.",
+      "imageRequired": "الصورة مطلوبة."
     }
   }
 }

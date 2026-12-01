@@ -1,4 +1,9 @@
+import i18n from 'i18next'
+
 export type DateInput = string | number | Date | null | undefined
+
+// Dashboard display policy only; API/input serialization retains its own semantics.
+export const DASHBOARD_TIME_ZONE = 'Asia/Riyadh'
 
 export type AppLocale = 'en' | 'ar'
 
@@ -21,7 +26,7 @@ type LocalizedFormatOptions = {
   useArabicDigits?: boolean
 
   /**
-   * Uses the browser local timezone by default.
+   * Uses DASHBOARD_TIME_ZONE by default for instants.
    *
    * Examples:
    * - Africa/Cairo
@@ -127,8 +132,8 @@ const APP_LOCALE_CONFIG: Record<
 > = {
   en: {
     direction: 'ltr',
-    intlLocale: 'en-GB-u-ca-gregory-nu-latn',
-    intlLocaleWithLatinDigits: 'en-GB-u-ca-gregory-nu-latn',
+    intlLocale: 'en-US-u-ca-gregory-nu-latn',
+    intlLocaleWithLatinDigits: 'en-US-u-ca-gregory-nu-latn',
   },
   ar: {
     direction: 'rtl',
@@ -451,32 +456,56 @@ export function isDateOnOrAfter(value: DateInput, minimum: DateInput): boolean {
     Localized UI formatting
   ========================================================= */
 
-export function formatDate(value: DateInput, options: FormatDateOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, dateStyle = 'medium', timeZone } = options
+function activeDateLocale(): AppLocale {
+  return resolveAppLocale(i18n.resolvedLanguage || i18n.language)
+}
 
-  const date = parseDateValue(value)
+/** Display parsing is deliberately separate from API/input parsing above. */
+function displayDate(value: DateInput, timeZone: string) {
+  if (typeof value !== 'string') {
+    return { date: parseDateValue(value), timeZone, dateOnly: false }
+  }
+  // Accept calendar dates, local wall-clock values and explicit ISO instants only.
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+    value
+  )
+  if (!match) return { date: null, timeZone, dateOnly: false }
+  const [, year, month, day, hour, minute, second, fraction, offset] = match
+  const wallClock = new Date(0)
+  wallClock.setUTCFullYear(Number(year), Number(month) - 1, Number(day))
+  wallClock.setUTCHours(
+    Number(hour ?? 0),
+    Number(minute ?? 0),
+    Number(second ?? 0),
+    Number((fraction ?? '').slice(0, 3).padEnd(3, '0'))
+  )
+  const valid =
+    wallClock.getUTCFullYear() === Number(year) &&
+    wallClock.getUTCMonth() === Number(month) - 1 &&
+    wallClock.getUTCDate() === Number(day) &&
+    wallClock.getUTCHours() === Number(hour ?? 0) &&
+    wallClock.getUTCMinutes() === Number(minute ?? 0) &&
+    wallClock.getUTCSeconds() === Number(second ?? 0)
+  if (!valid) return { date: null, timeZone, dateOnly: !hour }
+  // Unzoned strings represent calendar/wall-clock fields, never a browser-local instant.
+  if (!offset) return { date: wallClock, timeZone: 'UTC', dateOnly: !hour }
+  return { date: parseDateValue(value.replace(' ', 'T')), timeZone, dateOnly: false }
+}
+
+export function formatDate(value: DateInput, options: FormatDateOptions = {}): string {
+  const { locale = activeDateLocale(), useArabicDigits = true, dateStyle = 'medium' } = options
+  const { date, timeZone } = displayDate(value, options.timeZone ?? DASHBOARD_TIME_ZONE)
 
   if (!date) return ''
 
   return new Intl.DateTimeFormat(getIntlLocale(locale, useArabicDigits), {
-    dateStyle,
+    ...(dateStyle === 'medium' ? ({ year: 'numeric', month: 'short', day: 'numeric' } as const) : { dateStyle }),
     timeZone,
   }).format(date)
 }
 
 export function formatShortDate(value: DateInput, options: FormatShortDateOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, timeZone } = options
-
-  const date = parseDateValue(value)
-
-  if (!date) return ''
-
-  return new Intl.DateTimeFormat(getIntlLocale(locale, useArabicDigits), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone,
-  }).format(date)
+  return formatDate(value, options)
 }
 
 /**
@@ -489,25 +518,12 @@ export function formatShortDate(value: DateInput, options: FormatShortDateOption
  * ٣٠ يوليو ٢٠٢٦
  */
 export function formatMonthDayYear(value: DateInput, options: FormatMonthDayYearOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, timeZone } = options
-
-  const date = parseDateValue(value)
-
-  if (!date) return ''
-
-  const intlLocale = locale === 'en' ? 'en-US-u-ca-gregory-nu-latn' : getIntlLocale(locale, useArabicDigits)
-
-  return new Intl.DateTimeFormat(intlLocale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone,
-  }).format(date)
+  return formatDate(value, options)
 }
 
 export function formatMonthYear(value: DateInput, options: FormatMonthYearOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, timeZone } = options
-  const date = parseDateValue(value)
+  const { locale = activeDateLocale(), useArabicDigits = true } = options
+  const { date, timeZone } = displayDate(value, options.timeZone ?? DASHBOARD_TIME_ZONE)
 
   if (!date) return ''
 
@@ -526,15 +542,14 @@ export function formatMonthYear(value: DateInput, options: FormatMonthYearOption
  * ٩:١٥ ص
  *
  * English:
- * 2:30 pm
- * 9:15 am
+ * 2:30 PM
+ * 9:15 AM
  */
 export function formatTime(value: DateInput, options: FormatTimeOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, timeZone, hour12 = true, includeSeconds = false } = options
+  const { locale = activeDateLocale(), useArabicDigits = true, hour12 = true, includeSeconds = false } = options
+  const { date, timeZone, dateOnly } = displayDate(value, options.timeZone ?? DASHBOARD_TIME_ZONE)
 
-  const date = parseDateValue(value)
-
-  if (!date) return ''
+  if (!date || dateOnly) return ''
 
   const formatOptions: Intl.DateTimeFormatOptions = {
     hour: 'numeric',
@@ -577,25 +592,33 @@ export function formatTimeRange(
  * ٢٠ يوليو ٢٠٢٦، ٢:٣٠ م
  *
  * English:
- * 20 Jul 2026, 2:30 pm
+ * Jul 20, 2026, 2:30 PM
  */
 export function formatDateTime(value: DateInput, options: FormatDateTimeOptions = {}): string {
   const {
-    locale = 'en',
+    locale = activeDateLocale(),
     useArabicDigits = true,
-    timeZone,
     dateStyle = 'medium',
     timeStyle = 'short',
     hour12 = true,
   } = options
 
-  const date = parseDateValue(value)
+  const { date, timeZone, dateOnly } = displayDate(value, options.timeZone ?? DASHBOARD_TIME_ZONE)
 
   if (!date) return ''
+  if (dateOnly) return formatDate(value, options)
 
   return new Intl.DateTimeFormat(getIntlLocale(locale, useArabicDigits), {
-    dateStyle,
-    timeStyle,
+    ...(dateStyle === 'medium'
+      ? ({
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          ...(timeStyle === 'medium' ? ({ second: '2-digit' } as const) : {}),
+        } as const)
+      : { dateStyle, timeStyle }),
     hour12,
     timeZone,
   }).format(date)
@@ -605,9 +628,10 @@ type FormatSmartDateTimeOptions = LocalizedFormatOptions & {
   hour12?: boolean
 }
 export function formatSmartDateTime(value: DateInput, options: FormatSmartDateTimeOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, timeZone, now = new Date(), hour12 = true } = options
+  const { locale = activeDateLocale(), useArabicDigits = true, now = new Date(), hour12 = true } = options
 
-  const date = parseDateValue(value)
+  const { date, timeZone, dateOnly } = displayDate(value, options.timeZone ?? DASHBOARD_TIME_ZONE)
+  if (dateOnly) return formatDate(value, options)
 
   if (!date || Number.isNaN(now.getTime())) {
     return ''
@@ -781,9 +805,9 @@ type FormatDayMonthOptions = LocalizedFormatOptions
  * - Arabic with Arabic digits: ٢٨/١٠
  */
 export function formatDayMonth(value: DateInput, options: FormatDayMonthOptions = {}): string {
-  const { locale = 'en', useArabicDigits = true, timeZone } = options
+  const { locale = activeDateLocale(), useArabicDigits = true } = options
 
-  const date = parseDateValue(value)
+  const { date, timeZone } = displayDate(value, options.timeZone ?? DASHBOARD_TIME_ZONE)
 
   if (!date) return ''
 
@@ -836,9 +860,5 @@ export function formatDuration(durationInMinutes: number, locale = 'en'): string
   return `${formatNumber(hours)}.${localizedMinutes}${hourLabel}`
 }
 export function formatTimestampDate(timestamp: number): string {
-  const date = parseDateValue(timestamp)
-
-  if (!date) return ''
-
-  return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`
+  return formatDate(timestamp)
 }

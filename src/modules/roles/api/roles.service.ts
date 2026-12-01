@@ -1,13 +1,13 @@
-import env from '@/config/env'
-import { rolesMockTransport } from '@/modules/roles/mocks/roles.mock'
 import type {
   CreateRolePayload,
   DeleteRoleResponse,
   Role,
   RoleResponse,
   RolesIndexResponse,
+  RolesFilters,
   UpdateRolePayload,
 } from '@/modules/roles/types/role.types'
+import { emptyRolesFilters, serializeRolesFilters } from '@/modules/roles/utils/role-filters'
 import { $http } from '@/utils/http'
 
 function serializeRole(payload: CreateRolePayload | UpdateRolePayload) {
@@ -18,10 +18,10 @@ function serializeRole(payload: CreateRolePayload | UpdateRolePayload) {
 }
 
 const rolesHttpTransport = {
-  async list(page: number, signal?: AbortSignal) {
+  async list(page: number, signal?: AbortSignal, filters: RolesFilters = emptyRolesFilters) {
     const response = await $http.get<RolesIndexResponse>({
       url: '/dashboard/roles',
-      query: { page },
+      query: { ...serializeRolesFilters(filters), page },
       signal,
       suppressErrorNotification: true,
     })
@@ -65,11 +65,13 @@ const rolesHttpTransport = {
   },
 }
 
-const transport = env.ROLES_USE_MOCK ? rolesMockTransport : rolesHttpTransport
-
 export const rolesService = {
-  async list(page: number, signal?: AbortSignal): Promise<PaginatedData<Role>> {
-    const response = await transport.list(page, signal)
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: RolesFilters = emptyRolesFilters
+  ): Promise<PaginatedData<Role>> {
+    const response = await rolesHttpTransport.list(page, signal, filters)
     return {
       items: response.data,
       paginate: {
@@ -85,10 +87,10 @@ export const rolesService = {
       extra: null,
     }
   },
-  show: (id: number, signal?: AbortSignal) => transport.show(id, signal),
-  create: (payload: CreateRolePayload) => transport.create(payload),
-  update: (id: number, payload: UpdateRolePayload) => transport.update(id, payload),
-  delete: (id: number) => transport.delete(id),
+  show: (id: number, signal?: AbortSignal) => rolesHttpTransport.show(id, signal),
+  create: (payload: CreateRolePayload) => rolesHttpTransport.create(payload),
+  update: (id: number, payload: UpdateRolePayload) => rolesHttpTransport.update(id, payload),
+  delete: (id: number) => rolesHttpTransport.delete(id),
 }
 
 export { serializeRole }

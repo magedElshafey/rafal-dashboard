@@ -1,0 +1,66 @@
+{
+  "settings": {
+    "title": "Settings",
+    "description": "Manage store policies, customer limits, and security timing.",
+    "sections": {
+      "tax": {
+        "title": "Tax",
+        "description": "Set the VAT rate applied by the store."
+      },
+      "shipping": {
+        "title": "Shipping",
+        "description": "Control free shipping and its order-value threshold."
+      },
+      "giftWrap": {
+        "title": "Gift Wrap",
+        "description": "Control gift wrapping availability and its fee."
+      },
+      "customerLimits": {
+        "title": "Customer Limits",
+        "description": "Set practical limits for saved customer addresses."
+      },
+      "security": {
+        "title": "Security",
+        "description": "Set OTP resend timing and the guest-order verification window."
+      },
+      "operations": {
+        "title": "Inventory and Returns",
+        "description": "Set the low-stock alert threshold and order return window."
+      }
+    },
+    "fields": {
+      "vatRate": "VAT Rate",
+      "freeShippingEnabled": "Free Shipping",
+      "freeShippingThreshold": "Free Shipping Threshold",
+      "giftWrapEnabled": "Enable Gift Wrap",
+      "giftWrapFee": "Gift Wrap Fee",
+      "maxAddressesPerUser": "Maximum Addresses Per User",
+      "otpResendCooldownSeconds": "OTP Resend Cooldown",
+      "guestOrderVerificationMinutes": "Guest Order Verification Window",
+      "lowStockThreshold": "Low Stock Threshold",
+      "returnWindowDays": "Return Window"
+    },
+    "units": {
+      "currency": "order value",
+      "seconds": "seconds",
+      "minutes": "minutes",
+      "days": "days"
+    },
+    "actions": {
+      "save": "Save Changes",
+      "saving": "Saving"
+    },
+    "feedback": {
+      "updated": "Settings updated successfully.",
+      "updateError": "Settings could not be updated. Your changes have been preserved."
+    },
+    "validation": {
+      "required": "This field is required.",
+      "validNumber": "Enter a valid number.",
+      "nonNegative": "Enter zero or a positive number.",
+      "integer": "Enter a whole number.",
+      "minimumOne": "Enter a whole number of at least 1.",
+      "vatRange": "VAT rate must be between 0 and 100."
+    }
+  }
+}

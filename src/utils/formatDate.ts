@@ -1,8 +1,5 @@
-import { parseISO, format } from 'date-fns'
-
-export const formatDate = (unFormattedDate: string) => {
-  return format(parseISO(unFormattedDate), 'MM/dd/yyyy')
-}
+// Compatibility import path; all display formatting uses the shared convention.
+export { formatDate } from './date/date.helpers'
 
 export function currentDateInApiFormat() {
   const date = new Date()

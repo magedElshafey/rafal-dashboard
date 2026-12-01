@@ -1,88 +1,76 @@
 import { create } from 'zustand'
+import { clearQueryClientAtAuthBoundary } from '@/lib/react-query/query-client'
 
 import { loginRequest } from '@/modules/auth/service/login.service'
-import type { AppRole, AuthSession, IUser, LoginPayload } from '@/modules/auth/types/auth.types'
-
-type AuthPersistence = 'session' | 'persistent'
-
-interface StoredAuthSession extends AuthSession {
-  persistence: AuthPersistence
-}
+import type { AuthAdmin, AuthSession, LoginPayload } from '@/modules/auth/types/auth.types'
+import { normalizeClaims, sameClaims } from '@/modules/auth/utils/staff-authorization'
 
 interface Actions {
+  setVerifiedIdentity: (
+    expectedToken: string,
+    roles: unknown,
+    permissions: unknown,
+    adminRoles?: unknown,
+    expectedRevision?: number
+  ) => void
+  revokeIdentity: (expectedToken: string) => void
+  setVerifiedPermissions: (expectedToken: string, permissions: readonly string[] | null) => void
   login: (data: LoginPayload) => Promise<AuthSession>
   logout: () => void
-  updateUserData: (userData: Partial<IUser>) => void
   syncFromStorage: () => void
 }
 
 interface State {
+  verifiedRoles: readonly string[] | null
+  sessionVersion: number
+  identityRevision: number
+  effectivePermissions: readonly string[] | null
   token: string | null
-  role: AppRole | null
-  user: IUser | null
+  admin: AuthAdmin | null
   isAuthenticated: boolean
 }
 
 export const AUTH_STORAGE_KEY = 'rafal_auth_session'
 const LEGACY_AUTH_STORAGE_KEY = 'auth_session'
-const SESSION_MARKER_COOKIE = 'rafal_auth_browser_session'
 
 const emptyAuthState: State = {
+  verifiedRoles: null,
+  sessionVersion: 0,
+  identityRevision: 0,
+  effectivePermissions: null,
   token: null,
-  role: null,
-  user: null,
+  admin: null,
   isAuthenticated: false,
-}
-
-function getCookie(name: string): string | null {
-  const prefix = `${encodeURIComponent(name)}=`
-  const cookie = document.cookie.split('; ').find((item) => item.startsWith(prefix))
-  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null
-}
-
-function hasBrowserSessionMarker(): boolean {
-  return getCookie(SESSION_MARKER_COOKIE) === '1'
-}
-
-function createBrowserSessionMarker(): void {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
-  document.cookie = `${SESSION_MARKER_COOKIE}=1; Path=/; SameSite=Lax${secure}`
-}
-
-function removeBrowserSessionMarker(): void {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
-  document.cookie = `${SESSION_MARKER_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
 }
 
 function clearStoredAuth(): void {
   localStorage.removeItem(AUTH_STORAGE_KEY)
   localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY)
-  removeBrowserSessionMarker()
 }
 
-function isStoredSession(value: unknown): value is StoredAuthSession {
+function isStoredSession(value: unknown): value is AuthSession {
   if (typeof value !== 'object' || value === null) return false
 
-  const session = value as Partial<StoredAuthSession>
+  const session = value as Partial<AuthSession>
   const hasValidToken = typeof session.token === 'string' && session.token.trim().length > 0
-  const hasValidPersistence = session.persistence === 'session' || session.persistence === 'persistent'
-  const hasValidUser = typeof session.user === 'object' && session.user !== null
-  const hasValidRole = session.role === null || typeof session.role === 'string'
+  const admin = session.admin as Partial<AuthAdmin> | undefined
+  const hasValidAdmin =
+    typeof admin?.id === 'number' &&
+    typeof admin.name === 'string' &&
+    typeof admin.email === 'string' &&
+    Array.isArray(admin.roles) &&
+    admin.roles.every((role) => typeof role === 'string')
 
-  return hasValidToken && hasValidPersistence && hasValidUser && hasValidRole
+  return hasValidToken && hasValidAdmin
 }
 
-function readStoredAuth(): StoredAuthSession | null {
+function readStoredAuth(): AuthSession | null {
   const rawValue = localStorage.getItem(AUTH_STORAGE_KEY)
   if (!rawValue) return null
 
   try {
     const parsedValue: unknown = JSON.parse(rawValue)
     if (!isStoredSession(parsedValue)) {
-      clearStoredAuth()
-      return null
-    }
-    if (parsedValue.persistence === 'session' && !hasBrowserSessionMarker()) {
       clearStoredAuth()
       return null
     }
@@ -93,15 +81,13 @@ function readStoredAuth(): StoredAuthSession | null {
   }
 }
 
-function toAuthState(session: StoredAuthSession | null): State {
+function toAuthState(session: AuthSession | null): State {
   if (!session) return emptyAuthState
-  return { token: session.token, role: session.role, user: session.user, isAuthenticated: true }
+  return { ...emptyAuthState, token: session.token, admin: session.admin, isAuthenticated: true }
 }
 
-function persistAuthSession(session: AuthSession, persistence: AuthPersistence): void {
-  if (persistence === 'session') createBrowserSessionMarker()
-  else removeBrowserSessionMarker()
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ...session, persistence }))
+function persistAuthSession(session: AuthSession): void {
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session))
 }
 
 function getInitialAuthState(): State {
@@ -109,48 +95,102 @@ function getInitialAuthState(): State {
   return toAuthState(readStoredAuth())
 }
 
+function invalidateChangedGrants(previous: State['effectivePermissions'], next: State['effectivePermissions']) {
+  if (
+    previous === next ||
+    (previous !== null &&
+      next !== null &&
+      previous.length === next.length &&
+      previous.every((grant) => next.includes(grant)))
+  )
+    return false
+  // Reuse the mutation epoch fence, but evict only Affiliate authorization-dependent queries.
+  clearQueryClientAtAuthBoundary(['affiliates'])
+  return true
+}
+
 export const useAuth = create<State & Actions>((set, get) => ({
   ...getInitialAuthState(),
+  setVerifiedIdentity(expectedToken, roles, permissions, adminRoles, expectedRevision) {
+    const state = get()
+    if (
+      !state.isAuthenticated ||
+      state.token !== expectedToken ||
+      (expectedRevision !== undefined && state.identityRevision !== expectedRevision)
+    )
+      return
+    let verifiedRoles = normalizeClaims(roles)
+    if (adminRoles !== undefined && !sameClaims(verifiedRoles, normalizeClaims(adminRoles))) verifiedRoles = null
+    const effectivePermissions = normalizeClaims(permissions)
+    if (sameClaims(state.verifiedRoles, verifiedRoles) && sameClaims(state.effectivePermissions, effectivePermissions))
+      return
+    set({ verifiedRoles, effectivePermissions })
+    clearQueryClientAtAuthBoundary(['affiliates'])
+  },
+  revokeIdentity(expectedToken) {
+    if (get().token !== expectedToken) return
+    set({ verifiedRoles: null, effectivePermissions: null, identityRevision: get().identityRevision + 1 })
+    clearQueryClientAtAuthBoundary(['affiliates'])
+  },
+  // Integration seam only: call after parsing the authoritative current-staff source.
+  // Never hydrate from roles, a catalog, or persisted browser values.
+  setVerifiedPermissions(expectedToken, permissions) {
+    if (!get().isAuthenticated || get().token !== expectedToken) return
+    const valid =
+      Array.isArray(permissions) &&
+      permissions.every((value) => typeof value === 'string' && value.trim() === value && value.length > 0)
+    const effectivePermissions = valid ? [...new Set(permissions)] : null
+    if (!invalidateChangedGrants(get().effectivePermissions, effectivePermissions)) return
+    set({ effectivePermissions })
+  },
 
   async login(data) {
     if (get().isAuthenticated || readStoredAuth()) {
       throw new Error('You are already logged in. Please log out before signing in with another account.')
     }
 
+    const version = get().sessionVersion
     const responseData = await loginRequest(data)
+    if (get().sessionVersion !== version || get().isAuthenticated) throw new Error('Session changed during login')
     if (!responseData || typeof responseData.token !== 'string' || !responseData.token.trim()) {
       throw new Error('Invalid login response')
     }
 
-    const rawRole = responseData.user?.role ?? responseData.user?.type
-    const role = typeof rawRole === 'string' ? rawRole : null
     const session: AuthSession = {
       token: responseData.token,
-      role,
-      user: role ? { ...responseData.user, role, type: role } : responseData.user,
+      admin: {
+        id: responseData.admin.id,
+        name: responseData.admin.name,
+        email: responseData.admin.email,
+        roles: responseData.admin.roles,
+      },
     }
-    persistAuthSession(session, data.rememberMe ? 'persistent' : 'session')
-    set({ ...session, isAuthenticated: true })
+    persistAuthSession(session)
+    set({
+      ...session,
+      isAuthenticated: true,
+      effectivePermissions: null,
+      verifiedRoles: null,
+      sessionVersion: version + 1,
+      identityRevision: get().identityRevision + 1,
+    })
+    get().setVerifiedIdentity(session.token, responseData.roles, responseData.permissions, responseData.admin.roles)
     return session
   },
 
   logout() {
     clearStoredAuth()
-    set(emptyAuthState)
-  },
-
-  updateUserData(userData) {
-    const storedSession = readStoredAuth()
-    if (!storedSession) {
-      set(emptyAuthState)
-      return
-    }
-    const user = { ...storedSession.user, ...userData }
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ...storedSession, user }))
-    set({ user })
+    set({ ...emptyAuthState, sessionVersion: get().sessionVersion + 1, identityRevision: get().identityRevision + 1 })
+    clearQueryClientAtAuthBoundary(['affiliates'])
   },
 
   syncFromStorage() {
-    set(toAuthState(readStoredAuth()))
+    const hadClaims = get().verifiedRoles !== null || get().effectivePermissions !== null
+    set({
+      ...toAuthState(readStoredAuth()),
+      sessionVersion: get().sessionVersion + 1,
+      identityRevision: get().identityRevision + 1,
+    })
+    if (hadClaims) clearQueryClientAtAuthBoundary(['affiliates'])
   },
 }))

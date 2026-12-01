@@ -1,0 +1,289 @@
+{
+  "affiliates": {
+    "unnamed": "Unnamed affiliate #{{id}}",
+    "title": "Affiliates",
+    "description": "Create and manage affiliate accounts that promote Rafal with unique codes.",
+    "listTitle": "Affiliate accounts",
+    "total_one": "{{count}} affiliate",
+    "total_other": "{{count}} affiliates",
+    "loadingMore": "Loading more affiliates",
+    "fields": {
+      "affiliate": "Affiliate",
+      "name": "Full name",
+      "email": "Email address",
+      "mobile": "Saudi mobile number",
+      "platform": "Social platform",
+      "username": "Platform username",
+      "social": "Social account",
+      "contact": "Contact",
+      "code": "Affiliate code",
+      "status": "Status",
+      "createdAt": "Created",
+      "updatedAt": "Last updated",
+      "source": "Source",
+      "ordersCount": "Orders",
+      "pending": "Pending",
+      "approvedUnpaid": "Approved unpaid",
+      "paid": "Paid",
+      "finances": "Financial information",
+      "reason": "Reason",
+      "from": "From date",
+      "to": "To date",
+      "lastLogin": "Last login",
+      "termsAccepted": "Terms accepted"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "filters": {
+      "search": "Search affiliates",
+      "searchPlaceholder": "Search by name, email, mobile, or code",
+      "title": "Filter affiliates",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "clearStatus": "Clear status filter"
+    },
+    "empty": {
+      "title": "No affiliates yet",
+      "description": "Create the first affiliate account to begin the programme.",
+      "filteredTitle": "No matching affiliates",
+      "filteredDescription": "Try changing or clearing the current search and status filters."
+    },
+    "create": {
+      "title": "Create Affiliate",
+      "description": "Create an active affiliate account. The backend starts credential delivery after a successful save."
+    },
+    "edit": {
+      "title": "Edit Affiliate",
+      "description": "Update profile information. Changing email changes the sign-in email. Code and status are read-only here."
+    },
+    "detail": {
+      "title": "Affiliate details",
+      "personal": "Personal information",
+      "social": "Social information",
+      "account": "Account information",
+      "notFoundTitle": "Affiliate not found",
+      "notFoundDescription": "This affiliate does not exist or is no longer available."
+    },
+    "confirm": {
+      "suspend": {
+        "title": "Suspend Affiliate?",
+        "description": "The Affiliate will be suspended and new code use or attribution will be affected. The account and history are preserved, and Affiliate Panel login is not prevented."
+      },
+      "reactivate": {
+        "title": "Reactivate Affiliate?",
+        "description": "The Affiliate's active status will be restored for new code use and attribution."
+      },
+      "resetPassword": {
+        "title": "Initiate password reset?",
+        "description": "The backend will reset the password and attempt SMS delivery. The password is never displayed here."
+      }
+    },
+    "form": {
+      "personalInformation": "Personal information",
+      "socialInformation": "Social media information",
+      "affiliateCode": "Affiliate code",
+      "namePlaceholder": "Enter the affiliate's full name",
+      "mobilePlaceholder": "05XXXXXXXX",
+      "emailPlaceholder": "name@example.com",
+      "platformPlaceholder": "For example, Instagram",
+      "usernamePlaceholder": "Enter the platform username",
+      "codePlaceholder": "For example, SARA42",
+      "codeDescription": "Optional: 4–20 English letters or numbers. Leave blank for the backend to generate a code.",
+      "suggestionLoading": "Generating an unreserved code suggestion…",
+      "suggestionError": "A code suggestion could not be generated. You can enter a code manually.",
+      "credentialsNotice": "Credentials are delivered by the backend. The dashboard never displays or stores an affiliate password."
+    },
+    "actions": {
+      "label": "Actions",
+      "view": "View Details",
+      "viewNamed": "View Details: {{name}}",
+      "create": "Create Affiliate",
+      "back": "Back to Affiliates",
+      "edit": "Edit",
+      "save": "Save changes",
+      "suspend": "Suspend Affiliate",
+      "suspendPending": "Suspending…",
+      "reactivate": "Reactivate Affiliate",
+      "reactivatePending": "Reactivating…",
+      "resetPassword": "Reset Password",
+      "resetPasswordPending": "Resetting…",
+      "cancel": "Cancel",
+      "close": "Close create affiliate drawer",
+      "closeEdit": "Close edit affiliate drawer",
+      "retrySuggestion": "Try suggestion again",
+      "export": "Export CSV",
+      "loadMore": "Load more",
+      "retry": "Try again",
+      "generateCode": "Generate code"
+    },
+    "validation": {
+      "required": "This field is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "mobileInvalid": "Enter a valid Saudi mobile number.",
+      "codeInvalid": "Use 4–20 uppercase English letters or numbers only.",
+      "nameTooLong": "Full name must be 150 characters or fewer.",
+      "emailTooLong": "Email must be 254 characters or fewer.",
+      "platformTooLong": "Platform must be 50 characters or fewer.",
+      "usernameTooLong": "Username must be 100 characters or fewer."
+    },
+    "feedback": {
+      "mutationUnconfirmed": "The result could not be confirmed and may already be saved. Check the latest data and contact support before repeating the operation, including after reloading. A profile read cannot confirm SMS delivery or a password reset.",
+      "created": "Affiliate account created.",
+      "createUnconfirmed": "The create result could not be confirmed. The affiliate may already exist. Check the affiliate list by phone, email or code and contact support before creating again. Your draft has been preserved.",
+      "createError": "The affiliate could not be created. Review the form and try again.",
+      "updated": "Affiliate profile updated successfully.",
+      "updateError": "The Affiliate profile could not be updated. Review the form and try again.",
+      "suspend": "Affiliate suspended successfully.",
+      "suspendError": "The Affiliate could not be suspended. Try again.",
+      "reactivate": "Affiliate reactivated successfully.",
+      "reactivateError": "The Affiliate could not be reactivated. Try again.",
+      "resetPassword": "Password reset completed and SMS sent.",
+      "resetPasswordError": "The password reset could not be initiated. Try again.",
+      "statusConflict": "The Affiliate status already changed. The current details have been refreshed.",
+      "smsFailed": "The operation completed, but SMS could not be sent. You can manually request a password reset.",
+      "exportError": "The export could not be downloaded. Try again."
+    },
+    "settings": {
+      "title": "Affiliate Programme Settings",
+      "description": "Configure programme availability, discounts and commissions.",
+      "sections": {
+        "availability": {
+          "title": "Programme availability",
+          "description": "Disabling the programme stops code use and the join link. Sign-in and payouts remain available."
+        },
+        "commercial": {
+          "title": "Commercial rules",
+          "description": "Configure programme availability, discounts and commissions."
+        },
+        "legal": {
+          "title": "Legal and terms",
+          "description": "Select a published page. Changing it requires Affiliates to accept the terms again."
+        }
+      },
+      "fields": {
+        "programEnabled": "Programme enabled",
+        "applicationsEnabled": "Applications enabled",
+        "customerDiscountPercentage": "Customer discount percentage",
+        "affiliateCommissionPercentage": "Affiliate commission percentage",
+        "minimumPayoutAmount": "Minimum payout amount",
+        "termsPageId": "Affiliate terms page"
+      },
+      "help": {
+        "programEnabled": "Disabling the programme stops code use and the join link. Sign-in and payouts remain available.",
+        "applicationsEnabled": "Allow applications to join the programme.",
+        "customerDiscountPercentage": "1–50, at most two decimal places.",
+        "affiliateCommissionPercentage": "0.5–50, at most two decimal places.",
+        "minimumPayoutAmount": "0–10,000 SAR.",
+        "termsPageId": "Select a published page. Changing it requires Affiliates to accept the terms again."
+      },
+      "actions": {
+        "save": "Save changes",
+        "saving": "Saving…",
+        "discard": "Discard changes"
+      },
+      "values": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "validation": {
+        "required": "This field is required.",
+        "validNumber": "Enter a valid number.",
+        "percentageRange": "Discount must be 1–50 and commission 0.5–50, with at most two decimal places.",
+        "payoutFormat": "Enter a decimal amount without a currency symbol.",
+        "payoutPositive": "Enter an amount from 0 to 10,000.",
+        "termsPage": "Select a published terms page."
+      },
+      "feedback": {
+        "updated": "Affiliate programme settings updated successfully.",
+        "updateError": "The Affiliate programme settings could not be updated. Your draft was preserved."
+      },
+      "readOnly": "You do not have permission to update Affiliate settings.",
+      "disableTitle": "Disable the Affiliate programme?"
+    },
+    "reviewStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "paid": "Paid"
+    },
+    "applications": {
+      "unnamedCustomer": "Unnamed customer #{{id}}",
+      "decided_by": "Decision maker",
+      "affiliate_id": "Linked Affiliate ID",
+      "unnamed": "Unnamed application #{{id}}",
+      "total": "Applications in selected status: {{count}}",
+      "emptyStatus": {
+        "pending": "No pending applications",
+        "approved": "No approved applications",
+        "rejected": "No rejected applications"
+      },
+      "unconfirmed": "The application decision result is uncertain. The application has been refreshed, but further decisions remain blocked until support reconciles the earlier operation. Do not retry after reloading.",
+      "title": "Affiliate applications",
+      "name": "Name",
+      "phone": "Phone",
+      "platform": "Platform",
+      "followers_range": "Followers range",
+      "status": "Status",
+      "empty": "No applications",
+      "pendingCount": "Pending applications: {{count}}",
+      "email": "Email",
+      "account_handle": "Account handle",
+      "promotion_plan": "Promotion plan",
+      "rejection_reason": "Rejection reason",
+      "decided_at": "Decision date",
+      "customer": "Customer context",
+      "account_email": "Customer account email",
+      "customer_since": "Customer since",
+      "orders_count": "Orders",
+      "approve": "Approve application",
+      "reject": "Reject application",
+      "confirm": "This decision will be saved. After a timeout, check the application before trying again.",
+      "reasonBounds": "Enter a reason of 10–250 characters.",
+      "completed": "Decision saved."
+    },
+    "payouts": {
+      "emptyStatus": {
+        "pending": "No pending payout requests",
+        "paid": "No paid payout requests",
+        "rejected": "No rejected payout requests"
+      },
+      "title": "Affiliate payouts",
+      "name": "Affiliate",
+      "code": "Code",
+      "iban": "IBAN",
+      "status": "Status",
+      "empty": "No payout requests",
+      "balance": "Available balance",
+      "readOnly": "Payout decisions are currently unavailable.",
+      "paid": "Mark paid",
+      "reject": "Reject payout",
+      "reference": "Transfer reference",
+      "date": "Transfer date",
+      "referenceBounds": "Enter a transfer reference of 3–50 characters.",
+      "dateInvalid": "Enter a valid date no later than today.",
+      "confirm": "Confirm this payout decision. After a timeout, verify the server status before attempting another decision.",
+      "ambiguous": "The result is uncertain. Your draft is retained. Further decisions require reconciliation of the earlier operation.",
+      "reconciliationRequired": "A decision was submitted for this payout. Further decisions are blocked until the earlier operation is reconciled.",
+      "amount": "Amount"
+    },
+    "summary": {
+      "title": "Affiliate financial summary",
+      "pending": "Pending commission",
+      "approved_unpaid": "Approved unpaid",
+      "paid_this_month": "Paid this month",
+      "open_requests": "Open payout requests",
+      "requests": "{{count}} requests · {{amount}} SAR",
+      "currency": "SAR",
+      "unavailable": "Unavailable"
+    },
+    "history": {
+      "orders": "Attributed orders",
+      "payouts": "Payout history",
+      "empty": "No records",
+      "previous": "Previous page",
+      "next": "Next page"
+    }
+  }
+}

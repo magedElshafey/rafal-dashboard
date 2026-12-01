@@ -1,14 +1,15 @@
-import env from '@/config/env'
 import { normalizeCategory } from '@/modules/categories/api/category.mapper'
-import { categoriesMockTransport } from '@/modules/categories/mocks/categories.mock'
+
 import type {
   Category,
+  CategoriesFilters,
   CategoryPayload,
   CategoryResponse,
   DeleteCategoryResponse,
   RawCategoriesIndexResponse,
   RawCategoryResponse,
 } from '@/modules/categories/types/category.types'
+import { serializeCategoriesFilters } from '@/modules/categories/utils/category-filters'
 import { $http } from '@/utils/http'
 
 function normalizeResponse(response: RawCategoryResponse): CategoryResponse {
@@ -19,22 +20,24 @@ export function serializeCategory(payload: CategoryPayload) {
   const body = new FormData()
   body.set('name[ar]', payload.name.ar)
   body.set('name[en]', payload.name.en)
-  body.set('slug', payload.slug)
   body.set('is_active', payload.is_active ? '1' : '0')
   body.set('sort_order', String(payload.sort_order))
   body.set('parent_id', payload.parent_id === null ? '' : String(payload.parent_id))
-  if (payload.description) {
-    body.set('description[ar]', payload.description.ar)
-    body.set('description[en]', payload.description.en)
+  if (payload.parent_id === null) {
+    if (payload.description) {
+      body.set('description[ar]', payload.description.ar)
+      body.set('description[en]', payload.description.en)
+    }
+    if (payload.image) body.set('image', payload.image)
   }
   return body
 }
 
 const categoriesHttpTransport = {
-  async list(page: number, signal?: AbortSignal) {
+  async list(filters: CategoriesFilters, page: number, signal?: AbortSignal) {
     const response = await $http.get<RawCategoriesIndexResponse>({
       url: '/dashboard/categories',
-      query: { page },
+      query: { ...serializeCategoriesFilters(filters), page },
       signal,
       suppressErrorNotification: true,
     })
@@ -78,11 +81,9 @@ const categoriesHttpTransport = {
   },
 }
 
-const transport = env.CATEGORIES_USE_MOCK ? categoriesMockTransport : categoriesHttpTransport
-
 export const categoriesService = {
-  async list(page: number, signal?: AbortSignal): Promise<PaginatedData<Category>> {
-    const response = await transport.list(page, signal)
+  async list(filters: CategoriesFilters, page: number, signal?: AbortSignal): Promise<PaginatedData<Category>> {
+    const response = await categoriesHttpTransport.list(filters, page, signal)
     const items = response.data.map(normalizeCategory)
     return {
       items,
@@ -100,13 +101,13 @@ export const categoriesService = {
     }
   },
   async show(id: number, signal?: AbortSignal) {
-    return normalizeResponse(await transport.show(id, signal))
+    return normalizeResponse(await categoriesHttpTransport.show(id, signal))
   },
   async create(payload: CategoryPayload) {
-    return normalizeResponse(await transport.create(payload))
+    return normalizeResponse(await categoriesHttpTransport.create(payload))
   },
   async update(id: number, payload: CategoryPayload) {
-    return normalizeResponse(await transport.update(id, payload))
+    return normalizeResponse(await categoriesHttpTransport.update(id, payload))
   },
-  delete: (id: number) => transport.delete(id),
+  delete: (id: number) => categoriesHttpTransport.delete(id),
 }
