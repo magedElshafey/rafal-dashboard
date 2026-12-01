@@ -2,8 +2,12 @@
 
 ## December 1 continuation
 
-Current implementation and browser QA handoff: [dated recovery addendum](../../../docs/affiliate-integration-audit/13_DASHBOARD_RECOVERY_AND_BROWSER_QA_2026-12-01.md).
-Login/Profile now hydrate session-bound verified roles and permissions. ADR-012 allows verified Super Admin independently of grants; other staff require exact permissions. Ambiguous approval/Create outcomes reconcile safely without blind replay. Operational and financial release gates remain closed. The paragraphs below retain the earlier November 26 checkpoint; the dated addendum supersedes its hydration and backend-blocker status.
+Current product decision and browser checklist: [normal Dashboard integration](../../../docs/affiliate-integration-audit/19_NORMAL_DASHBOARD_INTEGRATION_2026-12-01.md).
+Affiliate management, applications, settings, export and payout screens/decisions are available in `yarn dev` and standard builds without QA modes or URL approval variables. The owner has authorized the current development environment. Login/Profile verify claims centrally: Super Admin passes authorization without grants, other staff require exact permissions, and unverified sessions deny. Backend 401/403, service assertions, validation and mutation uncertainty/duplicate locks remain authoritative. No runtime mock transport remains. Automated implementation does not perform live mutations or external transfers.
+
+## Historical November 26 checkpoint
+
+The earlier notes below are retained as history. The dated addenda supersede their hydration, feature availability and browser-acceptance status.
 
 The module uses shared staff HTTP, TanStack Query, existing components and EN/AR resources. All release/settings/financial gates remain closed. Role names and the assignable permissions catalog are never treated as effective grants.
 

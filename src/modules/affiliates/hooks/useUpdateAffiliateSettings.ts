@@ -6,6 +6,7 @@ import { affiliatesService } from '../api/affiliates.service'
 import { affiliatesKeys } from '../queries/affiliates.keys'
 import type { UpdateAffiliateSettingsPayload } from '../types/affiliate.types'
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
+import { isAmbiguousAffiliateCreateError } from './useCreateAffiliate'
 export function useUpdateAffiliateSettings() {
   const client = useQueryClient()
   const { t } = useTranslation()
@@ -20,9 +21,16 @@ export function useUpdateAffiliateSettings() {
       client.setQueryData(affiliatesKeys.settings(), result)
       toast.success(t('affiliates.settings.feedback.updated'))
     },
-    onError: (error, _payload, epoch) => {
-      if (epoch === getQueryClientAuthBoundaryEpoch())
+    onError: async (error, _payload, epoch) => {
+      if (epoch !== getQueryClientAuthBoundaryEpoch()) return
+      if (!isAmbiguousAffiliateCreateError(error)) {
         toastApiError(error, t('affiliates.settings.feedback.updateError'), true)
+        return
+      }
+      toast.warning(t('affiliates.feedback.mutationUnconfirmed'))
+      await client.cancelQueries({ queryKey: affiliatesKeys.settings(), exact: true })
+      if (epoch !== getQueryClientAuthBoundaryEpoch()) return
+      await client.invalidateQueries({ queryKey: affiliatesKeys.settings(), exact: true })
     },
   })
 }

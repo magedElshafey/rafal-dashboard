@@ -129,6 +129,7 @@
       "usernameTooLong": "Username must be 100 characters or fewer."
     },
     "feedback": {
+      "mutationUnconfirmed": "The result could not be confirmed and may already be saved. Check the latest data and contact support before repeating the operation, including after reloading. A profile read cannot confirm SMS delivery or a password reset.",
       "created": "Affiliate account created.",
       "createUnconfirmed": "The create result could not be confirmed. The affiliate may already exist. Check the affiliate list by phone, email or code and contact support before creating again. Your draft has been preserved.",
       "createError": "The affiliate could not be created. Review the form and try again.",
@@ -198,7 +199,7 @@
         "updated": "Affiliate programme settings updated successfully.",
         "updateError": "The Affiliate programme settings could not be updated. Your draft was preserved."
       },
-      "readOnly": "Settings are read-only. Saving is unavailable until access and the settings contract are verified.",
+      "readOnly": "You do not have permission to update Affiliate settings.",
       "disableTitle": "Disable the Affiliate programme?"
     },
     "reviewStatus": {

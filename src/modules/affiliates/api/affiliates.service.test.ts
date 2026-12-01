@@ -4,7 +4,6 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 const gate = vi.hoisted(() => ({ enabled: true, write: true }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   get isAffiliateFeatureEnabled() {
     return gate.enabled
   },
@@ -52,6 +51,42 @@ const create = {
   username: 'synthetic',
   code: '',
 }
+
+it('locks concurrent and ambiguous password resets at the service boundary', async () => {
+  let fail!: (error: unknown) => void
+  http.post.mockImplementationOnce(
+    () =>
+      new Promise((_resolve, reject) => {
+        fail = reject
+      })
+  )
+  const first = affiliatesService.resetPassword(9101)
+  const failure = expect(first).rejects.toThrow('Synthetic timeout')
+  await expect(affiliatesService.resetPassword(9101)).rejects.toThrow('reconciliation')
+  expect(http.post).toHaveBeenCalledOnce()
+  fail(new Error('Synthetic timeout'))
+  await failure
+  expect(affiliatesService.isPasswordResetBlocked(9101)).toBe(true)
+  await expect(affiliatesService.resetPassword(9101)).rejects.toThrow('reconciliation')
+  expect(http.post).toHaveBeenCalledOnce()
+})
+
+it.each([403, 422])('allows correction after a definitive reset denial %s', async (status) => {
+  const id = 9200 + status
+  const error = { isAxiosError: true, response: { status } }
+  http.post.mockRejectedValueOnce(error).mockResolvedValueOnce(ok({ sms_sent: true, sms_message: null }))
+  await expect(affiliatesService.resetPassword(id)).rejects.toBe(error)
+  expect(affiliatesService.isPasswordResetBlocked(id)).toBe(false)
+  expect(await affiliatesService.resetPassword(id)).toEqual({ sms_sent: true, sms_message: null })
+  expect(http.post).toHaveBeenCalledTimes(2)
+})
+
+it('does not invent SMS success when the reset response is malformed', async () => {
+  http.post.mockResolvedValue(ok({}))
+  await expect(affiliatesService.resetPassword(9102)).rejects.toThrow()
+  await expect(affiliatesService.resetPassword(9102)).rejects.toThrow('reconciliation')
+  expect(http.post).toHaveBeenCalledOnce()
+})
 const ok = (data: unknown) => ({ data: { success: true, message: 'ok', data } })
 beforeEach(() => {
   useAuth.setState({

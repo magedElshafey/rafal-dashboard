@@ -13,7 +13,6 @@ import { affiliatesKeys } from '@/modules/affiliates/queries/affiliates.keys'
 import type { Affiliate } from '@/modules/affiliates/types/affiliate.types'
 
 vi.mock('@/modules/affiliates/config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
   isAffiliatePayoutFeatureEnabled: false,
 }))
@@ -323,6 +322,17 @@ describe('Affiliate detail page', () => {
     expect(affiliatesService.resetPassword).toHaveBeenCalledWith(101)
     expect(toastMocks.success).toHaveBeenCalledWith('SMS sent')
     expect(document.body.textContent).not.toMatch(/password\s*[:=]|credential\s*[:=]/i)
+  })
+
+  it('keeps an uncertain password reset blocked when its confirmation is reopened', async () => {
+    vi.spyOn(affiliatesService, 'isPasswordResetBlocked').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Reset Password' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByRole('button', { name: 'Reset Password' })).toBeDisabled()
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('could not be confirmed')
+    expect(affiliatesService.resetPassword).not.toHaveBeenCalled()
   })
 
   it('shows SMS failure without retrying the reset', async () => {

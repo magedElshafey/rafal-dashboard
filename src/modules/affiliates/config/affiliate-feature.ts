@@ -1,11 +1,9 @@
-// Operational release gates remain independent of verified staff authorization (ADR-012).
-// Explicit local QA mode only. Production builds remain closed, even with --mode affiliate-qa.
-export const isAffiliateQaReadOnly = import.meta.env.DEV && import.meta.env.MODE === 'affiliate-qa'
-export const isAffiliateFeatureEnabled = isAffiliateQaReadOnly
-export const isAffiliatePayoutFeatureEnabled = false
-// Separate from read readiness: response interpretation and staging acceptance are unresolved.
-export const isAffiliatePayoutDecisionReady = false
-export const isAffiliateSettingsWriteReady = false
+// Implemented Dashboard capabilities are available in every build.
+// Verified authorization and backend enforcement remain independent of availability.
+export const isAffiliateFeatureEnabled = true
+export const isAffiliatePayoutFeatureEnabled = true
+export const isAffiliatePayoutDecisionReady = true
+export const isAffiliateSettingsWriteReady = true
 
 export type AffiliatePermission =
   'affiliates.view' | 'affiliates.manage' | 'affiliates.settings.manage' | 'affiliates.payouts.process'

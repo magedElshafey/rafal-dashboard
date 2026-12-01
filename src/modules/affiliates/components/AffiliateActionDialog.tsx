@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { affiliatesService } from '../api/affiliates.service'
 import {
   useAffiliateAction,
   isAffiliateStatusConflict,
@@ -37,9 +38,10 @@ export function AffiliateActionDialog({
     action === 'resetPassword' ||
     (action === 'suspend' ? reason.trim().length >= 10 && reason.trim().length <= 250 : Boolean(reason.trim()))
   const mutation = useAffiliateAction(affiliateId, action)
+  const resetBlocked = action === 'resetPassword' && affiliatesService.isPasswordResetBlocked(affiliateId)
 
   const handleConfirm = async () => {
-    if (lockRef.current || mutation.isPending || !validReason) return
+    if (lockRef.current || mutation.isPending || resetBlocked || !validReason) return
     lockRef.current = true
     try {
       await mutation.mutateAsync(reason)
@@ -73,12 +75,15 @@ export function AffiliateActionDialog({
             />
           </div>
         ) : null}
+        {resetBlocked && !mutation.isPending ? (
+          <p role="alert">{t('affiliates.feedback.mutationUnconfirmed')}</p>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={mutation.isPending}>{t('affiliates.actions.cancel')}</AlertDialogCancel>
           <Button
             type="button"
             variant={action === 'suspend' ? 'destructive' : 'default'}
-            disabled={mutation.isPending || !validReason}
+            disabled={mutation.isPending || resetBlocked || !validReason}
             onClick={() => void handleConfirm()}
           >
             {mutation.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}

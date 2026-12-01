@@ -1,5 +1,7 @@
 # Controlled browser QA preparation — 2026-12-01
 
+**Historical configuration:** The QA command, read-only restrictions and environment-approval requirements in this note are superseded by the owner's [normal Dashboard integration decision](19_NORMAL_DASHBOARD_INTEGRATION_2026-12-01.md). The authorization and mutation-safety findings remain relevant.
+
 The accepted December 1 recovery is the baseline. This addendum records only controlled QA preparation. November 26 manual evidence and the recovery report remain unchanged. No browser acceptance, live API requests or live mutations were performed in this phase.
 
 ## Explicit local configuration

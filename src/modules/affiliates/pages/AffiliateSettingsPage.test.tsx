@@ -21,9 +21,8 @@ HTMLElement.prototype.hasPointerCapture = vi.fn(() => false)
 HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()
 vi.mock('../config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
-  isAffiliateSettingsWriteReady: false,
+  isAffiliateSettingsWriteReady: true,
 }))
 const initial: AffiliateSettings = {
   programEnabled: true,
@@ -88,7 +87,16 @@ beforeEach(async () => {
 })
 afterEach(() => vi.restoreAllMocks())
 describe('Laravel settings UI', () => {
-  it('renders read-only settings without save or page-option requests until contract/access is ready', async () => {
+  it('offers settings editing and published terms to verified Super Admin without grants', async () => {
+    useAuth.setState({ verifiedRoles: ['Super Admin'], effectivePermissions: [] })
+    render(wrap(<AffiliateSettingsPage />))
+    expect(await screen.findByRole('switch', { name: 'Programme enabled' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+    await waitFor(() => expect(staticPagesService.list).toHaveBeenCalled())
+    expect(screen.queryByText('You do not have permission to update Affiliate settings.')).not.toBeInTheDocument()
+  })
+  it('denies settings writes and page-option requests for view-only staff', async () => {
+    useAuth.setState({ effectivePermissions: ['affiliates.view'] })
     render(wrap(<AffiliateSettingsPage />))
     expect(await screen.findByRole('switch', { name: 'Programme enabled' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()

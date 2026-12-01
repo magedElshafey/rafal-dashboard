@@ -154,7 +154,7 @@ export const affiliatePayoutsService = {
     await decide(id, async () => {
       const response = await $http.post({ url: `/dashboard/affiliate-payouts/${id}/paid`, data, ...silent })
       // A common acknowledgment is not evidence of a completed financial transition.
-      // Keep activation closed pending the financial result contract; always reread server state.
+      // Always reread server state before presenting a completed financial transition.
       successSchema.parse(response.data)
     })
   },

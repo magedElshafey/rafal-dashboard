@@ -13,7 +13,6 @@ import { affiliatesKeys } from '../queries/affiliates.keys'
 import type { Affiliate, AffiliateListItem } from '@/modules/affiliates/types/affiliate.types'
 
 vi.mock('@/modules/affiliates/config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
 }))
 

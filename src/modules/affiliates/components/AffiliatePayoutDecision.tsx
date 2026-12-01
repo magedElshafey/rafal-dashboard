@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { isAxiosError } from 'axios'
+import { toast } from 'sonner'
 import * as yup from 'yup'
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormInput } from '@/components/form/FormInput'
@@ -100,8 +101,13 @@ function Decision({
     },
     onError: async (error, _values, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
-      toastApiError(error, t('apiFeedback.error'), true)
-      if (isAxiosError(error) && error.response?.status === 409) await reconcile(epoch)
+      if (!isAxiosError(error) || !error.response || error.response.status >= 500) {
+        toast.warning(t('affiliates.payouts.ambiguous'))
+        await reconcile(epoch)
+      } else {
+        toastApiError(error, t('apiFeedback.error'), true)
+        if (error.response.status === 409) await reconcile(epoch)
+      }
     },
   })
   return (

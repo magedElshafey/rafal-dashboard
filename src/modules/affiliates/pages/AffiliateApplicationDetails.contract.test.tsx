@@ -13,7 +13,6 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
   isAffiliateFeatureEnabled: true,
-  isAffiliateQaReadOnly: true,
   isAffiliatePayoutFeatureEnabled: false,
   isAffiliatePayoutDecisionReady: false,
   isAffiliateSettingsWriteReady: false,
@@ -130,7 +129,8 @@ it.each([{ customer: null }, { affiliate_id: '1101' }, { decided_by: 42 }, { sta
     expect(screen.queryByRole('link', { name: i18n.t('affiliates.detail.title') })).not.toBeInTheDocument()
   }
 )
-it('keeps pending decisions disabled in read-only QA, including service calls', async () => {
+it('keeps pending decisions disabled for view-only staff, including service calls', async () => {
+  useAuth.setState({ verifiedRoles: ['Staff'], effectivePermissions: ['affiliates.view'] })
   respond({ ...fixtures[0], status: 'pending', affiliate_id: null, decided_at: null, decided_by: null })
   mount()
   expect(await screen.findByText('Pending')).toBeInTheDocument()

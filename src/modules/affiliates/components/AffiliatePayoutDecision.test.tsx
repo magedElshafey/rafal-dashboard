@@ -8,16 +8,16 @@ import i18n from '@/config/i18'
 import { affiliatePayoutsService } from '../api/affiliate-review.service'
 import { AffiliatePayoutDecision } from './AffiliatePayoutDecision'
 import { payoutToday } from '../schemas/affiliate-payout.schema'
+import { toast } from 'sonner'
 const gates = vi.hoisted(() => ({ decision: true }))
 vi.mock('../config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
   isAffiliatePayoutFeatureEnabled: true,
   get isAffiliatePayoutDecisionReady() {
     return gates.decision
   },
 }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }))
 function mount(status = 'pending') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
@@ -168,11 +168,14 @@ describe('Closed payout decision preparation (synthetic capability)', () => {
   })
   it('retains the draft and blocks resubmission after an ambiguous network failure', async () => {
     const decision = vi.spyOn(affiliatePayoutsService, 'reject').mockRejectedValue(new Error('network'))
-    mount()
+    const client = mount()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
     await userEvent.click(screen.getByRole('button', { name: 'Reject payout' }))
     await userEvent.type(screen.getByLabelText(/Reason/), 'A valid reason for rejection')
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reject payout' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('result is uncertain')
+    expect(toast.warning).toHaveBeenCalledWith(i18n.t('affiliates.payouts.ambiguous'))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['affiliates', 'payouts'] })
     expect(screen.getByLabelText(/Reason/)).toHaveValue('A valid reason for rejection')
     expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reject payout' })).toBeDisabled()
     expect(decision).toHaveBeenCalledTimes(1)

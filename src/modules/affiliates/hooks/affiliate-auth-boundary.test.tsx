@@ -33,6 +33,41 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 describe('Affiliate mutation auth/cache boundaries', () => {
+  it.each(['profile', 'settings', 'status', 'reset'] as const)(
+    'warns and narrowly reconciles an ambiguous %s outcome without retrying',
+    async (mode) => {
+      const update = vi.spyOn(affiliatesService, 'update').mockRejectedValue(new Error('Synthetic timeout'))
+      const save = vi.spyOn(affiliatesService, 'updateSettings').mockRejectedValue(new Error('Synthetic timeout'))
+      const status = vi.spyOn(affiliatesService, 'suspend').mockRejectedValue(new Error('Synthetic timeout'))
+      const reset = vi.spyOn(affiliatesService, 'resetPassword').mockRejectedValue(new Error('Synthetic timeout'))
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+      const { result } = renderHook(
+        () => ({
+          profile: useUpdateAffiliate(901),
+          settings: useUpdateAffiliateSettings(),
+          status: useAffiliateAction(901, 'suspend'),
+          reset: useAffiliateAction(901, 'resetPassword'),
+        }),
+        { wrapper }
+      )
+      await act(async () => {
+        const operation =
+          mode === 'profile'
+            ? result.current.profile.mutateAsync({ name: 'Synthetic' })
+            : mode === 'settings'
+              ? result.current.settings.mutateAsync(settings)
+              : result.current[mode].mutateAsync('Synthetic reason')
+        await expect(operation).rejects.toThrow('Synthetic timeout')
+      })
+      expect(toast.warning).toHaveBeenCalledOnce()
+      expect(toast.error).not.toHaveBeenCalled()
+      expect(toast.success).not.toHaveBeenCalled()
+      expect([update, save, status, reset].reduce((count, fn) => count + fn.mock.calls.length, 0)).toBe(1)
+      expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual(
+        mode === 'settings' ? [affiliatesKeys.settings()] : [affiliatesKeys.detail(901), affiliatesKeys.lists()]
+      )
+    }
+  )
   it('removes displayed data when grants change even if view access remains allowed', async () => {
     useAuth.setState({
       token: 'grant-session',

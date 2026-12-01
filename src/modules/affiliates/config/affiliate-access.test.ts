@@ -3,7 +3,6 @@ import { useAuth } from '@/store/auth'
 import { canAccessAffiliate, permitsAffiliateAction } from './affiliate-access'
 const gates = vi.hoisted(() => ({ release: true, financial: true }))
 vi.mock('./affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   get isAffiliateFeatureEnabled() {
     return gates.release
   },

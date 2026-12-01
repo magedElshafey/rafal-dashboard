@@ -11,7 +11,6 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
   isAffiliateFeatureEnabled: true,
-  isAffiliateQaReadOnly: true,
   isAffiliatePayoutFeatureEnabled: false,
   isAffiliatePayoutDecisionReady: false,
   isAffiliateSettingsWriteReady: false,

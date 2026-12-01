@@ -19,8 +19,11 @@ import type {
 } from '@/modules/affiliates/types/affiliate.types'
 import { emptyAffiliateFilters, serializeAffiliateFilters } from '@/modules/affiliates/utils/affiliate-filters'
 import { $http } from '@/utils/http'
+import { isAxiosError } from 'axios'
 
 const silent = { suppressErrorNotification: true, suppressSuccessNotification: true }
+// An uncertain reset may already have changed credentials/sent SMS. Reads cannot clear this lock.
+const passwordResets = new Set<number>()
 function payoutRequestValue(value: string) {
   const canonical = (text: string) =>
     text
@@ -62,6 +65,9 @@ function settingsData(raw: ReturnType<typeof affiliateSettingsResponseSchema.par
   }
 }
 export const affiliatesService = {
+  isPasswordResetBlocked(id: number) {
+    return passwordResets.has(id)
+  },
   async generateCode(name: string, signal?: AbortSignal) {
     assertAffiliateAccess('manage')
     const response = await $http.get({
@@ -217,7 +223,17 @@ export const affiliatesService = {
   },
   async resetPassword(id: number) {
     assertAffiliateAccess('manage')
-    const response = await $http.post({ url: `/dashboard/affiliates/${id}/reset-password`, ...silent })
-    return affiliatePasswordResetSchema.parse(response.data).data
+    if (passwordResets.has(id)) throw new Error('Password reset requires reconciliation')
+    passwordResets.add(id)
+    try {
+      const response = await $http.post({ url: `/dashboard/affiliates/${id}/reset-password`, ...silent })
+      const result = affiliatePasswordResetSchema.parse(response.data).data
+      passwordResets.delete(id)
+      return result
+    } catch (error) {
+      if (isAxiosError(error) && error.response && [400, 401, 403, 404, 422].includes(error.response.status))
+        passwordResets.delete(id)
+      throw error
+    }
   },
 }

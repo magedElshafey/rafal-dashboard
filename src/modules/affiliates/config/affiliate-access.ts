@@ -5,7 +5,6 @@ import {
   isAffiliatePayoutFeatureEnabled,
   isAffiliatePayoutDecisionReady,
   isAffiliateSettingsWriteReady,
-  isAffiliateQaReadOnly,
 } from './affiliate-feature'
 
 export type AffiliateAction = 'view' | 'manage' | 'settingsRead' | 'settingsWrite' | 'payouts' | 'payoutDecision'
@@ -23,7 +22,6 @@ export function permitsAffiliateAction(grants: readonly string[] | null, action:
 export function affiliateActionReleased(action: AffiliateAction) {
   return (
     isAffiliateFeatureEnabled &&
-    (action !== 'manage' || !isAffiliateQaReadOnly) &&
     (!['payouts', 'payoutDecision'].includes(action) || isAffiliatePayoutFeatureEnabled) &&
     (action !== 'payoutDecision' || isAffiliatePayoutDecisionReady) &&
     (action !== 'settingsWrite' || isAffiliateSettingsWriteReady)

@@ -12,7 +12,6 @@ import AffiliatePayoutsPage from './AffiliatePayoutsPage'
 import AffiliatePayoutDetailPage from './AffiliatePayoutDetailPage'
 const state = vi.hoisted(() => ({ enabled: true, payout: true, success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 vi.mock('../config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   isAffiliatePayoutDecisionReady: false,
   get isAffiliateFeatureEnabled() {
     return state.enabled

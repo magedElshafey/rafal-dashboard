@@ -5,7 +5,6 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const gate = vi.hoisted(() => ({ enabled: true, payout: true, decision: false }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
-  isAffiliateQaReadOnly: false,
   get isAffiliatePayoutDecisionReady() {
     return gate.decision
   },

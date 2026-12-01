@@ -14,11 +14,11 @@ const names = [
   'affiliates.payouts.process',
 ] as const
 describe('Affiliate exact grants and readiness', () => {
-  it('keeps production/development access and unsafe settings writes closed', () => {
-    expect(isAffiliateFeatureEnabled).toBe(false)
-    expect(isAffiliateSettingsWriteReady).toBe(false)
-    expect(isAffiliatePayoutDecisionReady).toBe(false)
-    expect(isAffiliatePayoutFeatureEnabled).toBe(false)
+  it('makes all implemented capabilities available independently of build mode', () => {
+    expect(isAffiliateFeatureEnabled).toBe(true)
+    expect(isAffiliateSettingsWriteReady).toBe(true)
+    expect(isAffiliatePayoutDecisionReady).toBe(true)
+    expect(isAffiliatePayoutFeatureEnabled).toBe(true)
   })
   it('denies unknown/catalog role names', () => {
     expect(canReadAffiliateSettings(null)).toBe(false)

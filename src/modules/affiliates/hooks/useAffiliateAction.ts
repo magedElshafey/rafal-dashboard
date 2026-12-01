@@ -7,6 +7,7 @@ import { getQueryClientAuthBoundaryEpoch } from '@/lib/react-query/query-client'
 import { affiliatesService } from '../api/affiliates.service'
 import { affiliatesKeys } from '../queries/affiliates.keys'
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
+import { isAmbiguousAffiliateCreateError } from './useCreateAffiliate'
 export type AffiliateManagementAction = 'suspend' | 'reactivate' | 'resetPassword'
 export function isAffiliateStatusConflict(error: unknown) {
   return isAxiosError(error) && error.response?.status === 409
@@ -40,8 +41,13 @@ export function useAffiliateAction(id: number, action: AffiliateManagementAction
     },
     onError: async (error, _reason, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
-      toastApiError(error, t(`affiliates.feedback.${action}Error`), true)
-      if (isAffiliateStatusConflict(error)) await reconcile(epoch)
+      if (isAmbiguousAffiliateCreateError(error)) {
+        toast.warning(t('affiliates.feedback.mutationUnconfirmed'))
+        await reconcile(epoch)
+      } else {
+        toastApiError(error, t(`affiliates.feedback.${action}Error`), true)
+        if (isAffiliateStatusConflict(error)) await reconcile(epoch)
+      }
     },
   })
 }

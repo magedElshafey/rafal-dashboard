@@ -13,7 +13,6 @@ const http = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
   isAffiliateFeatureEnabled: true,
-  isAffiliateQaReadOnly: true,
   isAffiliateSettingsWriteReady: false,
   isAffiliatePayoutFeatureEnabled: false,
   isAffiliatePayoutDecisionReady: false,
@@ -121,7 +120,7 @@ it.each(['en', 'ar'])(
       name: i18n.t('affiliates.actions.viewNamed', { name: i18n.t('affiliates.unnamed', { id: 901 }) }),
     })
     expect(actions).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: i18n.t('affiliates.actions.create') })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: i18n.t('affiliates.actions.create') })).toBeEnabled()
     actions[0].focus()
     await userEvent.keyboard('{Enter}')
     expect(screen.getByLabelText('location')).toHaveTextContent('/dashboard/affiliates/901')
