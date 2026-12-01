@@ -26,7 +26,8 @@ const history = z
 export const successSchema = z.object({ success: z.literal(true), message: z.string(), data: z.unknown() })
 export const affiliateSchema = z.object({
   id,
-  name: z.string().min(1),
+  // Application-created affiliates may have no name. Write validation is separate.
+  name: z.string(),
   phone: z.string(),
   email: z.string(),
   code: z.string(),

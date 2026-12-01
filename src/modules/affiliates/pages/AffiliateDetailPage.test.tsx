@@ -93,6 +93,13 @@ describe('Affiliate detail page', () => {
   })
 
   afterEach(() => vi.restoreAllMocks())
+  it('labels an unnamed affiliate without inserting the display fallback into the edit draft', async () => {
+    affiliate.name = ''
+    renderPage()
+    expect(await screen.findByRole('heading', { name: 'Unnamed affiliate #101' })).toBeInTheDocument()
+    const dialog = await openEdit(userEvent.setup())
+    expect(within(dialog).getByRole('textbox', { name: 'Full name' })).toHaveValue('')
+  })
 
   it('renders the profile without the unsupported activity timeline', async () => {
     renderPage()

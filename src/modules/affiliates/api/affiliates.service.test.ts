@@ -70,6 +70,10 @@ beforeEach(() => {
   gate.write = true
 })
 describe('Laravel Affiliate service (synthetic grants only)', () => {
+  it('preserves an empty application-created name when reading detail', async () => {
+    http.get.mockResolvedValue(ok({ ...raw, name: '', source: 'application' }))
+    expect(await affiliatesService.show(1)).toMatchObject({ name: '', source: 'application' })
+  })
   it('denies unknown grants before transport even when release gates are mocked open', async () => {
     useAuth.setState({ effectivePermissions: null })
     await expect(affiliatesService.getSettings()).rejects.toThrow()

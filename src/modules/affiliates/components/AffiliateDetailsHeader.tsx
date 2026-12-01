@@ -30,7 +30,11 @@ export function AffiliateDetailsHeader({
   return (
     <>
       <DashboardPageHeader
-        title={<bdi className="block [overflow-wrap:anywhere]">{affiliate.name}</bdi>}
+        title={
+          <bdi className="block [overflow-wrap:anywhere]">
+            {affiliate.name.trim() ? affiliate.name : t('affiliates.unnamed', { id: affiliate.id })}
+          </bdi>
+        }
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <AffiliateStatusBadge status={affiliate.status} />

@@ -1,5 +1,6 @@
 {
   "affiliates": {
+    "unnamed": "Unnamed affiliate #{{id}}",
     "title": "Affiliates",
     "description": "Create and manage affiliate accounts that promote Rafal with unique codes.",
     "listTitle": "Affiliate accounts",

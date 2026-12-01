@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { createAffiliateSchema } from '@/modules/affiliates/schemas/affiliate.schema'
+import { createAffiliateSchema, createAffiliateProfileSchema } from '@/modules/affiliates/schemas/affiliate.schema'
 
-const schema = createAffiliateSchema({
+const messages = {
   required: 'required',
   emailInvalid: 'invalid-email',
   mobileInvalid: 'invalid-mobile',
@@ -11,7 +11,8 @@ const schema = createAffiliateSchema({
   emailTooLong: 'email-long',
   platformTooLong: 'platform-long',
   usernameTooLong: 'username-long',
-})
+}
+const schema = createAffiliateSchema(messages)
 
 const valid = {
   name: 'Sara Al Salem',
@@ -23,6 +24,10 @@ const valid = {
 }
 
 describe('Affiliate creation schema', () => {
+  it.each(['', '   '])('requires a nonblank name in both Create and Edit: %j', async (name) => {
+    await expect(schema.validate({ ...valid, name })).rejects.toThrow('required')
+    await expect(createAffiliateProfileSchema(messages).validate({ ...valid, name })).rejects.toThrow('required')
+  })
   it('accepts the supported Saudi mobile forms', async () => {
     for (const mobile of ['0551234567', '551234567', '966551234567', '00966551234567', '+966551234567']) {
       await expect(schema.validate({ ...valid, mobile })).resolves.toMatchObject({ mobile })

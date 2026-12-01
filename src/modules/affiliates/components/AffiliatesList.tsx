@@ -38,7 +38,7 @@ export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateL
             <ResponsiveDataTableRow key={affiliate.id}>
               <ResponsiveDataTableCell className="min-w-44 font-medium">
                 <Link className="underline-offset-4 hover:underline" to={Routes.affiliateDetailPath(affiliate.id)}>
-                  {affiliate.name}
+                  {affiliate.name.trim() ? affiliate.name : t('affiliates.unnamed', { id: affiliate.id })}
                 </Link>
               </ResponsiveDataTableCell>
               <ResponsiveDataTableCell className="min-w-56 space-y-1 normal-case">
@@ -77,7 +77,7 @@ export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateL
             key={affiliate.id}
             title={
               <Link className="underline-offset-4 hover:underline" to={Routes.affiliateDetailPath(affiliate.id)}>
-                {affiliate.name}
+                {affiliate.name.trim() ? affiliate.name : t('affiliates.unnamed', { id: affiliate.id })}
               </Link>
             }
             subtitle={
