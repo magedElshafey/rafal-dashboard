@@ -5,6 +5,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const gate = vi.hoisted(() => ({ enabled: true, payout: true, decision: false }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
   get isAffiliatePayoutDecisionReady() {
     return gate.decision
   },
@@ -32,6 +33,7 @@ beforeEach(() => {
   payoutId += 10
   useAuth.setState({
     isAuthenticated: true,
+    verifiedRoles: ['Staff'],
     token: 'synthetic-staff-token',
     effectivePermissions: [
       'affiliates.view',
@@ -47,6 +49,68 @@ beforeEach(() => {
   gate.decision = false
 })
 describe('Documented review service subsets', () => {
+  it('locks a pending Reject against concurrent Reject and Approve requests', async () => {
+    let finish!: (value: unknown) => void
+    http.post.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const pending = affiliateApplicationsService.reject(payoutId, 'Synthetic rejection reason')
+    await expect(affiliateApplicationsService.reject(payoutId, 'Another rejection reason')).rejects.toThrow(
+      'reconciliation'
+    )
+    await expect(affiliateApplicationsService.approve(payoutId, 'CODE1')).rejects.toThrow('reconciliation')
+    expect(http.post).toHaveBeenCalledTimes(1)
+    finish(ok(null))
+    await pending
+    expect(affiliateApplicationsService.isDecisionBlocked(payoutId)).toBe(true)
+  })
+  it.each([500, 409, 'network', 'malformed'])('retains the Reject lock after %s', async (outcome) => {
+    if (outcome === 'malformed') http.post.mockResolvedValue({ data: {} })
+    else
+      http.post.mockRejectedValue(
+        outcome === 'network' ? new Error('offline') : { isAxiosError: true, response: { status: outcome } }
+      )
+    await affiliateApplicationsService.reject(payoutId, 'Synthetic rejection reason').catch(() => undefined)
+    await expect(affiliateApplicationsService.reject(payoutId, 'Synthetic rejection reason')).rejects.toThrow(
+      'reconciliation'
+    )
+    expect(http.post).toHaveBeenCalledTimes(1)
+  })
+  it('releases the Reject lock after definitive validation failure', async () => {
+    http.post.mockRejectedValueOnce({ isAxiosError: true, response: { status: 422 } }).mockResolvedValueOnce(ok(null))
+    await affiliateApplicationsService.reject(payoutId, 'Synthetic rejection reason').catch(() => undefined)
+    expect(affiliateApplicationsService.isDecisionBlocked(payoutId)).toBe(false)
+    await affiliateApplicationsService.reject(payoutId, 'Corrected rejection reason')
+    expect(http.post).toHaveBeenCalledTimes(2)
+  })
+  it.each(['timeout', 'server', 'malformed'])(
+    'locks ambiguous application approval after %s and prevents a competing rejection',
+    async (outcome) => {
+      if (outcome === 'malformed') http.post.mockResolvedValue({ data: { success: true, data: {} } })
+      else
+        http.post.mockRejectedValue(
+          outcome === 'timeout' ? new Error('timeout') : { isAxiosError: true, response: { status: 500 } }
+        )
+      await expect(affiliateApplicationsService.approve(payoutId, 'CODE1')).rejects.toBeDefined()
+      expect(affiliateApplicationsService.isDecisionBlocked(payoutId)).toBe(true)
+      await expect(affiliateApplicationsService.approve(payoutId, 'CODE1')).rejects.toThrow('reconciliation')
+      await expect(affiliateApplicationsService.reject(payoutId, 'A valid rejection reason')).rejects.toThrow(
+        'reconciliation'
+      )
+      expect(http.post).toHaveBeenCalledTimes(1)
+    }
+  )
+  it('allows correction after a definitive approval 422', async () => {
+    http.post.mockRejectedValue({ isAxiosError: true, response: { status: 422 } })
+    await affiliateApplicationsService.approve(payoutId, 'CODE1').catch(() => undefined)
+    expect(affiliateApplicationsService.isDecisionBlocked(payoutId)).toBe(false)
+    http.post.mockResolvedValue(ok({ affiliate: { id: 9 }, sms_sent: true, sms_message: null }))
+    await affiliateApplicationsService.approve(payoutId, 'CODE2')
+    expect(http.post).toHaveBeenCalledTimes(2)
+  })
   it.each(['acknowledged', 'timeout', 'malformed', 'conflict'])(
     'never unlocks a %s decision from pending or terminal reads, even across sessions',
     async (outcome) => {
@@ -65,6 +129,7 @@ describe('Documented review service subsets', () => {
         useAuth.setState({
           token: 'replacement-session',
           isAuthenticated: true,
+          verifiedRoles: ['Staff'],
           effectivePermissions: ['affiliates.payouts.process'],
         })
         await expect(
@@ -108,6 +173,7 @@ describe('Documented review service subsets', () => {
     useAuth.setState({
       token: 'replacement-during-request',
       isAuthenticated: true,
+      verifiedRoles: ['Staff'],
       effectivePermissions: ['affiliates.payouts.process'],
     })
     await expect(affiliatePayoutsService.reject(payoutId, 'A documented rejection reason')).rejects.toThrow(
@@ -232,7 +298,7 @@ describe('Documented review service subsets', () => {
   })
   it('approves the selected code and preserves SMS false without replay', async () => {
     http.post.mockResolvedValue(ok({ affiliate: { id: 9 }, sms_sent: false, sms_message: null }))
-    expect(await affiliateApplicationsService.approve(1, 'CUSTOM')).toMatchObject({
+    expect(await affiliateApplicationsService.approve(payoutId, 'CUSTOM')).toMatchObject({
       affiliate: { id: 9 },
       sms_sent: false,
     })
@@ -240,18 +306,18 @@ describe('Documented review service subsets', () => {
     expect(http.post).toHaveBeenCalledTimes(1)
   })
   it.each([9, 251])('rejects invalid rejection length %s without a request', async (length) => {
-    await expect(affiliateApplicationsService.reject(1, 'x'.repeat(length))).rejects.toThrow()
+    await expect(affiliateApplicationsService.reject(payoutId, 'x'.repeat(length))).rejects.toThrow()
     expect(http.post).not.toHaveBeenCalled()
   })
   it.each([10, 250])('sends rejection length %s', async (length) => {
     http.post.mockResolvedValue(ok(null))
-    await affiliateApplicationsService.reject(1, 'x'.repeat(length))
+    await affiliateApplicationsService.reject(payoutId, 'x'.repeat(length))
     expect(http.post.mock.calls[0][0].data).toEqual({ reason: 'x'.repeat(length) })
   })
   it('preserves 409 for UI reconciliation without replay', async () => {
     const conflict = { isAxiosError: true, response: { status: 409 } }
     http.post.mockRejectedValue(conflict)
-    await expect(affiliateApplicationsService.approve(1, 'CODE1')).rejects.toBe(conflict)
+    await expect(affiliateApplicationsService.approve(payoutId, 'CODE1')).rejects.toBe(conflict)
     expect(http.post).toHaveBeenCalledTimes(1)
   })
   it('denies payouts independently from other Affiliate readiness', async () => {

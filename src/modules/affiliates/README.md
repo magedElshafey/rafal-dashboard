@@ -1,5 +1,10 @@
 # Affiliate Laravel integration
 
+## December 1 continuation
+
+Current implementation and browser QA handoff: [dated recovery addendum](../../../docs/affiliate-integration-audit/13_DASHBOARD_RECOVERY_AND_BROWSER_QA_2026-12-01.md).
+Login/Profile now hydrate session-bound verified roles and permissions. ADR-012 allows verified Super Admin independently of grants; other staff require exact permissions. Ambiguous approval/Create outcomes reconcile safely without blind replay. Operational and financial release gates remain closed. The paragraphs below retain the earlier November 26 checkpoint; the dated addendum supersedes its hydration and backend-blocker status.
+
 The module uses shared staff HTTP, TanStack Query, existing components and EN/AR resources. All release/settings/financial gates remain closed. Role names and the assignable permissions catalog are never treated as effective grants.
 
 The current completion status, assumptions and exact manual smoke checklist are in docs/affiliate-integration-audit/12_IMPLEMENTATION_STATUS.md, 11_CONSOLIDATED_BACKEND_MISSINGS.md and 07_BACKEND_HANDOFF.md. These active sections supersede older blocker recommendations.

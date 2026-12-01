@@ -4,6 +4,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 const gate = vi.hoisted(() => ({ enabled: true, write: true }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 vi.mock('../config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
   get isAffiliateFeatureEnabled() {
     return gate.enabled
   },
@@ -55,6 +56,7 @@ const ok = (data: unknown) => ({ data: { success: true, message: 'ok', data } })
 beforeEach(() => {
   useAuth.setState({
     isAuthenticated: true,
+    verifiedRoles: ['Staff'],
     token: 'synthetic-staff-token',
     effectivePermissions: [
       'affiliates.view',

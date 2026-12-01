@@ -30,6 +30,14 @@ axiosInstance.interceptors.response.use(notifySuccessResponse, (error: AxiosErro
     // A forbidden response from a previous identity must not redirect or notify the current one.
     if ((authorization || (isAuthenticated && token)) && (!isAuthenticated || authorization !== `Bearer ${token}`))
       return Promise.reject(error)
+    // A domain denial is not evidence that unrelated effective claims were revoked.
+    // Affiliate/Profile denial still invalidates claims, regardless of redirect handling.
+    const path = error.config?.url?.split(/[?#]/)[0] ?? ''
+    const affectsAffiliateIdentity =
+      /\/dashboard\/(?:affiliates|affiliate-settings|affiliate-applications|affiliate-payouts|auth\/profile)(?:\/|$)/.test(
+        path
+      )
+    if (token && affectsAffiliateIdentity) useAuth.getState().revokeIdentity(token)
   }
 
   if (status === 401) {

@@ -3,8 +3,17 @@ import { clearQueryClientAtAuthBoundary } from '@/lib/react-query/query-client'
 
 import { loginRequest } from '@/modules/auth/service/login.service'
 import type { AuthAdmin, AuthSession, LoginPayload } from '@/modules/auth/types/auth.types'
+import { normalizeClaims, sameClaims } from '@/modules/auth/utils/staff-authorization'
 
 interface Actions {
+  setVerifiedIdentity: (
+    expectedToken: string,
+    roles: unknown,
+    permissions: unknown,
+    adminRoles?: unknown,
+    expectedRevision?: number
+  ) => void
+  revokeIdentity: (expectedToken: string) => void
   setVerifiedPermissions: (expectedToken: string, permissions: readonly string[] | null) => void
   login: (data: LoginPayload) => Promise<AuthSession>
   logout: () => void
@@ -12,6 +21,9 @@ interface Actions {
 }
 
 interface State {
+  verifiedRoles: readonly string[] | null
+  sessionVersion: number
+  identityRevision: number
   effectivePermissions: readonly string[] | null
   token: string | null
   admin: AuthAdmin | null
@@ -22,6 +34,9 @@ export const AUTH_STORAGE_KEY = 'rafal_auth_session'
 const LEGACY_AUTH_STORAGE_KEY = 'auth_session'
 
 const emptyAuthState: State = {
+  verifiedRoles: null,
+  sessionVersion: 0,
+  identityRevision: 0,
   effectivePermissions: null,
   token: null,
   admin: null,
@@ -68,7 +83,7 @@ function readStoredAuth(): AuthSession | null {
 
 function toAuthState(session: AuthSession | null): State {
   if (!session) return emptyAuthState
-  return { token: session.token, admin: session.admin, isAuthenticated: true, effectivePermissions: null }
+  return { ...emptyAuthState, token: session.token, admin: session.admin, isAuthenticated: true }
 }
 
 function persistAuthSession(session: AuthSession): void {
@@ -96,6 +111,27 @@ function invalidateChangedGrants(previous: State['effectivePermissions'], next: 
 
 export const useAuth = create<State & Actions>((set, get) => ({
   ...getInitialAuthState(),
+  setVerifiedIdentity(expectedToken, roles, permissions, adminRoles, expectedRevision) {
+    const state = get()
+    if (
+      !state.isAuthenticated ||
+      state.token !== expectedToken ||
+      (expectedRevision !== undefined && state.identityRevision !== expectedRevision)
+    )
+      return
+    let verifiedRoles = normalizeClaims(roles)
+    if (adminRoles !== undefined && !sameClaims(verifiedRoles, normalizeClaims(adminRoles))) verifiedRoles = null
+    const effectivePermissions = normalizeClaims(permissions)
+    if (sameClaims(state.verifiedRoles, verifiedRoles) && sameClaims(state.effectivePermissions, effectivePermissions))
+      return
+    set({ verifiedRoles, effectivePermissions })
+    clearQueryClientAtAuthBoundary(['affiliates'])
+  },
+  revokeIdentity(expectedToken) {
+    if (get().token !== expectedToken) return
+    set({ verifiedRoles: null, effectivePermissions: null, identityRevision: get().identityRevision + 1 })
+    clearQueryClientAtAuthBoundary(['affiliates'])
+  },
   // Integration seam only: call after parsing the authoritative current-staff source.
   // Never hydrate from roles, a catalog, or persisted browser values.
   setVerifiedPermissions(expectedToken, permissions) {
@@ -113,7 +149,9 @@ export const useAuth = create<State & Actions>((set, get) => ({
       throw new Error('You are already logged in. Please log out before signing in with another account.')
     }
 
+    const version = get().sessionVersion
     const responseData = await loginRequest(data)
+    if (get().sessionVersion !== version || get().isAuthenticated) throw new Error('Session changed during login')
     if (!responseData || typeof responseData.token !== 'string' || !responseData.token.trim()) {
       throw new Error('Invalid login response')
     }
@@ -128,18 +166,31 @@ export const useAuth = create<State & Actions>((set, get) => ({
       },
     }
     persistAuthSession(session)
-    set({ ...session, isAuthenticated: true, effectivePermissions: null })
+    set({
+      ...session,
+      isAuthenticated: true,
+      effectivePermissions: null,
+      verifiedRoles: null,
+      sessionVersion: version + 1,
+      identityRevision: get().identityRevision + 1,
+    })
+    get().setVerifiedIdentity(session.token, responseData.roles, responseData.permissions, responseData.admin.roles)
     return session
   },
 
   logout() {
     clearStoredAuth()
-    invalidateChangedGrants(get().effectivePermissions, null)
-    set(emptyAuthState)
+    set({ ...emptyAuthState, sessionVersion: get().sessionVersion + 1, identityRevision: get().identityRevision + 1 })
+    clearQueryClientAtAuthBoundary(['affiliates'])
   },
 
   syncFromStorage() {
-    invalidateChangedGrants(get().effectivePermissions, null)
-    set(toAuthState(readStoredAuth()))
+    const hadClaims = get().verifiedRoles !== null || get().effectivePermissions !== null
+    set({
+      ...toAuthState(readStoredAuth()),
+      sessionVersion: get().sessionVersion + 1,
+      identityRevision: get().identityRevision + 1,
+    })
+    if (hadClaims) clearQueryClientAtAuthBoundary(['affiliates'])
   },
 }))

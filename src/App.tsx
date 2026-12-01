@@ -10,6 +10,7 @@ import { RouteLoadingFallback } from '@/components/shared/RouteLoadingFallback'
 import { router } from '@/routes'
 import { queryClient } from '@/lib/react-query/query-client'
 import { AuthStorageSync } from '@/modules/auth/components/AuthStorageSync'
+import { AuthProfileSync } from '@/modules/auth/components/AuthProfileSync'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 
 function App() {
@@ -31,6 +32,7 @@ function App() {
           }}
         />
         <AuthStorageSync />
+        <AuthProfileSync />
         <Suspense
           fallback={
             <div className="p-6">

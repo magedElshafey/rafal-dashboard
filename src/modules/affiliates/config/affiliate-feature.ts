@@ -1,5 +1,7 @@
-// No effective-staff-grants source is available yet. No role/catalog inference or DEV bypass.
-export const isAffiliateFeatureEnabled = false
+// Operational release gates remain independent of verified staff authorization (ADR-012).
+// Explicit local QA mode only. Production builds remain closed, even with --mode affiliate-qa.
+export const isAffiliateQaReadOnly = import.meta.env.DEV && import.meta.env.MODE === 'affiliate-qa'
+export const isAffiliateFeatureEnabled = isAffiliateQaReadOnly
 export const isAffiliatePayoutFeatureEnabled = false
 // Separate from read readiness: response interpretation and staging acceptance are unresolved.
 export const isAffiliatePayoutDecisionReady = false

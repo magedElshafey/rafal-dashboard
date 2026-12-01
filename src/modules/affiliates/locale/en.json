@@ -204,6 +204,7 @@
       "paid": "Paid"
     },
     "applications": {
+      "unconfirmed": "The application decision result is uncertain. The application has been refreshed, but further decisions remain blocked until support reconciles the earlier operation. Do not retry after reloading.",
       "title": "Affiliate applications",
       "name": "Name",
       "phone": "Phone",

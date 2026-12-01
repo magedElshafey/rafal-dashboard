@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
     clearQueryClientAtAuthBoundary: vi.fn(),
     getState: vi.fn(),
     logout: vi.fn(),
+    revokeIdentity: vi.fn(),
     notifyErrorResponse: vi.fn(),
   }
 })
@@ -35,7 +36,7 @@ import './axios'
 
 type ResponseErrorHandler = (error: {
   code?: string
-  config?: { headers: { get: (name: string) => unknown }; suppressForbiddenRedirect?: boolean }
+  config?: { url?: string; headers: { get: (name: string) => unknown }; suppressForbiddenRedirect?: boolean }
   response?: { status: number }
 }) => Promise<never>
 
@@ -47,6 +48,7 @@ describe('shared axios auth boundary', () => {
     mocks.clearQueryClientAtAuthBoundary.mockClear()
     mocks.getState.mockReset()
     mocks.logout.mockClear()
+    mocks.revokeIdentity.mockClear()
     mocks.isCancel.mockClear()
     mocks.notifyErrorResponse.mockClear()
   })
@@ -94,5 +96,56 @@ describe('shared axios auth boundary', () => {
     expect(mocks.notifyErrorResponse).not.toHaveBeenCalled()
     expect(mocks.logout).not.toHaveBeenCalled()
     expect(window.location.pathname).toBe('/')
+  })
+  it('revokes current verified identity on an authorization 403, including Super Admin', async () => {
+    mocks.getState.mockReturnValue({
+      token: 'current-token',
+      isAuthenticated: true,
+      revokeIdentity: mocks.revokeIdentity,
+    })
+    const error = {
+      config: { url: '/dashboard/affiliates', headers: { get: () => 'Bearer current-token' } },
+      response: { status: 403 },
+    }
+    await expect(responseErrorHandler(error)).rejects.toBe(error)
+    expect(mocks.revokeIdentity).toHaveBeenCalledWith('current-token')
+  })
+  it.each(['/dashboard/orders/1', '/dashboard/roles/1', '/dashboard/affiliate-program-other', undefined])(
+    'does not revoke Affiliate identity for unrelated 403 at %s',
+    async (url) => {
+      mocks.getState.mockReturnValue({
+        token: 'current-token',
+        isAuthenticated: true,
+        revokeIdentity: mocks.revokeIdentity,
+      })
+      for (const suppressForbiddenRedirect of [true, false]) {
+        const error = {
+          config: { url, headers: { get: () => 'Bearer current-token' }, suppressForbiddenRedirect },
+          response: { status: 403 },
+        }
+        await expect(responseErrorHandler(error)).rejects.toBe(error)
+      }
+      expect(mocks.revokeIdentity).not.toHaveBeenCalled()
+      expect(mocks.clearQueryClientAtAuthBoundary).not.toHaveBeenCalled()
+    }
+  )
+  it.each([
+    '/dashboard/auth/profile',
+    '/dashboard/affiliate-settings',
+    '/dashboard/affiliate-applications/1/reject',
+    '/dashboard/affiliate-payouts/1',
+    'https://api.test/api/v1/dashboard/affiliates?status=active',
+  ])('revokes claims for current Affiliate/Profile 403 at %s even with local redirect handling', async (url) => {
+    mocks.getState.mockReturnValue({
+      token: 'current-token',
+      isAuthenticated: true,
+      revokeIdentity: mocks.revokeIdentity,
+    })
+    const error = {
+      config: { url, headers: { get: () => 'Bearer current-token' }, suppressForbiddenRedirect: true },
+      response: { status: 403 },
+    }
+    await expect(responseErrorHandler(error)).rejects.toBe(error)
+    expect(mocks.revokeIdentity).toHaveBeenCalledWith('current-token')
   })
 })

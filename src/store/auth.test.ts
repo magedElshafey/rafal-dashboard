@@ -12,6 +12,7 @@ import {
 } from '@/lib/react-query/query-client'
 
 const emptyState = {
+  verifiedRoles: null,
   effectivePermissions: null,
   token: null,
   admin: null,
@@ -26,6 +27,36 @@ const admin = {
 }
 
 describe('auth store', () => {
+  it('fences verified claims across a same-token session replacement and a forbidden response', () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ token: 'reused', admin }))
+    useAuth.getState().syncFromStorage()
+    const oldRevision = useAuth.getState().identityRevision
+    useAuth.getState().syncFromStorage()
+    useAuth.getState().setVerifiedIdentity('reused', ['Super Admin'], [], undefined, oldRevision)
+    expect(useAuth.getState().verifiedRoles).toBeNull()
+    const revision = useAuth.getState().identityRevision
+    useAuth.getState().setVerifiedIdentity('reused', ['Super Admin'], [], undefined, revision)
+    queryClient.setQueryData(['affiliates', 'private'], 'private')
+    useAuth.getState().revokeIdentity('reused')
+    useAuth.getState().setVerifiedIdentity('reused', ['Super Admin'], [], undefined, revision)
+    expect(useAuth.getState().verifiedRoles).toBeNull()
+    expect(queryClient.getQueryData(['affiliates', 'private'])).toBeUndefined()
+  })
+  it('rejects a login completion after logout rather than reviving the session', async () => {
+    let finish!: (value: unknown) => void
+    mocks.loginRequest.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const pending = useAuth.getState().login({ email: 'test@example.test', password: 'synthetic' })
+    useAuth.getState().logout()
+    finish({ token: 'late', admin, roles: ['Super Admin'], permissions: [] })
+    await expect(pending).rejects.toThrow('Session changed')
+    expect(useAuth.getState().verifiedRoles).toBeNull()
+    expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull()
+  })
   it('never persists verified grants and clears them on storage restoration', () => {
     const original = JSON.stringify({ token: 'grant-session', admin })
     localStorage.setItem(AUTH_STORAGE_KEY, original)
@@ -100,6 +131,7 @@ describe('auth store', () => {
       token: 'auth-token',
       admin,
       roles: ['Super Admin'],
+      permissions: [],
     })
 
     await useAuth.getState().login({ email: 'admin@example.com', password: 'password' })
@@ -112,6 +144,8 @@ describe('auth store', () => {
       token: 'auth-token',
       admin,
       isAuthenticated: true,
+      verifiedRoles: ['Super Admin'],
+      effectivePermissions: [],
     })
     expect(JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) ?? '{}')).toEqual({
       token: 'auth-token',

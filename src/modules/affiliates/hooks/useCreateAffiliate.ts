@@ -26,10 +26,14 @@ export function useCreateAffiliate() {
       toast.success(t('affiliates.feedback.created'))
       if (!result.sms_sent) toast.warning(result.sms_message || t('affiliates.feedback.smsFailed'))
     },
-    onError: (error, _payload, epoch) => {
+    onError: async (error, _payload, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
-      if (isAmbiguousAffiliateCreateError(error)) toast.warning(t('affiliates.feedback.createUnconfirmed'))
-      else toastApiError(error, t('affiliates.feedback.createError'), true)
+      if (isAmbiguousAffiliateCreateError(error)) {
+        toast.warning(t('affiliates.feedback.createUnconfirmed'))
+        await client.cancelQueries({ queryKey: affiliatesKeys.lists() })
+        if (epoch !== getQueryClientAuthBoundaryEpoch()) return
+        await client.invalidateQueries({ queryKey: affiliatesKeys.lists() })
+      } else toastApiError(error, t('affiliates.feedback.createError'), true)
     },
   })
 }

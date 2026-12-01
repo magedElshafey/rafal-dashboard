@@ -12,7 +12,10 @@ import AffiliatesPage from '@/modules/affiliates/pages/AffiliatesPage'
 import { affiliatesKeys } from '../queries/affiliates.keys'
 import type { Affiliate, AffiliateListItem } from '@/modules/affiliates/types/affiliate.types'
 
-vi.mock('@/modules/affiliates/config/affiliate-feature', () => ({ isAffiliateFeatureEnabled: true }))
+vi.mock('@/modules/affiliates/config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
+  isAffiliateFeatureEnabled: true,
+}))
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
@@ -139,6 +142,7 @@ describe('Affiliates page', () => {
   beforeEach(async () => {
     useAuth.setState({
       isAuthenticated: true,
+      verifiedRoles: ['Staff'],
       token: 'synthetic-staff-token',
       effectivePermissions: [
         'affiliates.view',
@@ -327,8 +331,10 @@ describe('Affiliates page', () => {
     await screen.findAllByText('Noura Al Harbi')
     const dialog = await openCreateDrawer(user)
     await fillCreateForm(user, dialog)
+    const previousReads = vi.mocked(affiliatesService.list).mock.calls.length
     await user.click(within(dialog).getByRole('button', { name: 'Create Affiliate' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('may already exist')
+    expect(vi.mocked(affiliatesService.list).mock.calls.length).toBeGreaterThan(previousReads)
     expect(within(dialog).getByRole('textbox', { name: 'Full name' })).toHaveValue('  Sara  Al Salem  ')
     expect(within(dialog).getByRole('button', { name: 'Create Affiliate' })).toBeDisabled()
     expect(create).toHaveBeenCalledOnce()

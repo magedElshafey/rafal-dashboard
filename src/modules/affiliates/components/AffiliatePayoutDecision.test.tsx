@@ -10,6 +10,7 @@ import { AffiliatePayoutDecision } from './AffiliatePayoutDecision'
 import { payoutToday } from '../schemas/affiliate-payout.schema'
 const gates = vi.hoisted(() => ({ decision: true }))
 vi.mock('../config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
   isAffiliatePayoutFeatureEnabled: true,
   get isAffiliatePayoutDecisionReady() {
@@ -29,6 +30,7 @@ function mount(status = 'pending') {
 beforeEach(async () => {
   useAuth.setState({
     isAuthenticated: true,
+    verifiedRoles: ['Staff'],
     token: 'synthetic-staff-token',
     effectivePermissions: [
       'affiliates.view',

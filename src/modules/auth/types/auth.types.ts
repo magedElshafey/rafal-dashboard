@@ -14,6 +14,7 @@ export type LoginResponseData = {
   admin: AuthAdmin
   token: string
   roles: string[]
+  permissions?: string[]
 }
 
 export type AuthSession = {

@@ -13,6 +13,7 @@ import { affiliatesKeys } from '@/modules/affiliates/queries/affiliates.keys'
 import type { Affiliate } from '@/modules/affiliates/types/affiliate.types'
 
 vi.mock('@/modules/affiliates/config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
   isAffiliatePayoutFeatureEnabled: false,
 }))
@@ -75,6 +76,7 @@ describe('Affiliate detail page', () => {
   beforeEach(async () => {
     useAuth.setState({
       isAuthenticated: true,
+      verifiedRoles: ['Staff'],
       token: 'synthetic-staff-token',
       effectivePermissions: [
         'affiliates.view',

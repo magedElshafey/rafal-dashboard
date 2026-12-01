@@ -21,6 +21,7 @@ HTMLElement.prototype.hasPointerCapture = vi.fn(() => false)
 HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()
 vi.mock('../config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
   isAffiliateFeatureEnabled: true,
   isAffiliateSettingsWriteReady: false,
 }))
@@ -49,6 +50,7 @@ function form(onSubmit = vi.fn().mockResolvedValue(initial), canWrite = true) {
 beforeEach(async () => {
   useAuth.setState({
     isAuthenticated: true,
+    verifiedRoles: ['Staff'],
     token: 'synthetic-staff-token',
     effectivePermissions: [
       'affiliates.view',

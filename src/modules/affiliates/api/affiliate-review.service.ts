@@ -58,6 +58,18 @@ export type AffiliatePayout = z.infer<typeof payoutSchema>
 // Keep consumed/uncertain payout IDs blocked across dialog and session changes.
 // No automatic client-side reset: resolution requires authoritative operational reconciliation.
 const decisions = new Set<number>()
+const applicationDecisions = new Set<number>()
+async function decideApplication<T>(id: number, operation: () => Promise<T>): Promise<T> {
+  if (applicationDecisions.has(id)) throw new Error('Application decision requires reconciliation')
+  applicationDecisions.add(id)
+  try {
+    return await operation()
+  } catch (error) {
+    if (isAxiosError(error) && error.response && [400, 401, 403, 404, 422].includes(error.response.status))
+      applicationDecisions.delete(id)
+    throw error
+  }
+}
 async function decide(id: number, operation: () => Promise<unknown>) {
   if (decisions.has(id)) throw new Error('Payout decision requires reconciliation')
   decisions.add(id)
@@ -70,6 +82,9 @@ async function decide(id: number, operation: () => Promise<unknown>) {
   }
 }
 export const affiliateApplicationsService = {
+  isDecisionBlocked(id: number) {
+    return applicationDecisions.has(id)
+  },
   async show(id: number, signal?: AbortSignal) {
     assertAffiliateAccess()
     const response = await $http.get({ url: `/dashboard/affiliate-applications/${id}`, signal, ...silent })
@@ -80,22 +95,26 @@ export const affiliateApplicationsService = {
   async approve(id: number, code: string) {
     assertAffiliateAccess('manage')
     if (!/^[A-Za-z0-9]{4,20}$/.test(code)) throw new Error('Invalid Affiliate code')
-    const response = await $http.post({
-      url: `/dashboard/affiliate-applications/${id}/approve`,
-      data: { code },
-      ...silent,
+    return decideApplication(id, async () => {
+      const response = await $http.post({
+        url: `/dashboard/affiliate-applications/${id}/approve`,
+        data: { code },
+        ...silent,
+      })
+      return affiliateCreateSchema.parse(response.data).data
     })
-    return affiliateCreateSchema.parse(response.data).data
   },
   async reject(id: number, reason: string) {
     assertAffiliateAccess('manage')
     if (reason.trim().length < 10 || reason.trim().length > 250) throw new Error('Invalid rejection reason')
-    const response = await $http.post({
-      url: `/dashboard/affiliate-applications/${id}/reject`,
-      data: { reason: reason.trim() },
-      ...silent,
+    return decideApplication(id, async () => {
+      const response = await $http.post({
+        url: `/dashboard/affiliate-applications/${id}/reject`,
+        data: { reason: reason.trim() },
+        ...silent,
+      })
+      return successSchema.parse(response.data).message
     })
-    return successSchema.parse(response.data).message
   },
   async list(page: number, signal?: AbortSignal, status?: string) {
     assertAffiliateAccess()

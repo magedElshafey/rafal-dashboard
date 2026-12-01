@@ -27,6 +27,7 @@ import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
 import { Routes } from '@/routes/routes'
 import { affiliateApplicationsService } from '../api/affiliate-review.service'
+import { isAmbiguousAffiliateCreateError } from '../hooks/useCreateAffiliate'
 
 function Decision({
   id,
@@ -44,6 +45,7 @@ function Decision({
   const { t } = useTranslation()
   const client = useQueryClient()
   const lock = useRef(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const schema = useMemo(
     () =>
       yup.object({
@@ -86,6 +88,12 @@ function Decision({
     },
     onError: async (error, _value, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
+      if (isAmbiguousAffiliateCreateError(error)) {
+        setUnconfirmed(true)
+        toast.warning(t('affiliates.applications.unconfirmed'))
+        await reconcile(epoch)
+        return
+      }
       toastApiError(error, t('apiFeedback.error'), true)
       if (isAxiosError(error) && error.response?.status === 409) await reconcile(epoch)
     },
@@ -105,9 +113,9 @@ function Decision({
         <FormWrapper<{ value: string }>
           schema={schema}
           defaultValues={{ value: mode === 'approve' ? code : '' }}
-          submissionDisabled={mutation.isPending}
+          submissionDisabled={mutation.isPending || unconfirmed}
           onSubmit={async (values, methods) => {
-            if (lock.current) return
+            if (lock.current || unconfirmed || affiliateApplicationsService.isDecisionBlocked(id)) return
             lock.current = true
             try {
               await mutation.mutateAsync(values.value)
@@ -124,13 +132,14 @@ function Decision({
             name="value"
             label={t(mode === 'approve' ? 'affiliates.fields.code' : 'affiliates.fields.reason')}
             maxLength={mode === 'approve' ? 20 : 250}
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || unconfirmed}
             required
             autoFocus
           />
           <AlertDialogFooter>
+            {unconfirmed ? <p role="alert">{t('affiliates.applications.unconfirmed')}</p> : null}
             <AlertDialogCancel disabled={mutation.isPending}>{t('affiliates.actions.cancel')}</AlertDialogCancel>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button type="submit" disabled={mutation.isPending || unconfirmed}>
               {t('affiliates.applications.' + mode)}
             </Button>
           </AlertDialogFooter>
@@ -212,13 +221,23 @@ function ApplicationDetails({ id }: { id: number }) {
             {app.suggested_code_message ? <p role="status">{app.suggested_code_message}</p> : null}
             {canManage && app.status === 'pending' ? (
               <div className="flex gap-2">
-                <Button disabled={query.isFetching} onClick={() => setMode('approve')}>
+                <Button
+                  disabled={query.isFetching || affiliateApplicationsService.isDecisionBlocked(id)}
+                  onClick={() => setMode('approve')}
+                >
                   {t('affiliates.applications.approve')}
                 </Button>
-                <Button variant="destructive" disabled={query.isFetching} onClick={() => setMode('reject')}>
+                <Button
+                  variant="destructive"
+                  disabled={query.isFetching || affiliateApplicationsService.isDecisionBlocked(id)}
+                  onClick={() => setMode('reject')}
+                >
                   {t('affiliates.applications.reject')}
                 </Button>
               </div>
+            ) : null}
+            {app.status === 'pending' && affiliateApplicationsService.isDecisionBlocked(id) ? (
+              <p role="alert">{t('affiliates.applications.unconfirmed')}</p>
             ) : null}
             {mode && canManage && app.status === 'pending' ? (
               <Decision

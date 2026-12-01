@@ -34,7 +34,12 @@ afterEach(() => {
 })
 describe('Affiliate mutation auth/cache boundaries', () => {
   it('removes displayed data when grants change even if view access remains allowed', async () => {
-    useAuth.setState({ token: 'grant-session', isAuthenticated: true, effectivePermissions: ['affiliates.view'] })
+    useAuth.setState({
+      token: 'grant-session',
+      isAuthenticated: true,
+      verifiedRoles: ['Staff'],
+      effectivePermissions: ['affiliates.view'],
+    })
     queryClient.setQueryData(affiliatesKeys.detail(1), 'old-grant-data')
     const { result } = renderHook(
       () => {
@@ -57,6 +62,7 @@ describe('Affiliate mutation auth/cache boundaries', () => {
     useAuth.setState({
       token: 'grant-session',
       isAuthenticated: true,
+      verifiedRoles: ['Staff'],
       effectivePermissions: ['affiliates.settings.manage'],
     })
     let finish!: (value: typeof settings) => void

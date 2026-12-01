@@ -12,6 +12,7 @@ import AffiliatePayoutsPage from './AffiliatePayoutsPage'
 import AffiliatePayoutDetailPage from './AffiliatePayoutDetailPage'
 const state = vi.hoisted(() => ({ enabled: true, payout: true, success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 vi.mock('../config/affiliate-feature', () => ({
+  isAffiliateQaReadOnly: false,
   isAffiliatePayoutDecisionReady: false,
   get isAffiliateFeatureEnabled() {
     return state.enabled
@@ -75,6 +76,7 @@ function mount(
 beforeEach(async () => {
   useAuth.setState({
     isAuthenticated: true,
+    verifiedRoles: ['Staff'],
     token: 'synthetic-staff-token',
     effectivePermissions: [
       'affiliates.view',
@@ -179,6 +181,19 @@ describe('Affiliate application and payout UI', () => {
     expect(affiliateApplicationsService.reject).toHaveBeenCalledTimes(1)
     expect(state.error).toHaveBeenCalledWith('Already decided')
   })
+  it('rereads an ambiguous approval, retains the draft and blocks another submit', async () => {
+    vi.mocked(affiliateApplicationsService.approve).mockRejectedValue({ isAxiosError: true, response: { status: 500 } })
+    const user = userEvent.setup()
+    mount()
+    await user.click(await screen.findByRole('button', { name: 'Approve application' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Approve application' }))
+    await waitFor(() => expect(affiliateApplicationsService.show).toHaveBeenCalledTimes(2))
+    expect(within(dialog).getByRole('button', { name: 'Approve application' })).toBeDisabled()
+    expect(within(dialog).getByRole('textbox')).toHaveValue('CODE1')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('application decision result is uncertain')
+    expect(affiliateApplicationsService.approve).toHaveBeenCalledTimes(1)
+  })
   it('hides decisions after a terminal result', async () => {
     vi.mocked(affiliateApplicationsService.show).mockResolvedValue({
       ...detail,
@@ -189,6 +204,20 @@ describe('Affiliate application and payout UI', () => {
     mount()
     expect(await screen.findByText('A valid reason')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve application' })).not.toBeInTheDocument()
+  })
+  it('rereads an ambiguous Reject and retains the locked draft', async () => {
+    vi.mocked(affiliateApplicationsService.reject).mockRejectedValue(new Error('timeout'))
+    const user = userEvent.setup()
+    mount()
+    await user.click(await screen.findByRole('button', { name: 'Reject application' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.type(within(dialog).getByRole('textbox'), 'Synthetic rejection reason')
+    await user.click(within(dialog).getByRole('button', { name: 'Reject application' }))
+    await waitFor(() => expect(affiliateApplicationsService.show).toHaveBeenCalledTimes(2))
+    expect(within(dialog).getByRole('button', { name: 'Reject application' })).toBeDisabled()
+    expect(within(dialog).getByRole('textbox')).toHaveValue('Synthetic rejection reason')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('application decision result is uncertain')
+    expect(affiliateApplicationsService.reject).toHaveBeenCalledTimes(1)
   })
   it('shows the payout warning and exact balance with no financial actions', async () => {
     mount('/payouts/1')
