@@ -41,14 +41,21 @@ function installFixtures() {
   vi.spyOn(affiliatesService, 'show').mockImplementation(async () => ({ ...affiliate }))
   vi.spyOn(affiliatesService, 'update').mockImplementation(async (_id, payload) => {
     affiliate = { ...affiliate, ...payload, updatedAt: '2026-11-21T10:00:00.000Z' }
+    return undefined
   })
   vi.spyOn(affiliatesService, 'suspend').mockImplementation(async () => {
     affiliate = { ...affiliate, status: 'suspended' }
+    return undefined
   })
   vi.spyOn(affiliatesService, 'reactivate').mockImplementation(async (_id, reason) => {
     affiliate = { ...affiliate, status: 'active', statusReason: reason }
+    return undefined
   })
-  vi.spyOn(affiliatesService, 'resetPassword').mockResolvedValue({ sms_sent: true, sms_message: 'SMS sent' })
+  vi.spyOn(affiliatesService, 'resetPassword').mockResolvedValue({
+    sms_sent: true,
+    sms_message: 'SMS sent',
+    message: 'Password reset accepted',
+  })
 }
 
 function renderPage(path = '/dashboard/affiliates/101') {
@@ -252,7 +259,7 @@ describe('Affiliate detail page', () => {
     let resolveSuspend!: () => void
     const suspend = vi
       .mocked(affiliatesService.suspend)
-      .mockImplementationOnce(() => new Promise((resolve) => (resolveSuspend = resolve)))
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveSuspend = () => resolve(undefined))))
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Suspend Affiliate' }))
@@ -320,7 +327,7 @@ describe('Affiliate detail page', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(affiliatesService.resetPassword).toHaveBeenCalledWith(101)
-    expect(toastMocks.success).toHaveBeenCalledWith('SMS sent')
+    expect(toastMocks.success).toHaveBeenCalledWith('Password reset accepted')
     expect(document.body.textContent).not.toMatch(/password\s*[:=]|credential\s*[:=]/i)
   })
 

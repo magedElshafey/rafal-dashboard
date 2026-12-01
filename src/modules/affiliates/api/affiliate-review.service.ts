@@ -1,6 +1,8 @@
 import { isAffiliatePayoutFeatureEnabled, isAffiliatePayoutDecisionReady } from '../config/affiliate-feature'
 import { payoutPaidSchema, payoutRejectSchema, type PayoutPaidPayload } from '../schemas/affiliate-payout.schema'
 import { z } from 'zod'
+import { affiliateMessage, withAffiliateMessage } from '../utils/affiliate-feedback'
+import { mutationSuccessSchema } from '../schemas/affiliate-api.schema'
 import { isAxiosError } from 'axios'
 import { $http } from '@/utils/http'
 import { assertAffiliateAccess } from './affiliates.service'
@@ -72,11 +74,11 @@ async function decideApplication<T>(id: number, operation: () => Promise<T>): Pr
     throw error
   }
 }
-async function decide(id: number, operation: () => Promise<unknown>) {
+async function decide<T>(id: number, operation: () => Promise<T>) {
   if (decisions.has(id)) throw new Error('Payout decision requires reconciliation')
   decisions.add(id)
   try {
-    await operation()
+    return await operation()
   } catch (error) {
     if (isAxiosError(error) && error.response && [400, 401, 403, 404, 422].includes(error.response.status))
       decisions.delete(id)
@@ -103,7 +105,8 @@ export const affiliateApplicationsService = {
         data: { code },
         ...silent,
       })
-      return affiliateCreateSchema.parse(response.data).data
+      const parsed = affiliateCreateSchema.parse(response.data)
+      return withAffiliateMessage(parsed.data, parsed.message)
     })
   },
   async reject(id: number, reason: string) {
@@ -115,7 +118,7 @@ export const affiliateApplicationsService = {
         data: { reason: reason.trim() },
         ...silent,
       })
-      return successSchema.parse(response.data).message
+      return affiliateMessage(mutationSuccessSchema.parse(response.data).message)
     })
   },
   async list(page: number, signal?: AbortSignal, status?: string) {
@@ -151,11 +154,11 @@ export const affiliatePayoutsService = {
     if (!isAffiliatePayoutFeatureEnabled || !isAffiliatePayoutDecisionReady)
       throw new Error('Payout decisions unavailable')
     const data = payoutPaidSchema.parse(payload)
-    await decide(id, async () => {
+    return decide(id, async () => {
       const response = await $http.post({ url: `/dashboard/affiliate-payouts/${id}/paid`, data, ...silent })
       // A common acknowledgment is not evidence of a completed financial transition.
       // Always reread server state before presenting a completed financial transition.
-      successSchema.parse(response.data)
+      return affiliateMessage(mutationSuccessSchema.parse(response.data).message)
     })
   },
   async reject(id: number, reason: string) {
@@ -163,9 +166,9 @@ export const affiliatePayoutsService = {
     if (!isAffiliatePayoutFeatureEnabled || !isAffiliatePayoutDecisionReady)
       throw new Error('Payout decisions unavailable')
     const data = payoutRejectSchema.parse({ reason })
-    await decide(id, async () => {
+    return decide(id, async () => {
       const response = await $http.post({ url: `/dashboard/affiliate-payouts/${id}/reject`, data, ...silent })
-      successSchema.parse(response.data)
+      return affiliateMessage(mutationSuccessSchema.parse(response.data).message)
     })
   },
   async show(id: number, signal?: AbortSignal) {

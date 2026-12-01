@@ -6,7 +6,7 @@ import { getQueryClientAuthBoundaryEpoch } from '@/lib/react-query/query-client'
 import { affiliatesService } from '../api/affiliates.service'
 import { affiliatesKeys } from '../queries/affiliates.keys'
 import type { CreateAffiliatePayload } from '../types/affiliate.types'
-import { toastApiError } from '@/utils/error/api-error-toast.helpers'
+import { affiliateMessage, toastAffiliateError } from '../utils/affiliate-feedback'
 export function isAmbiguousAffiliateCreateError(error: unknown) {
   return error != null && (!isAxiosError(error) || !error.response || error.response.status >= 500)
 }
@@ -23,8 +23,8 @@ export function useCreateAffiliate() {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
       await client.invalidateQueries({ queryKey: affiliatesKeys.lists() })
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
-      toast.success(t('affiliates.feedback.created'))
-      if (!result.sms_sent) toast.warning(result.sms_message || t('affiliates.feedback.smsFailed'))
+      toast.success(affiliateMessage(result.message) || t('affiliates.feedback.created'))
+      if (!result.sms_sent) toast.warning(affiliateMessage(result.sms_message) || t('affiliates.feedback.smsFailed'))
     },
     onError: async (error, _payload, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
@@ -33,7 +33,7 @@ export function useCreateAffiliate() {
         await client.cancelQueries({ queryKey: affiliatesKeys.lists() })
         if (epoch !== getQueryClientAuthBoundaryEpoch()) return
         await client.invalidateQueries({ queryKey: affiliatesKeys.lists() })
-      } else toastApiError(error, t('affiliates.feedback.createError'), true)
+      } else toastAffiliateError(error, t('affiliates.feedback.createError'), true)
     },
   })
 }

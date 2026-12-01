@@ -24,6 +24,8 @@ const history = z
   .nullish()
   .catch(null)
 export const successSchema = z.object({ success: z.literal(true), message: z.string(), data: z.unknown() })
+// Presentation metadata must not invalidate an otherwise acknowledged mutation.
+export const mutationSuccessSchema = successSchema.extend({ message: z.unknown().optional() })
 export const affiliateSchema = z.object({
   id,
   // Application-created affiliates may have no name. Write validation is separate.
@@ -74,8 +76,10 @@ export const affiliatesIndexSchema = successSchema.extend({
 })
 export const affiliateResponseSchema = successSchema.extend({ data: affiliateDetailSchema })
 export const smsSchema = z.object({ sms_sent: z.boolean(), sms_message: z.string().nullable() })
-export const affiliatePasswordResetSchema = successSchema.extend({ data: smsSchema })
-export const affiliateCreateSchema = successSchema.extend({ data: smsSchema.extend({ affiliate: z.object({ id }) }) })
+export const affiliatePasswordResetSchema = mutationSuccessSchema.extend({ data: smsSchema })
+export const affiliateCreateSchema = mutationSuccessSchema.extend({
+  data: smsSchema.extend({ affiliate: z.object({ id }) }),
+})
 export const affiliateCodeSchema = successSchema.extend({
   data: z.object({ code: z.string().regex(/^[A-Za-z0-9]{4,20}$/) }),
 })

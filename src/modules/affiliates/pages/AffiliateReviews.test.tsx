@@ -105,6 +105,7 @@ beforeEach(async () => {
     affiliate: { id: 9 },
     sms_sent: false,
     sms_message: 'SMS unavailable',
+    message: 'Affiliate application approved successfully',
   })
   vi.spyOn(affiliateApplicationsService, 'reject').mockResolvedValue('Rejected')
   vi.spyOn(affiliatePayoutsService, 'list').mockResolvedValue({
@@ -127,6 +128,71 @@ beforeEach(async () => {
 })
 afterEach(() => vi.restoreAllMocks())
 describe('Affiliate application and payout UI', () => {
+  it('preserves English backend approval feedback in the Arabic dashboard', async () => {
+    await i18n.changeLanguage('ar')
+    vi.mocked(affiliateApplicationsService.approve).mockResolvedValue({
+      affiliate: { id: 9 },
+      sms_sent: true,
+      sms_message: null,
+      message: 'Affiliate application approved successfully',
+    })
+    mount()
+    const label = i18n.t('affiliates.applications.approve')
+    await userEvent.click(await screen.findByRole('button', { name: label }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: label }))
+    await waitFor(() =>
+      expect(state.success).toHaveBeenCalledExactlyOnceWith('Affiliate application approved successfully')
+    )
+    expect(state.warning).not.toHaveBeenCalled()
+  })
+  it.each(['en', 'ar'])('keeps shared decision spacing, direction and Escape cancellation in %s', async (language) => {
+    await i18n.changeLanguage(language)
+    const user = userEvent.setup()
+    mount()
+    for (const mode of ['approve', 'reject']) {
+      const trigger = await screen.findByRole('button', { name: i18n.t('affiliates.applications.' + mode) })
+      await user.click(trigger)
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr')
+      expect(dialog.querySelector('form')).toHaveClass('space-y-4', 'min-w-0')
+      const footer = dialog.querySelector('[data-slot="alert-dialog-footer"]')
+      expect(footer).toHaveClass('flex-col-reverse', 'sm:flex-row')
+      expect(footer?.children).toHaveLength(2)
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      expect(trigger).toHaveFocus()
+    }
+    expect(affiliateApplicationsService.approve).not.toHaveBeenCalled()
+    expect(affiliateApplicationsService.reject).not.toHaveBeenCalled()
+  })
+  it('submits rejection with Enter and shows one backend success', async () => {
+    const user = userEvent.setup()
+    mount()
+    await user.click(await screen.findByRole('button', { name: 'Reject application' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.type(within(dialog).getByRole('textbox', { name: 'Reason' }), 'Synthetic rejection reason{Enter}')
+    await waitFor(() => expect(state.success).toHaveBeenCalledExactlyOnceWith('Rejected'))
+    expect(affiliateApplicationsService.reject).toHaveBeenCalledTimes(1)
+    expect(state.warning).not.toHaveBeenCalled()
+    expect(state.error).not.toHaveBeenCalled()
+  })
+  it('uses the localized success fallback when approval has no message', async () => {
+    vi.mocked(affiliateApplicationsService.approve).mockResolvedValue({
+      affiliate: { id: 9 },
+      sms_sent: true,
+      sms_message: null,
+    })
+    const user = userEvent.setup()
+    mount()
+    await user.click(await screen.findByRole('button', { name: 'Approve application' }))
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve application' })
+    )
+    await waitFor(() =>
+      expect(state.success).toHaveBeenCalledExactlyOnceWith(i18n.t('affiliates.applications.completed'))
+    )
+    expect(state.warning).not.toHaveBeenCalled()
+  })
   it('uses authoritative pending count, responsive list and URL status', async () => {
     mount('/apps?status=pending')
     expect(await screen.findAllByText('Synthetic applicant')).toHaveLength(2)
@@ -166,6 +232,7 @@ describe('Affiliate application and payout UI', () => {
       '/dashboard/affiliates/9'
     )
     expect(state.warning).toHaveBeenCalledWith('SMS unavailable')
+    expect(state.success).toHaveBeenCalledExactlyOnceWith('Affiliate application approved successfully')
   })
   it('rejects with a validated reason and reconciles 409 without replay', async () => {
     vi.mocked(affiliateApplicationsService.reject).mockRejectedValue({

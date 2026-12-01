@@ -29,7 +29,7 @@ import type {
   UpdateAffiliateSettingsPayload,
 } from '../types/affiliate.types'
 import { toAffiliateSettingsFormValues, buildAffiliateSettingsPayload } from '../utils/affiliate-settings'
-import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
 
 type Props = {
   settings: AffiliateSettings
@@ -198,7 +198,7 @@ export function AffiliateSettingsForm({ settings, isSubmitting, canWrite = false
       setPending(null)
     } catch (error) {
       setPending(null)
-      applyApiValidationErrors(
+      applyAffiliateValidationErrors(
         error,
         methods.setError,
         {

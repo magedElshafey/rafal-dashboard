@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { getQueryClientAuthBoundaryEpoch } from '@/lib/react-query/query-client'
 import { affiliatesService } from '../api/affiliates.service'
 import { affiliatesKeys } from '../queries/affiliates.keys'
-import { toastApiError } from '@/utils/error/api-error-toast.helpers'
+import { affiliateMessage, toastAffiliateError } from '../utils/affiliate-feedback'
 import { isAmbiguousAffiliateCreateError } from './useCreateAffiliate'
 export type AffiliateManagementAction = 'suspend' | 'reactivate' | 'resetPassword'
 export function isAffiliateStatusConflict(error: unknown) {
@@ -27,7 +27,7 @@ export function useAffiliateAction(id: number, action: AffiliateManagementAction
       client.invalidateQueries({ queryKey: affiliatesKeys.lists() }),
     ])
   }
-  return useMutation<AffiliatePasswordReset | void, unknown, string, number>({
+  return useMutation<AffiliatePasswordReset | string | void, unknown, string, number>({
     retry: false,
     onMutate: () => getQueryClientAuthBoundaryEpoch(),
     mutationFn: (reason: string) =>
@@ -36,8 +36,9 @@ export function useAffiliateAction(id: number, action: AffiliateManagementAction
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
       if (action !== 'resetPassword') await reconcile(epoch)
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
-      if (result && !result.sms_sent) toast.warning(result.sms_message || t('affiliates.feedback.smsFailed'))
-      else toast.success(result?.sms_message || t(`affiliates.feedback.${action}`))
+      const sms = typeof result === 'object' ? result : undefined
+      toast.success(affiliateMessage(sms ? sms.message : result) || t(`affiliates.feedback.${action}`))
+      if (sms && !sms.sms_sent) toast.warning(affiliateMessage(sms.sms_message) || t('affiliates.feedback.smsFailed'))
     },
     onError: async (error, _reason, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
@@ -45,7 +46,7 @@ export function useAffiliateAction(id: number, action: AffiliateManagementAction
         toast.warning(t('affiliates.feedback.mutationUnconfirmed'))
         await reconcile(epoch)
       } else {
-        toastApiError(error, t(`affiliates.feedback.${action}Error`), true)
+        toastAffiliateError(error, t(`affiliates.feedback.${action}Error`), true)
         if (isAffiliateStatusConflict(error)) await reconcile(epoch)
       }
     },

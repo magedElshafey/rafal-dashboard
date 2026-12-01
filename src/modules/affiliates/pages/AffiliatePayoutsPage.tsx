@@ -1,5 +1,10 @@
 import { useAffiliateAccess } from '../config/affiliate-access'
 import { useSearchParams, Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import { useRtl } from '@/hooks/useRtl'
 import { Routes } from '@/routes/routes'
 import { useTranslation } from 'react-i18next'
 import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
@@ -22,11 +27,25 @@ import { affiliatePayoutsService } from '../api/affiliate-review.service'
 export default function AffiliatePayoutsPage() {
   const allowed = useAffiliateAccess('payouts')
   const { t } = useTranslation()
+  const { isRtl } = useRtl()
+  const client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const value = params.get('status')
-  const status = ['pending', 'paid', 'rejected'].includes(value ?? '') ? value! : undefined
+  const status = ['pending', 'paid', 'rejected'].includes(value ?? '') ? value! : 'pending'
+  useEffect(() => {
+    if (!allowed || value === status) return
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        next.set('status', status)
+        next.delete('page')
+        return next
+      },
+      { replace: true }
+    )
+  }, [allowed, value, status, setParams])
   const query = useInfinitePaginatedQuery({
-    queryKey: ['affiliates', 'payouts', status ?? ''],
+    queryKey: ['affiliates', 'payouts', status],
     queryFn: (page, signal) => affiliatePayoutsService.list(page, signal, status),
     enabled: allowed,
     retry: false,
@@ -40,29 +59,36 @@ export default function AffiliatePayoutsPage() {
   return (
     <main className="space-y-5">
       <DashboardPageHeader title={t('affiliates.payouts.title')} />
-      <label>
-        {t('affiliates.fields.status')}
-        <select
-          className="ms-2 rounded border p-2 focus-visible:outline-ring"
-          value={status ?? ''}
-          onChange={(event) =>
+      <div className="w-full sm:max-w-xs">
+        <Label htmlFor="payout-status" className="mb-2">
+          {t('affiliates.fields.status')}
+        </Label>
+        <Select
+          dir={isRtl ? 'rtl' : 'ltr'}
+          value={status}
+          onValueChange={(nextStatus) => {
+            if (nextStatus === status) return
+            client.removeQueries({ queryKey: ['affiliates', 'payouts', nextStatus], exact: true })
             setParams((previous) => {
               const next = new URLSearchParams(previous)
               next.delete('page')
-              if (event.target.value) next.set('status', event.target.value)
-              else next.delete('status')
+              next.set('status', nextStatus)
               return next
             })
-          }
+          }}
         >
-          <option value="">{t('affiliates.filters.allStatuses')}</option>
-          {['pending', 'paid', 'rejected'].map((s) => (
-            <option key={s} value={s}>
-              {t('affiliates.reviewStatus.' + s)}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger id="payout-status" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent dir={isRtl ? 'rtl' : 'ltr'}>
+            {['pending', 'paid', 'rejected'].map((s) => (
+              <SelectItem key={s} value={s}>
+                {t('affiliates.reviewStatus.' + s)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <QueryStateBoundary
         loadingFallback={<Skeleton className="h-64 w-full" />}
         isLoading={query.isLoading}
@@ -76,10 +102,10 @@ export default function AffiliatePayoutsPage() {
         <ResponsiveDataLayout
           header={null}
           isEmpty={!rows.length}
-          empty={<EmptyState title={t('affiliates.payouts.empty')} />}
+          empty={<EmptyState title={t('affiliates.payouts.emptyStatus.' + status)} />}
         >
           <ResponsiveDataDesktop>
-            <ResponsiveDataTable columns={columns}>
+            <ResponsiveDataTable columns={columns} aria-label={t('affiliates.payouts.title')}>
               {rows.map((row) => (
                 <ResponsiveDataTableRow key={row.id}>
                   {columns.map((col) => (

@@ -213,3 +213,53 @@ describe('Affiliate mutation auth/cache boundaries', () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 })
+
+describe('Affiliate backend success feedback', () => {
+  it.each(['create', 'profile', 'settings', 'suspend', 'reactivate', 'reset'] as const)(
+    'shows one backend success for %s',
+    async (mode) => {
+      const message = 'Synthetic operation accepted'
+      vi.spyOn(affiliatesService, 'create').mockResolvedValue({
+        affiliate: { id: 901 },
+        sms_sent: false,
+        sms_message: 'SMS unavailable',
+        message,
+      })
+      vi.spyOn(affiliatesService, 'update').mockResolvedValue(message)
+      vi.spyOn(affiliatesService, 'updateSettings').mockResolvedValue({ ...settings, message })
+      vi.spyOn(affiliatesService, 'suspend').mockResolvedValue(message)
+      vi.spyOn(affiliatesService, 'reactivate').mockResolvedValue(message)
+      vi.spyOn(affiliatesService, 'resetPassword').mockResolvedValue({ sms_sent: true, sms_message: null, message })
+      const { result } = renderHook(
+        () => ({
+          create: useCreateAffiliate(),
+          profile: useUpdateAffiliate(901),
+          settings: useUpdateAffiliateSettings(),
+          suspend: useAffiliateAction(901, 'suspend'),
+          reactivate: useAffiliateAction(901, 'reactivate'),
+          reset: useAffiliateAction(901, 'resetPassword'),
+        }),
+        { wrapper }
+      )
+      await act(async () => {
+        if (mode === 'create')
+          await result.current.create.mutateAsync({
+            name: 'Synthetic',
+            mobile: '0500000000',
+            code: 'TEST901',
+            email: '',
+            platform: '',
+            username: '',
+          })
+        else if (mode === 'profile') await result.current.profile.mutateAsync({ name: 'Synthetic' })
+        else if (mode === 'settings') await result.current.settings.mutateAsync(settings)
+        else await result.current[mode].mutateAsync('Synthetic reason')
+      })
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith(message)
+      expect(toast.error).not.toHaveBeenCalled()
+      if (mode === 'create') expect(toast.warning).toHaveBeenCalledExactlyOnceWith('SMS unavailable')
+      else expect(toast.warning).not.toHaveBeenCalled()
+      if (mode === 'settings') expect(queryClient.getQueryData(affiliatesKeys.settings())).toEqual(settings)
+    }
+  )
+})

@@ -228,7 +228,7 @@ describe('Documented review service subsets', () => {
     http.post.mockResolvedValue(ok(null))
     expect(
       await affiliatePayoutsService.paid(payoutId, { transfer_reference: 'BANK-12345', transferred_at: '2026-01-01' })
-    ).toBeUndefined()
+    ).toBe('Done')
     expect(http.post.mock.calls[0][0]).toMatchObject({
       url: `/dashboard/affiliate-payouts/${payoutId}/paid`,
       data: { transfer_reference: 'BANK-12345', transferred_at: '2026-01-01' },

@@ -12,7 +12,7 @@ import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormInput } from '@/components/form/FormInput'
 import { createAffiliateSchema } from '@/modules/affiliates/schemas/affiliate.schema'
 import type { AffiliateFormValues } from '@/modules/affiliates/types/affiliate.types'
-import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
 
 export const EMPTY_AFFILIATE_FORM_VALUES: AffiliateFormValues = {
   name: '',
@@ -128,7 +128,7 @@ export function AffiliateForm({ formId, isSubmitting, onSubmit }: Props) {
     try {
       await onSubmit(normalized, methods)
     } catch (error) {
-      applyApiValidationErrors(
+      applyAffiliateValidationErrors(
         error,
         methods.setError,
         {

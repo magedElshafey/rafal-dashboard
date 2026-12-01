@@ -19,8 +19,8 @@ import {
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
 import { getQueryClientAuthBoundaryEpoch } from '@/lib/react-query/query-client'
-import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
-import { toastApiError } from '@/utils/error/api-error-toast.helpers'
+import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
+import { affiliateMessage, toastAffiliateError } from '../utils/affiliate-feedback'
 import { affiliatePayoutsService } from '../api/affiliate-review.service'
 import {
   isAffiliatePayoutDecisionReady,
@@ -96,8 +96,10 @@ function Decision({
             transferred_at: values.transferred_at,
           })
         : affiliatePayoutsService.reject(id, values.reason),
-    onSuccess: async (_result, _values, epoch) => {
+    onSuccess: async (result, _values, epoch) => {
       await reconcile(epoch)
+      if (epoch === getQueryClientAuthBoundaryEpoch())
+        toast.success(affiliateMessage(result) || t('affiliates.applications.completed'))
     },
     onError: async (error, _values, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
@@ -105,7 +107,7 @@ function Decision({
         toast.warning(t('affiliates.payouts.ambiguous'))
         await reconcile(epoch)
       } else {
-        toastApiError(error, t('apiFeedback.error'), true)
+        toastAffiliateError(error, t('apiFeedback.error'), true)
         if (error.response.status === 409) await reconcile(epoch)
       }
     },
@@ -142,7 +144,11 @@ function Decision({
               }
             } catch (error) {
               if (epoch !== getQueryClientAuthBoundaryEpoch()) return
-              applyApiValidationErrors(error, methods.setError, {}, ['transfer_reference', 'transferred_at', 'reason'])
+              applyAffiliateValidationErrors(error, methods.setError, {}, [
+                'transfer_reference',
+                'transferred_at',
+                'reason',
+              ])
               if (isAxiosError(error) && error.response?.status === 409) {
                 onBlocked()
                 onClose()
@@ -229,7 +235,7 @@ export function AffiliatePayoutDecision({
         else setMode({ kind: next, epoch, grants })
       }
     } catch (error) {
-      if (epoch === getQueryClientAuthBoundaryEpoch()) toastApiError(error, t('apiFeedback.error'), true)
+      if (epoch === getQueryClientAuthBoundaryEpoch()) toastAffiliateError(error, t('apiFeedback.error'), true)
     } finally {
       opening.current = false
       setChecking(false)

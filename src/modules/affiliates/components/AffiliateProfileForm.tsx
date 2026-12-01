@@ -8,7 +8,7 @@ import { ResponsiveDataFact } from '@/components/shared/data-display/ResponsiveD
 import { AffiliateStatusBadge } from '@/modules/affiliates/components/AffiliateStatusBadge'
 import { createAffiliateProfileSchema } from '@/modules/affiliates/schemas/affiliate.schema'
 import type { Affiliate, AffiliateProfileFormValues } from '@/modules/affiliates/types/affiliate.types'
-import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 
 type Props = {
@@ -61,7 +61,7 @@ export function AffiliateProfileForm({ affiliate, formId, isSubmitting, onDirtyC
     try {
       await onSubmit(normalized, methods)
     } catch (error) {
-      applyApiValidationErrors(
+      applyAffiliateValidationErrors(
         error,
         methods.setError,
         { name: 'name', phone: 'mobile', email: 'email', platform: 'platform', account_handle: 'username' },

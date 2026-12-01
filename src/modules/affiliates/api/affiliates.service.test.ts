@@ -77,7 +77,7 @@ it.each([403, 422])('allows correction after a definitive reset denial %s', asyn
   http.post.mockRejectedValueOnce(error).mockResolvedValueOnce(ok({ sms_sent: true, sms_message: null }))
   await expect(affiliatesService.resetPassword(id)).rejects.toBe(error)
   expect(affiliatesService.isPasswordResetBlocked(id)).toBe(false)
-  expect(await affiliatesService.resetPassword(id)).toEqual({ sms_sent: true, sms_message: null })
+  expect(await affiliatesService.resetPassword(id)).toEqual({ sms_sent: true, sms_message: null, message: 'ok' })
   expect(http.post).toHaveBeenCalledTimes(2)
 })
 
@@ -105,6 +105,21 @@ beforeEach(() => {
   gate.write = true
 })
 describe('Laravel Affiliate service (synthetic grants only)', () => {
+  it.each(['update', 'suspend', 'reactivate'] as const)(
+    'preserves %s acknowledgement messages and tolerates absent metadata',
+    async (operation) => {
+      for (const message of ['Operation accepted', undefined, { unexpected: true }]) {
+        const response = { data: { success: true, message, data: null } }
+        http.put.mockResolvedValue(response)
+        http.post.mockResolvedValue(response)
+        const result =
+          operation === 'update'
+            ? await affiliatesService.update(99, { name: 'Synthetic' })
+            : await affiliatesService[operation](99, 'Synthetic business reason')
+        expect(result).toBe(typeof message === 'string' ? message : undefined)
+      }
+    }
+  )
   it('preserves an empty application-created name when reading detail', async () => {
     http.get.mockResolvedValue(ok({ ...raw, name: '', source: 'application' }))
     expect(await affiliatesService.show(1)).toMatchObject({ name: '', source: 'application' })
@@ -316,7 +331,7 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
       .mockResolvedValueOnce(ok({ sms_sent: false, sms_message: null }))
     await affiliatesService.suspend(1, 'A valid reason')
     await affiliatesService.reactivate(1, 'Reviewed')
-    expect(await affiliatesService.resetPassword(1)).toEqual({ sms_sent: false, sms_message: null })
+    expect(await affiliatesService.resetPassword(1)).toEqual({ sms_sent: false, sms_message: null, message: 'ok' })
     expect(http.post.mock.calls[0][0].data).toEqual({ reason: 'A valid reason' })
     expect(http.post.mock.calls[1][0].data).toEqual({ reason: 'Reviewed' })
     expect(http.post.mock.calls[2][0]).not.toHaveProperty('data')
@@ -384,7 +399,7 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
       terms_page_id: 9,
     })
     const after = await affiliatesService.getSettings()
-    expect(after).toEqual(saved)
+    expect(saved).toEqual({ ...after, message: 'ok' })
     expect(after).toEqual({
       ...before,
       termsPageId: 9,

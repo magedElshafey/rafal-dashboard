@@ -24,8 +24,8 @@ import {
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
 import { getQueryClientAuthBoundaryEpoch } from '@/lib/react-query/query-client'
-import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
-import { toastApiError } from '@/utils/error/api-error-toast.helpers'
+import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
+import { affiliateMessage, toastAffiliateError } from '../utils/affiliate-feedback'
 import { Routes } from '@/routes/routes'
 import { affiliateApplicationsService } from '../api/affiliate-review.service'
 import { isAmbiguousAffiliateCreateError } from '../hooks/useCreateAffiliate'
@@ -36,14 +36,16 @@ function Decision({
   code,
   onClose,
   onApproved,
+  trigger,
 }: {
   id: number
   mode: 'approve' | 'reject'
   code: string
   onClose: () => void
   onApproved: (id: number) => void
+  trigger: HTMLButtonElement | null
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const client = useQueryClient()
   const lock = useRef(false)
   const [unconfirmed, setUnconfirmed] = useState(false)
@@ -76,16 +78,26 @@ function Decision({
     mutationFn: async (value: string) => {
       if (mode === 'approve') {
         const result = await affiliateApplicationsService.approve(id, value)
-        return { message: result.sms_message, smsFailed: !result.sms_sent, affiliateId: result.affiliate.id }
+        return {
+          message: result.message,
+          smsMessage: result.sms_message,
+          smsFailed: !result.sms_sent,
+          affiliateId: result.affiliate.id,
+        }
       }
-      return { message: await affiliateApplicationsService.reject(id, value), smsFailed: false, affiliateId: null }
+      return {
+        message: await affiliateApplicationsService.reject(id, value),
+        smsFailed: false,
+        smsMessage: null,
+        affiliateId: null,
+      }
     },
     onSuccess: async (result, _value, epoch) => {
       await reconcile(epoch)
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
       if (result.affiliateId) onApproved(result.affiliateId)
-      if (result.smsFailed) toast.warning(result.message || t('affiliates.feedback.smsFailed'))
-      else toast.success(result.message || t('affiliates.applications.completed'))
+      toast.success(affiliateMessage(result.message) || t('affiliates.applications.completed'))
+      if (result.smsFailed) toast.warning(affiliateMessage(result.smsMessage) || t('affiliates.feedback.smsFailed'))
     },
     onError: async (error, _value, epoch) => {
       if (epoch !== getQueryClientAuthBoundaryEpoch()) return
@@ -95,7 +107,7 @@ function Decision({
         await reconcile(epoch)
         return
       }
-      toastApiError(error, t('apiFeedback.error'), true)
+      toastAffiliateError(error, t('apiFeedback.error'), true)
       if (isAxiosError(error) && error.response?.status === 409) await reconcile(epoch)
     },
   })
@@ -106,12 +118,21 @@ function Decision({
         if (!open && !mutation.isPending) onClose()
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        dir={i18n.dir()}
+        onCloseAutoFocus={(event) => {
+          if (trigger?.isConnected && !trigger.disabled) {
+            event.preventDefault()
+            trigger.focus()
+          }
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{t('affiliates.applications.' + mode)}</AlertDialogTitle>
           <AlertDialogDescription>{t('affiliates.applications.confirm')}</AlertDialogDescription>
         </AlertDialogHeader>
         <FormWrapper<{ value: string }>
+          className="min-w-0 space-y-4"
           schema={schema}
           defaultValues={{ value: mode === 'approve' ? code : '' }}
           submissionDisabled={mutation.isPending || unconfirmed}
@@ -122,7 +143,10 @@ function Decision({
               await mutation.mutateAsync(values.value)
               onClose()
             } catch (error) {
-              applyApiValidationErrors(error, methods.setError, { code: 'value', reason: 'value' }, ['code', 'reason'])
+              applyAffiliateValidationErrors(error, methods.setError, { code: 'value', reason: 'value' }, [
+                'code',
+                'reason',
+              ])
               if (isAxiosError(error) && error.response?.status === 409) onClose()
             } finally {
               lock.current = false
@@ -137,8 +161,8 @@ function Decision({
             required
             autoFocus
           />
+          {unconfirmed ? <p role="alert">{t('affiliates.applications.unconfirmed')}</p> : null}
           <AlertDialogFooter>
-            {unconfirmed ? <p role="alert">{t('affiliates.applications.unconfirmed')}</p> : null}
             <AlertDialogCancel disabled={mutation.isPending}>{t('affiliates.actions.cancel')}</AlertDialogCancel>
             <Button type="submit" disabled={mutation.isPending || unconfirmed}>
               {t('affiliates.applications.' + mode)}
@@ -155,6 +179,7 @@ function ApplicationDetails({ id }: { id: number }) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'approve' | 'reject' | null>(null)
   const [approvedId, setApprovedId] = useState<number | null>(null)
+  const decisionTrigger = useRef<HTMLButtonElement | null>(null)
   const query = useQuery({
     queryKey: ['affiliates', 'applications', 'detail', id],
     queryFn: ({ signal }) => affiliateApplicationsService.show(id, signal),
@@ -234,14 +259,20 @@ function ApplicationDetails({ id }: { id: number }) {
               <div className="flex gap-2">
                 <Button
                   disabled={query.isFetching || affiliateApplicationsService.isDecisionBlocked(id)}
-                  onClick={() => setMode('approve')}
+                  onClick={(event) => {
+                    decisionTrigger.current = event.currentTarget
+                    setMode('approve')
+                  }}
                 >
                   {t('affiliates.applications.approve')}
                 </Button>
                 <Button
                   variant="destructive"
                   disabled={query.isFetching || affiliateApplicationsService.isDecisionBlocked(id)}
-                  onClick={() => setMode('reject')}
+                  onClick={(event) => {
+                    decisionTrigger.current = event.currentTarget
+                    setMode('reject')
+                  }}
                 >
                   {t('affiliates.applications.reject')}
                 </Button>
@@ -258,6 +289,7 @@ function ApplicationDetails({ id }: { id: number }) {
                 code={app.proposed_code ?? ''}
                 onClose={() => setMode(null)}
                 onApproved={setApprovedId}
+                trigger={decisionTrigger.current}
               />
             ) : null}
           </>

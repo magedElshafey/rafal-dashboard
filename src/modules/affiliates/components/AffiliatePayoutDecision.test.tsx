@@ -49,6 +49,18 @@ beforeEach(async () => {
 })
 afterEach(() => vi.restoreAllMocks())
 describe('Closed payout decision preparation (synthetic capability)', () => {
+  it('shows one backend acknowledgement while keeping financial read-back and locks', async () => {
+    vi.mocked(toast.success).mockClear()
+    vi.spyOn(affiliatePayoutsService, 'reject').mockResolvedValue('Payout decision accepted')
+    const client = mount()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    await userEvent.click(screen.getByRole('button', { name: 'Reject payout' }))
+    await userEvent.type(await screen.findByLabelText(/Reason/), 'Synthetic rejection reason')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reject payout' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledExactlyOnceWith('Payout decision accepted'))
+    expect(invalidate).toHaveBeenCalled()
+    expect(affiliatePayoutsService.reject).toHaveBeenCalledOnce()
+  })
   it.each(['acknowledged', 'uncertain'])(
     'does not reopen a %s decision after a fresh pending read',
     async (outcome) => {

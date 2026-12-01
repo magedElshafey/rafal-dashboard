@@ -54,7 +54,7 @@ export type CreateAffiliatePayload = AffiliateFormValues
 export type AffiliateProfileFormValues = Omit<AffiliateFormValues, 'code'>
 export type UpdateAffiliatePayload = Partial<AffiliateProfileFormValues>
 
-export type AffiliatePasswordReset = { sms_sent: boolean; sms_message: string | null }
+export type AffiliatePasswordReset = { sms_sent: boolean; sms_message: string | null; message?: string }
 
 export type AffiliateSettings = {
   termsPage?: { id: number; title: string | { en?: string | null; ar?: string | null }; isPublished: boolean }

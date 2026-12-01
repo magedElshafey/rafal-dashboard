@@ -7,7 +7,7 @@ import {
   affiliateResponseSchema,
   affiliateSettingsResponseSchema,
   affiliatesIndexSchema,
-  successSchema,
+  mutationSuccessSchema,
 } from '@/modules/affiliates/schemas/affiliate-api.schema'
 import type {
   Affiliate,
@@ -20,6 +20,7 @@ import type {
 import { emptyAffiliateFilters, serializeAffiliateFilters } from '@/modules/affiliates/utils/affiliate-filters'
 import { $http } from '@/utils/http'
 import { isAxiosError } from 'axios'
+import { affiliateMessage, withAffiliateMessage } from '../utils/affiliate-feedback'
 
 const silent = { suppressErrorNotification: true, suppressSuccessNotification: true }
 // An uncertain reset may already have changed credentials/sent SMS. Reads cannot clear this lock.
@@ -99,7 +100,10 @@ export const affiliatesService = {
       },
       ...silent,
     })
-    return settingsData(affiliateSettingsResponseSchema.parse(response.data).data)
+    const parsed = affiliateSettingsResponseSchema
+      .extend({ message: mutationSuccessSchema.shape.message })
+      .parse(response.data)
+    return withAffiliateMessage(settingsData(parsed.data), parsed.message)
   },
   async list(page: number, signal?: AbortSignal, filters: AffiliateFilters = emptyAffiliateFilters) {
     assertAffiliateAccess()
@@ -162,7 +166,8 @@ export const affiliatesService = {
       data: { ...profilePayload(values), ...(code ? { code } : {}) },
       ...silent,
     })
-    return affiliateCreateSchema.parse(response.data).data
+    const parsed = affiliateCreateSchema.parse(response.data)
+    return withAffiliateMessage(parsed.data, parsed.message)
   },
   async show(
     id: number,
@@ -199,7 +204,7 @@ export const affiliatesService = {
   async update(id: number, values: UpdateAffiliatePayload) {
     assertAffiliateAccess('manage')
     const response = await $http.put({ url: `/dashboard/affiliates/${id}`, data: profilePayload(values), ...silent })
-    successSchema.parse(response.data)
+    return affiliateMessage(mutationSuccessSchema.parse(response.data).message)
   },
   async suspend(id: number, reason: string) {
     assertAffiliateAccess('manage')
@@ -209,7 +214,7 @@ export const affiliatesService = {
       data: { reason: reason.trim() },
       ...silent,
     })
-    successSchema.parse(response.data)
+    return affiliateMessage(mutationSuccessSchema.parse(response.data).message)
   },
   async reactivate(id: number, reason: string) {
     assertAffiliateAccess('manage')
@@ -219,7 +224,7 @@ export const affiliatesService = {
       data: { reason: reason.trim() },
       ...silent,
     })
-    successSchema.parse(response.data)
+    return affiliateMessage(mutationSuccessSchema.parse(response.data).message)
   },
   async resetPassword(id: number) {
     assertAffiliateAccess('manage')
@@ -227,7 +232,8 @@ export const affiliatesService = {
     passwordResets.add(id)
     try {
       const response = await $http.post({ url: `/dashboard/affiliates/${id}/reset-password`, ...silent })
-      const result = affiliatePasswordResetSchema.parse(response.data).data
+      const parsed = affiliatePasswordResetSchema.parse(response.data)
+      const result = withAffiliateMessage(parsed.data, parsed.message)
       passwordResets.delete(id)
       return result
     } catch (error) {

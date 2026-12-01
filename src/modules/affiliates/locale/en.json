@@ -244,6 +244,11 @@
       "completed": "Decision saved."
     },
     "payouts": {
+      "emptyStatus": {
+        "pending": "No pending payout requests",
+        "paid": "No paid payout requests",
+        "rejected": "No rejected payout requests"
+      },
       "title": "Affiliate payouts",
       "name": "Affiliate",
       "code": "Code",
