@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
+import { formatDateTime } from '@/utils/date/date.helpers'
 import { useAuth } from '@/store/auth'
 import AffiliateApplicationDetailPage from './AffiliateApplicationDetailPage'
 import { affiliateApplicationsService } from '../api/affiliate-review.service'
@@ -98,7 +99,8 @@ it.each(fixtures.flatMap((fixture) => ['en', 'ar'].map((language) => ({ fixture,
     ).toBeInTheDocument()
     expect(screen.getByText(i18n.t('affiliates.reviewStatus.' + fixture.status))).toBeInTheDocument()
     expect(screen.getByText(fixture.decided_by)).toBeInTheDocument()
-    expect(screen.getByText(fixture.decided_at)).toBeInTheDocument()
+    expect(screen.getByText(formatDateTime(fixture.decided_at))).toBeInTheDocument()
+    expect(screen.queryByText(fixture.decided_at)).not.toBeInTheDocument()
     const accountEmail = screen.getByText(i18n.t('affiliates.applications.account_email')).parentElement!
     expect(within(accountEmail).getByText('—')).toBeInTheDocument()
     expect(within(accountEmail).queryByText(fixture.email)).not.toBeInTheDocument()

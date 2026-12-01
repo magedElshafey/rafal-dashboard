@@ -9,13 +9,10 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { DatePickerProps, DatePickerValue } from '@/components/ui/datePicker/types'
 import { cn } from '@/lib/utils'
+import { formatDate, formatDateInputValue } from '@/utils/date/date.helpers'
 
-const formatDateAsDDMMYYYY = (date: Date) =>
-  date.toLocaleDateString('en-US', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+// A picker Date is a local calendar selection, not an instant to convert.
+const formatSelectedDate = (date: Date) => formatDate(formatDateInputValue(date))
 
 function isDateRange(value: DatePickerValue): value is DateRange {
   return Boolean(value && !Array.isArray(value) && !(value instanceof Date) && 'from' in value)
@@ -62,19 +59,19 @@ export function DatePicker(props: DatePickerProps) {
     if (Array.isArray(date)) {
       const visible = date
         .slice(0, 1)
-        .map((item) => formatDateAsDDMMYYYY(item))
+        .map((item) => formatSelectedDate(item))
         .join(', ')
       const extra = date.length > 1 ? ` +${date.length - 1} ${t('label.more')}` : ''
       return `${visible}${extra}`
     }
 
     if (isDateRange(date)) {
-      const from = date.from ? formatDateAsDDMMYYYY(date.from) : ''
-      const to = date.to ? formatDateAsDDMMYYYY(date.to) : ''
+      const from = date.from ? formatSelectedDate(date.from) : ''
+      const to = date.to ? formatSelectedDate(date.to) : ''
       return to ? `${from} → ${to}` : from
     }
 
-    return formatDateAsDDMMYYYY(date)
+    return formatSelectedDate(date)
   }
 
   const handleClear = () => {

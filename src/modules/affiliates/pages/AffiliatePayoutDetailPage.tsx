@@ -1,4 +1,5 @@
 import { useAffiliateAccess } from '../config/affiliate-access'
+import { formatDateTime } from '@/utils/date/date.helpers'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -72,7 +73,9 @@ export default function AffiliatePayoutDetailPage() {
                   )}
                 >
                   <bdi>
-                    {query.data.payout[field] ?? t('affiliates.summary.unavailable')}
+                    {field === 'transferred_at'
+                      ? formatDateTime(query.data.payout[field]) || t('affiliates.summary.unavailable')
+                      : (query.data.payout[field] ?? t('affiliates.summary.unavailable'))}
                     {field === 'amount' && query.data.payout.amount != null
                       ? ' ' + t('affiliates.summary.currency')
                       : ''}

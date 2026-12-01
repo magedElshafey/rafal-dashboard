@@ -1,4 +1,5 @@
 import { Star, UserRound } from 'lucide-react'
+import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -45,7 +46,6 @@ function TestimonialAvatar({ testimonial, name }: { testimonial: Testimonial; na
 export function TestimonialsList({ testimonials, onEdit, onDelete, actionsDisabled = false }: Props) {
   const { t, i18n } = useTranslation()
   const numberFormatter = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language])
-  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }), [i18n.language])
   const columns = [
     { id: 'testimonial', header: t('testimonials.fields.testimonial') },
     { id: 'rating', header: t('testimonials.fields.rating'), className: 'w-24' },
@@ -68,7 +68,9 @@ export function TestimonialsList({ testimonials, onEdit, onDelete, actionsDisabl
       {t(testimonial.isPublished ? 'testimonials.status.published' : 'testimonials.status.unpublished')}
     </Badge>
   )
-  const updated = (testimonial: Testimonial) => dateFormatter.format(new Date(testimonial.updatedAt))
+  const updated = (testimonial: Testimonial) => (
+    <bdi>{formatDateTime(testimonial.updatedAt, { locale: resolveAppLocale(i18n.language) }) || '—'}</bdi>
+  )
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { useAffiliateAccess } from '../config/affiliate-access'
+import { formatDateTime } from '@/utils/date/date.helpers'
 import { useMemo, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -207,7 +208,7 @@ function ApplicationDetails({ id }: { id: number }) {
                 ] as const
               ).map((field) => (
                 <ResponsiveDataFact key={field} label={t('affiliates.applications.' + field)}>
-                  <bdi>{app[field] || '—'}</bdi>
+                  <bdi>{(field === 'decided_at' ? formatDateTime(app[field]) : app[field]) || '—'}</bdi>
                 </ResponsiveDataFact>
               ))}
               <ResponsiveDataFact label={t('affiliates.fields.status')}>
@@ -218,7 +219,13 @@ function ApplicationDetails({ id }: { id: number }) {
             <dl className="grid gap-4 sm:grid-cols-2">
               {(['name', 'phone', 'account_email', 'customer_since', 'orders_count'] as const).map((field) => (
                 <ResponsiveDataFact key={field} label={t('affiliates.applications.' + field)}>
-                  <bdi>{field === 'name' ? customerName : (app.customer[field] ?? '—')}</bdi>
+                  <bdi>
+                    {field === 'name'
+                      ? customerName
+                      : field === 'customer_since'
+                        ? formatDateTime(app.customer[field]) || '—'
+                        : (app.customer[field] ?? '—')}
+                  </bdi>
                 </ResponsiveDataFact>
               ))}
             </dl>

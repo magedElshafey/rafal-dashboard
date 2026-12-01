@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 
 import { Badge } from '@/components/ui/badge'
 import type { Banner } from '@/modules/banners/types/banner.types'
@@ -11,7 +12,7 @@ export function BannerSchedule({ banner }: { banner: Banner }) {
     state === 'current' || state === 'unscheduled' ? 'success' : state === 'upcoming' ? 'warning' : 'outline'
   const dates = [banner.starts_at, banner.ends_at]
     .filter((date): date is string => Boolean(date))
-    .map((date) => new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(new Date(date)))
+    .map((date) => formatDateTime(date, { locale: resolveAppLocale(i18n.language) }) || '—')
     .join(' – ')
 
   return (
