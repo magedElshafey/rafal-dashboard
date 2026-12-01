@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { Eye } from 'lucide-react'
+import { DashboardCardActions } from '@/components/shared/dashboard/molecules/DashboardCardAction/DashboardCardAction'
+import { useAffiliateAccess } from '../config/affiliate-access'
 
 import {
   ResponsiveDataDesktop,
@@ -18,6 +21,24 @@ import { Routes } from '@/routes/routes'
 export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateListItem[] }) {
   const { t, i18n } = useTranslation()
   const locale = resolveAppLocale(i18n.language)
+  const navigate = useNavigate()
+  const canView = useAffiliateAccess('view')
+  const viewAction = (affiliate: AffiliateListItem) =>
+    canView ? (
+      <DashboardCardActions
+        actions={[
+          {
+            id: 'view',
+            label: t('affiliates.actions.view'),
+            accessibleLabel: t('affiliates.actions.viewNamed', {
+              name: affiliate.name.trim() ? affiliate.name : t('affiliates.unnamed', { id: affiliate.id }),
+            }),
+            icon: Eye,
+            onClick: () => navigate(Routes.affiliateDetailPath(affiliate.id)),
+          },
+        ]}
+      />
+    ) : null
   const columns = [
     { id: 'affiliate', header: t('affiliates.fields.affiliate') },
     { id: 'contact', header: t('affiliates.fields.contact') },
@@ -26,6 +47,7 @@ export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateL
     { id: 'code', header: t('affiliates.fields.code') },
     { id: 'status', header: t('affiliates.fields.status') },
     { id: 'created', header: t('affiliates.fields.createdAt') },
+    { id: 'actions', header: t('affiliates.actions.label'), className: 'w-20' },
   ]
 
   const createdDate = (affiliate: AffiliateListItem) => formatDate(affiliate.createdAt, { locale }) || '—'
@@ -41,13 +63,24 @@ export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateL
                   {affiliate.name.trim() ? affiliate.name : t('affiliates.unnamed', { id: affiliate.id })}
                 </Link>
               </ResponsiveDataTableCell>
-              <ResponsiveDataTableCell className="min-w-56 space-y-1 normal-case">
-                <a className="block" dir="ltr" href={`mailto:${affiliate.email}`}>
-                  {affiliate.email}
-                </a>
-                <a className="block text-sm text-muted-foreground" dir="ltr" href={`tel:${affiliate.mobile}`}>
-                  {affiliate.mobile}
-                </a>
+              <ResponsiveDataTableCell className="max-w-64 whitespace-normal align-middle normal-case">
+                <div className="flex min-w-0 flex-col items-start gap-1">
+                  <a
+                    className="max-w-full break-all"
+                    dir="ltr"
+                    href={`mailto:${affiliate.email}`}
+                    title={affiliate.email}
+                  >
+                    {affiliate.email}
+                  </a>
+                  <a
+                    className="max-w-full break-all text-sm text-muted-foreground"
+                    dir="ltr"
+                    href={`tel:${affiliate.mobile}`}
+                  >
+                    {affiliate.mobile}
+                  </a>
+                </div>
               </ResponsiveDataTableCell>
               <ResponsiveDataTableCell className="min-w-36">
                 <bdi>{affiliate.source}</bdi>
@@ -66,6 +99,7 @@ export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateL
               <ResponsiveDataTableCell>
                 <time dateTime={affiliate.createdAt}>{createdDate(affiliate)}</time>
               </ResponsiveDataTableCell>
+              <ResponsiveDataTableCell>{viewAction(affiliate)}</ResponsiveDataTableCell>
             </ResponsiveDataTableRow>
           ))}
         </ResponsiveDataTable>
@@ -75,6 +109,7 @@ export function AffiliatesList({ affiliates }: { affiliates: readonly AffiliateL
         {affiliates.map((affiliate) => (
           <ResponsiveDataMobileCard
             key={affiliate.id}
+            actions={viewAction(affiliate)}
             title={
               <Link className="underline-offset-4 hover:underline" to={Routes.affiliateDetailPath(affiliate.id)}>
                 {affiliate.name.trim() ? affiliate.name : t('affiliates.unnamed', { id: affiliate.id })}

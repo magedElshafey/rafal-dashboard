@@ -96,6 +96,9 @@
       "credentialsNotice": "Credentials are delivered by the backend. The dashboard never displays or stores an affiliate password."
     },
     "actions": {
+      "label": "Actions",
+      "view": "View Details",
+      "viewNamed": "View Details: {{name}}",
       "create": "Create Affiliate",
       "back": "Back to Affiliates",
       "edit": "Edit",
@@ -205,6 +208,13 @@
       "paid": "Paid"
     },
     "applications": {
+      "unnamed": "Unnamed application #{{id}}",
+      "total": "Applications in selected status: {{count}}",
+      "emptyStatus": {
+        "pending": "No pending applications",
+        "approved": "No approved applications",
+        "rejected": "No rejected applications"
+      },
       "unconfirmed": "The application decision result is uncertain. The application has been refreshed, but further decisions remain blocked until support reconciles the earlier operation. Do not retry after reloading.",
       "title": "Affiliate applications",
       "name": "Name",

@@ -23,6 +23,9 @@ vi.mock('../config/affiliate-feature', () => ({
 }))
 vi.mock('sonner', () => ({ toast: state }))
 Element.prototype.scrollIntoView = vi.fn()
+HTMLElement.prototype.hasPointerCapture = vi.fn(() => false)
+HTMLElement.prototype.setPointerCapture = vi.fn()
+HTMLElement.prototype.releasePointerCapture = vi.fn()
 const row = {
   id: 1,
   name: 'Synthetic applicant',
@@ -128,7 +131,8 @@ describe('Affiliate application and payout UI', () => {
     expect(await screen.findAllByText('Synthetic applicant')).toHaveLength(2)
     expect(screen.getByText('Pending applications: 19')).toBeInTheDocument()
     expect(affiliateApplicationsService.list).toHaveBeenCalledWith(1, expect.any(AbortSignal), 'pending')
-    await userEvent.selectOptions(screen.getByRole('combobox'), 'rejected')
+    await userEvent.click(screen.getByRole('combobox'))
+    await userEvent.click(screen.getByRole('option', { name: 'Rejected' }))
     await waitFor(() =>
       expect(affiliateApplicationsService.list).toHaveBeenLastCalledWith(1, expect.any(AbortSignal), 'rejected')
     )
@@ -140,7 +144,7 @@ describe('Affiliate application and payout UI', () => {
     mount('/apps')
     expect(await screen.findByTestId('query-state-loading-error')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /try again/i }))
-    expect(await screen.findByText('No applications')).toBeInTheDocument()
+    expect(await screen.findByText('No pending applications')).toBeInTheDocument()
     expect(screen.queryByText('private')).not.toBeInTheDocument()
   })
   it('approves the edited code once, shows SMS failure and links the returned Affiliate', async () => {

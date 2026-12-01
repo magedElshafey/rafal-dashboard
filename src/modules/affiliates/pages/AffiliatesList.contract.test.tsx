@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
 import { useAuth } from '@/store/auth'
@@ -22,8 +23,8 @@ vi.mock('../config/affiliate-feature', () => ({
 const row = {
   id: 901,
   name: '',
-  phone: '',
-  email: '',
+  phone: 'synthetic-phone',
+  email: 'synthetic.long.email.for.layout.verification@example.test',
   code: 'QA901',
   source: 'application',
   status: 'active',
@@ -66,6 +67,10 @@ beforeEach(() => {
 afterEach(async () => {
   await i18n.changeLanguage('en')
 })
+function Location() {
+  const location = useLocation()
+  return <output aria-label="location">{location.pathname}</output>
+}
 
 it.each(['en', 'ar'])(
   'renders three valid records through HTTP parsing and Query with localized empty-name links in %s',
@@ -76,6 +81,7 @@ it.each(['en', 'ar'])(
       <MemoryRouter>
         <QueryClientProvider client={client}>
           <AffiliatesPage />
+          <Location />
         </QueryClientProvider>
       </MemoryRouter>
     )
@@ -90,6 +96,14 @@ it.each(['en', 'ar'])(
     expect(screen.getAllByText('-0.50')).toHaveLength(6)
     expect(document.documentElement.dir).toBe(locale === 'ar' ? 'rtl' : 'ltr')
     expect(http.get).toHaveBeenCalledTimes(1)
+    const contacts = screen.getAllByRole('link', { name: row.email })
+    contacts.forEach((contact) => expect(contact).toHaveAttribute('dir', 'ltr'))
+    const desktopEmail = contacts.find((contact) => contact.closest('td'))!
+    expect(desktopEmail).toHaveAttribute('title', row.email)
+    expect(desktopEmail).toHaveClass('break-all')
+    expect(desktopEmail.parentElement).toHaveClass('flex', 'flex-col', 'items-start', 'gap-1')
+    expect(desktopEmail.closest('td')).toHaveClass('whitespace-normal', 'align-middle')
+    screen.getAllByRole('link', { name: row.phone }).forEach((contact) => expect(contact).toHaveAttribute('dir', 'ltr'))
     expect(client.getQueryData(affiliatesKeys.list())).toMatchObject({
       pages: [
         {
@@ -103,9 +117,30 @@ it.each(['en', 'ar'])(
         },
       ],
     })
+    const actions = screen.getAllByRole('button', {
+      name: i18n.t('affiliates.actions.viewNamed', { name: i18n.t('affiliates.unnamed', { id: 901 }) }),
+    })
+    expect(actions).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: i18n.t('affiliates.actions.create') })).not.toBeInTheDocument()
+    actions[0].focus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByLabelText('location')).toHaveTextContent('/dashboard/affiliates/901')
     client.clear()
   }
 )
+it('hides list actions and suppresses requests for an unverified session', () => {
+  useAuth.setState({ verifiedRoles: null })
+  const client = new QueryClient()
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <AffiliatesPage />
+      </QueryClientProvider>
+    </MemoryRouter>
+  )
+  expect(http.get).not.toHaveBeenCalled()
+  expect(screen.queryByRole('button', { name: /View Details/ })).not.toBeInTheDocument()
+})
 
 it('preserves populated response pagination and exact financial strings', () => {
   const parsed = affiliatesIndexSchema.parse({

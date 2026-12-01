@@ -4,19 +4,21 @@ export function AffiliatesListSkeleton() {
   return (
     <div aria-hidden="true">
       <div className="hidden lg:block">
-        <div className="grid grid-cols-6 gap-4 border-b border-border p-5">
-          {Array.from({ length: 6 }, (_, index) => (
+        <div className="grid grid-cols-8 gap-4 border-b border-border p-5">
+          {Array.from({ length: 8 }, (_, index) => (
             <Skeleton key={index} className="h-4 w-24" />
           ))}
         </div>
         {Array.from({ length: 5 }, (_, index) => (
-          <div key={index} className="grid grid-cols-6 items-center gap-4 border-b border-border p-5">
+          <div key={index} className="grid grid-cols-8 items-center gap-4 border-b border-border p-5">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-10 w-44" />
             <Skeleton className="h-10 w-28" />
             <Skeleton className="h-7 w-24" />
             <Skeleton className="h-6 w-20" />
             <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="size-9" />
           </div>
         ))}
       </div>
