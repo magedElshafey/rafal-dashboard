@@ -10,6 +10,7 @@ import type {
 import type { ProductMedia, RawProductMedia } from '@/modules/products/types/product-media.types'
 
 export type ProductListItem = {
+  earnsLoyaltyPoints?: boolean | null
   id: number
   categoryId: number | null
   sku: string
@@ -31,6 +32,7 @@ export type ProductListItem = {
 }
 
 export type RawProductListItem = {
+  earns_loyalty_points?: unknown
   id: number | string
   category_id: number | string | null
   sku: string
@@ -71,6 +73,7 @@ export type ProductsFilters = {
 export type PersonalizationLanguage = 'ar' | 'en'
 
 export type ProductFormValues = {
+  earnsLoyaltyPoints: boolean
   categoryId: number | null
   sku: string
   name: LocalizedName
@@ -107,6 +110,7 @@ export type ProductCreateFormValues = ProductFormValues & {
 }
 
 export type RawProductDetail = {
+  earns_loyalty_points?: unknown
   id: number | string
   category_id: number | string | null
   sku: string
@@ -135,6 +139,7 @@ export type RawProductDetail = {
 }
 
 export type ProductDetail = {
+  earnsLoyaltyPoints?: boolean | null
   id: number
   categoryId: number | null
   sku: string
@@ -166,6 +171,7 @@ export type RawProductDetailResponse = { success: boolean; message: string; data
 export type ProductDeleteResponse = { success: boolean; message: string }
 
 export type ProductUpdatePayload = Partial<{
+  earnsLoyaltyPoints: boolean
   categoryId: number
   sku: string
   name: { ar?: string | null; en?: string | null }
@@ -185,6 +191,7 @@ export type ProductUpdatePayload = Partial<{
 }>
 
 export type ProductCreatePayload = {
+  earnsLoyaltyPoints: boolean
   categoryId: number
   sku: string
   name: LocalizedName

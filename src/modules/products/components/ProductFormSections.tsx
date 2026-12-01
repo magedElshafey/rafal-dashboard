@@ -21,6 +21,7 @@ type ProductFormSectionsProps = {
   onDeleteExistingImage?: (imageId: number) => Promise<unknown>
   deletingExistingImageId?: number | null
   requireImages?: boolean
+  loyaltyEligibilityAvailable?: boolean
 }
 
 function ProductFormSection({
@@ -49,9 +50,11 @@ export function ProductFormSections({
   onDeleteExistingImage,
   deletingExistingImageId = null,
   requireImages = false,
+  loyaltyEligibilityAvailable = true,
 }: ProductFormSectionsProps) {
   const { t, i18n } = useTranslation()
   const { control, setValue } = useFormContext<ProductFormValues>()
+  const loyaltyDescriptionId = useId()
   const isPersonalizable = useWatch({ control, name: 'isPersonalizable' })
   const categoriesQuery = useCategories()
   const categories = useMemo(
@@ -253,6 +256,28 @@ export function ProductFormSections({
         title={t('products.create.sections.settings.title')}
         description={t('products.create.sections.settings.description')}
       >
+        <div
+          className="min-w-0 space-y-3 text-start [overflow-wrap:anywhere] [&_[data-slot=form-item]]:gap-3 [&_[data-slot=label]]:min-w-0 [&_[data-slot=label]]:leading-6"
+          dir={i18n.dir()}
+        >
+          {loyaltyEligibilityAvailable ? (
+            <FormSwitch
+              name="earnsLoyaltyPoints"
+              label={t('products.loyalty.label')}
+              aria-describedby={loyaltyDescriptionId}
+              disabled={isSubmitting}
+            />
+          ) : (
+            <p className="text-sm font-medium" role="status">
+              {t('products.loyalty.unavailable')}
+            </p>
+          )}
+          <p id={loyaltyDescriptionId} className="max-w-prose text-sm leading-6 text-muted-foreground">
+            {t(
+              loyaltyEligibilityAvailable ? 'products.loyalty.description' : 'products.loyalty.unavailableDescription'
+            )}
+          </p>
+        </div>
         <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <FormInput
             name="maxCartItemQuantity"

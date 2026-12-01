@@ -87,6 +87,18 @@ function reply(product: RawProductDetail = rawProduct) {
 
 describe('Product details', () => {
   it.each([
+    { language: 'en', eligible: true, expected: 'Eligible for loyalty points' },
+    { language: 'en', eligible: false, expected: 'Excluded from loyalty points' },
+    { language: 'ar', eligible: true, expected: 'مؤهل لنقاط الولاء' },
+    { language: 'ar', eligible: false, expected: 'مستبعد من نقاط الولاء' },
+    { language: 'ar', eligible: undefined, expected: 'أهلية نقاط الولاء غير متاحة' },
+  ])('shows truthful loyalty status $expected in $language', async ({ language, eligible, expected }) => {
+    await i18n.changeLanguage(language)
+    vi.mocked($http.get).mockResolvedValue(reply({ ...rawProduct, earns_loyalty_points: eligible }))
+    renderPage()
+    expect(await screen.findByText(expected, { selector: '[data-slot="badge"]' })).toBeInTheDocument()
+  })
+  it.each([
     { label: 'populated object', attributes: { color: 'silver', size: 'M' }, expected: { color: 'silver', size: 'M' } },
     { label: 'empty array', attributes: [], expected: {} },
   ])('renders confirmed $label attributes with an absent cart limit', async ({ attributes, expected }) => {

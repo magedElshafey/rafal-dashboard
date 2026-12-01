@@ -14,6 +14,7 @@ import type {
   RawProductListItem,
 } from '@/modules/products/types/product.types'
 import { serializeProductsFilters } from '@/modules/products/utils/product-filters'
+import { ProductLoyaltyUpdateUnconfirmedError } from '../utils/product-error.utils'
 import { toApiBoolean } from '@/utils/api/serialize-api-boolean'
 import { $http } from '@/utils/http'
 
@@ -26,6 +27,7 @@ function appendPartial(body: FormData, key: string, value: string | number | nul
 }
 
 export function serializeProductCreate(payload: ProductCreatePayload) {
+  if (typeof payload.earnsLoyaltyPoints !== 'boolean') throw new Error('Product loyalty eligibility is invalid')
   const numericValues = [
     payload.categoryId,
     payload.basePrice,
@@ -43,6 +45,7 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
   const body = new FormData()
   // Temporary compatibility field required by the backend; never editable form state.
   body.set('hide_price_on_packaging', '0')
+  body.set('earns_loyalty_points', String(toApiBoolean(payload.earnsLoyaltyPoints)))
   body.set('category_id', String(payload.categoryId))
   body.set('sku', payload.sku.trim())
   body.set('name[ar]', payload.name.ar.trim())
@@ -114,6 +117,13 @@ function apiBoolean(value: boolean | 0 | 1 | '0' | '1', field: string) {
   throw new Error(`Product ${field} is unavailable`)
 }
 
+// Missing or malformed eligibility is unknown, never an implicit eligible/excluded value.
+function productLoyaltyEligibility(value: unknown): boolean | null {
+  if (value === true || value === 1 || value === '1') return true
+  if (value === false || value === 0 || value === '0') return false
+  return null
+}
+
 export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
   const description = Array.isArray(raw.description) || raw.description === null ? {} : raw.description
   return {
@@ -128,6 +138,7 @@ export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
       raw.base_price_incl_vat === undefined ? null : finiteNumber(raw.base_price_incl_vat, 'base price including VAT'),
     discountPercentage: nullableFiniteNumber(raw.discount_percentage, 'discount percentage'),
     discountEndAt: raw.discount_end_at,
+    earnsLoyaltyPoints: productLoyaltyEligibility(raw.earns_loyalty_points),
     isPersonalizable: apiBoolean(raw.is_personalizable, 'personalizable flag'),
     personalizationMaxLength: nullableFiniteNumber(raw.personalization_max_length, 'personalization max length'),
     personalizationFee: nullableFiniteNumber(raw.personalization_fee, 'personalization fee'),
@@ -157,8 +168,11 @@ export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
 }
 
 export function serializeProductUpdate(payload: ProductUpdatePayload) {
+  if (payload.earnsLoyaltyPoints !== undefined && typeof payload.earnsLoyaltyPoints !== 'boolean')
+    throw new Error('Product loyalty eligibility is invalid')
   const json = {
     hide_price_on_packaging: false,
+    ...(payload.earnsLoyaltyPoints !== undefined ? { earns_loyalty_points: payload.earnsLoyaltyPoints } : {}),
     ...(payload.categoryId !== undefined ? { category_id: payload.categoryId } : {}),
     ...(payload.sku !== undefined ? { sku: payload.sku.trim() } : {}),
     ...(payload.name !== undefined
@@ -206,6 +220,8 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
   const body = new FormData()
   // Temporary compatibility field required by the backend; never editable form state.
   body.set('hide_price_on_packaging', '0')
+  if (payload.earnsLoyaltyPoints !== undefined)
+    body.set('earns_loyalty_points', String(toApiBoolean(payload.earnsLoyaltyPoints)))
   appendPartial(body, 'category_id', payload.categoryId)
   appendPartial(body, 'sku', payload.sku?.trim())
   appendPartial(body, 'name[ar]', payload.name?.ar === null ? null : payload.name?.ar?.trim())
@@ -265,6 +281,7 @@ export function normalizeProductListItem(raw: RawProductListItem): ProductListIt
     basePrice,
     discountPercentage,
     discountEndAt: raw.discount_end_at,
+    earnsLoyaltyPoints: productLoyaltyEligibility(raw.earns_loyalty_points),
     isPersonalizable: apiBoolean(raw.is_personalizable, 'personalizable flag'),
     isNewArrival: apiBoolean(raw.is_new_arrival, 'new arrival flag'),
     isActive: apiBoolean(raw.is_active, 'active flag'),
@@ -362,7 +379,22 @@ export const productsService = {
     return normalizeProductDetail((await productsHttpTransport.show(id, signal, options)).data)
   },
   async update(id: number, payload: ProductUpdatePayload) {
-    return normalizeProductDetail((await productsHttpTransport.update(id, serializeProductUpdate(payload))).data)
+    // Transport failures (including 422) retain the existing Product error handling.
+    const response = await productsHttpTransport.update(id, serializeProductUpdate(payload))
+    if (payload.earnsLoyaltyPoints === undefined) return normalizeProductDetail(response.data)
+    try {
+      const product = normalizeProductDetail(response.data)
+      if (product.id === id && product.earnsLoyaltyPoints === payload.earnsLoyaltyPoints) return product
+    } catch {
+      // A successful but incomplete response cannot establish whether the write persisted.
+    }
+    try {
+      const product = normalizeProductDetail((await productsHttpTransport.show(id)).data)
+      if (product.id === id && product.earnsLoyaltyPoints === payload.earnsLoyaltyPoints) return product
+    } catch {
+      // Read failure does not turn an acknowledged write into a definite mutation failure.
+    }
+    throw new ProductLoyaltyUpdateUnconfirmedError()
   },
   delete: (id: number) => productsHttpTransport.delete(id),
 }

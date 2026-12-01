@@ -88,6 +88,7 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
     >
       <ProductDirtyFieldsTracker onChange={(dirtyFields) => (dirtyFieldsRef.current = dirtyFields)} />
       <ProductFormSections
+        loyaltyEligibilityAvailable={typeof product.earnsLoyaltyPoints === 'boolean'}
         isSubmitting={isSubmitting}
         existingImages={product.images}
         onDeleteExistingImage={onDeleteImage}

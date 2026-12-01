@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ResponsiveDataFact } from '@/components/shared/data-display/ResponsiveDataLayout'
 import { SafeHtmlContent } from '@/components/shared/safe-html/SafeHtmlContent'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Badge } from '@/components/ui/badge'
 import { ProductDetailsSection } from '@/modules/products/components/ProductDetailsSection'
 import { ProductImage } from '@/modules/products/components/ProductImage'
 import type { ProductDetail } from '@/modules/products/types/product.types'
@@ -86,6 +87,24 @@ export function ProductDetailsOverview({ product }: Props) {
         </ProductDetailsSection>
         <ProductDetailsSection title={t('products.details.overview')}>
           <dl className="grid gap-4 sm:grid-cols-2">
+            <ResponsiveDataFact label={t('products.loyalty.label')}>
+              {product ? (
+                <Badge
+                  variant={product.earnsLoyaltyPoints === true ? 'success' : 'outline'}
+                  className="whitespace-normal"
+                >
+                  {t(
+                    product.earnsLoyaltyPoints === true
+                      ? 'products.loyalty.eligible'
+                      : product.earnsLoyaltyPoints === false
+                        ? 'products.loyalty.excluded'
+                        : 'products.loyalty.unavailable'
+                  )}
+                </Badge>
+              ) : (
+                <Skeleton className="h-5 w-32 max-w-full" />
+              )}
+            </ResponsiveDataFact>
             {[
               [t('products.details.identifier'), number(product?.id)],
               [t('products.fields.sku'), product?.sku.trim() || '—'],

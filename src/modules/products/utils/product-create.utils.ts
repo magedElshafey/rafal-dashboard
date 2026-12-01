@@ -23,6 +23,8 @@ export function createEmptyProductVariant(): ProductCreateVariantFormValues {
 
 export function createEmptyProductCreateFormValues(): ProductCreateFormValues {
   return {
+    // RAF-722 business default: new products are eligible unless explicitly excluded.
+    earnsLoyaltyPoints: true,
     categoryId: null,
     sku: '',
     name: { ar: '', en: '' },
@@ -54,6 +56,7 @@ export function buildProductCreatePayload(values: ProductCreateFormValues): Prod
   }
 
   return {
+    earnsLoyaltyPoints: values.earnsLoyaltyPoints,
     categoryId: values.categoryId,
     sku: values.sku.trim(),
     name: { ar: values.name.ar.trim(), en: values.name.en.trim() },

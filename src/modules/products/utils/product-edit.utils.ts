@@ -6,6 +6,8 @@ import type { ProductDetail, ProductFormValues, ProductUpdatePayload } from '@/m
 
 export function productDetailToFormValues(product: ProductDetail): ProductFormValues {
   return {
+    // Unknown read values are not editable or submitted; this is only a form placeholder.
+    earnsLoyaltyPoints: product.earnsLoyaltyPoints === true,
     categoryId: product.categoryId,
     sku: product.sku,
     name: { ...product.name },
@@ -30,6 +32,7 @@ export function buildProductUpdatePayload(
   dirty: Partial<Readonly<FieldNamesMarkedBoolean<ProductFormValues>>>
 ): ProductUpdatePayload {
   const payload: ProductUpdatePayload = {}
+  if (dirty.earnsLoyaltyPoints) payload.earnsLoyaltyPoints = values.earnsLoyaltyPoints
   if (dirty.categoryId && values.categoryId !== null) payload.categoryId = values.categoryId
   if (dirty.sku) payload.sku = values.sku.trim()
   if (dirty.name?.ar) payload.name = { ...payload.name, ar: values.name.ar.trim() }

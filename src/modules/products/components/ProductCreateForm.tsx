@@ -25,6 +25,7 @@ type ProductCreateFormProps = {
 export const EMPTY_PRODUCT_CREATE_FORM_VALUES = createEmptyProductCreateFormValues()
 
 export const PRODUCT_CREATE_API_FIELD_ALIASES = {
+  earns_loyalty_points: 'earnsLoyaltyPoints',
   category_id: 'categoryId',
   sku: 'sku',
   'name.ar': 'name.ar',

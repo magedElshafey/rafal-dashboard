@@ -47,6 +47,7 @@ export function createProductFormSchema(
 ) {
   const cartItemQuantity = nullableNumber(messages).integer(messages.integer).min(1, messages.minimumOne)
   return yup.object<ProductFormValues>({
+    earnsLoyaltyPoints: yup.boolean().strict().required(messages.required).defined(),
     categoryId: nullableNumber(messages).required(messages.required),
     sku: yup.string().trim().required(messages.required).max(255, messages.maxLength),
     name: yup.object({

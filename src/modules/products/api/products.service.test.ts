@@ -43,6 +43,7 @@ function mockIndex(product: RawProductListItem, meta = { current_page: 2, last_p
 }
 
 const createPayload = (overrides: Partial<ProductCreatePayload> = {}): ProductCreatePayload => ({
+  earnsLoyaltyPoints: true,
   categoryId: 4,
   sku: ' RFL-CREATE-001 ',
   name: { ar: ' منتج جديد ', en: ' New Product ' },
@@ -72,6 +73,33 @@ const rawDetail = (overrides: Partial<RawProductDetail> = {}): RawProductDetail 
   variants: [],
   images: [{ id: 12, url: 'https://example.com/product.jpg' }],
   ...overrides,
+})
+
+describe('Product loyalty eligibility reads', () => {
+  it.each([
+    [true, true],
+    [false, false],
+    [1, true],
+    [0, false],
+    ['1', true],
+    ['0', false],
+    [undefined, null],
+    [null, null],
+    ['false', null],
+    ['', null],
+    [2, null],
+    [{}, null],
+  ])('normalizes eligibility %j without inventing a saved value', async (input, expected) => {
+    httpMocks.get.mockResolvedValue({
+      data: { success: true, message: 'ok', data: rawDetail({ earns_loyalty_points: input }) },
+    })
+    const product = await productsService.show(1)
+    expect(product.earnsLoyaltyPoints).toBe(expected)
+    expect(product.sku).toBe('RFL-001')
+    expect(product.images).toEqual([{ id: 12, url: 'https://example.com/product.jpg' }])
+    mockIndex(rawProduct({ earns_loyalty_points: input }))
+    expect((await productsService.list(emptyProductsFilters, 2)).items[0].earnsLoyaltyPoints).toBe(expected)
+  })
 })
 
 const realDashboardProductShow: RawProductDetail = {
@@ -126,6 +154,79 @@ const realDashboardProductShow: RawProductDetail = {
 
 describe('products service', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it.each([true, false])(
+    'preserves explicit eligibility %s in multipart Create and JSON/multipart Update',
+    async (eligible) => {
+      const image = new File(['synthetic'], 'product.png', { type: 'image/png' })
+      httpMocks.post.mockResolvedValue({ data: { success: true, message: 'Created', data: { id: 1 } } })
+      await productsService.create(createPayload({ earnsLoyaltyPoints: eligible, images: [image] }))
+      const createBody = httpMocks.post.mock.calls[0][0].data as FormData
+      expect(createBody.get('earns_loyalty_points')).toBe(eligible ? '1' : '0')
+      httpMocks.put.mockResolvedValue({
+        data: { success: true, message: 'Saved', data: rawDetail({ earns_loyalty_points: eligible }) },
+      })
+      expect((await productsService.update(1, { earnsLoyaltyPoints: eligible })).earnsLoyaltyPoints).toBe(eligible)
+      expect(httpMocks.put.mock.calls[0][0].data).toEqual({
+        hide_price_on_packaging: false,
+        earns_loyalty_points: eligible,
+      })
+      await productsService.update(1, { earnsLoyaltyPoints: eligible, images: [image] })
+      const updateBody = httpMocks.put.mock.calls[1][0].data as FormData
+      expect(updateBody.get('earns_loyalty_points')).toBe(eligible ? '1' : '0')
+      expect(updateBody.getAll('images[]')).toEqual([image])
+      expect(updateBody.has('variants')).toBe(false)
+      expect(serializeProductUpdate({ sku: 'OTHER' })).not.toHaveProperty('earns_loyalty_points')
+      expect((serializeProductUpdate({ images: [image] }) as FormData).has('earns_loyalty_points')).toBe(false)
+      expect(httpMocks.get).not.toHaveBeenCalled()
+    }
+  )
+  it.each([undefined, null, true, 'invalid'])(
+    'does not acknowledge an exclusion that is missing or contradicted in the response: %s',
+    async (value) => {
+      httpMocks.put.mockResolvedValue({
+        data: { success: true, message: 'Saved', data: rawDetail({ earns_loyalty_points: value }) },
+      })
+      httpMocks.get.mockResolvedValue({ data: { data: rawDetail({ earns_loyalty_points: value }) } })
+      await expect(productsService.update(1, { earnsLoyaltyPoints: false })).rejects.toThrow(
+        'Product loyalty update could not be confirmed'
+      )
+      expect(httpMocks.put).toHaveBeenCalledOnce()
+      expect(httpMocks.get).toHaveBeenCalledOnce()
+    }
+  )
+
+  it.each([undefined, true])(
+    'confirms missing/contradictory eligibility %s using one authoritative read',
+    async (value) => {
+      httpMocks.put.mockResolvedValue({ data: { data: rawDetail({ earns_loyalty_points: value }) } })
+      httpMocks.get.mockResolvedValue({ data: { data: rawDetail({ earns_loyalty_points: false }) } })
+      expect((await productsService.update(1, { earnsLoyaltyPoints: false })).earnsLoyaltyPoints).toBe(false)
+      expect(httpMocks.put).toHaveBeenCalledOnce()
+      expect(httpMocks.get).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ url: '/dashboard/products/1' }))
+    }
+  )
+  it.each(['network', 'malformed', 'identity'])('retains uncertainty when read-back has %s failure', async (mode) => {
+    httpMocks.put.mockResolvedValue({ data: { data: {} } })
+    if (mode === 'network') httpMocks.get.mockRejectedValue(new Error('Synthetic network failure'))
+    else
+      httpMocks.get.mockResolvedValue({
+        data: { data: mode === 'malformed' ? {} : rawDetail({ id: 99, earns_loyalty_points: false }) },
+      })
+    await expect(productsService.update(1, { earnsLoyaltyPoints: false })).rejects.toThrow('could not be confirmed')
+    expect(httpMocks.put).toHaveBeenCalledOnce()
+    expect(httpMocks.get).toHaveBeenCalledOnce()
+  })
+  it('preserves genuine 422 errors without read-back or replay', async () => {
+    const error = {
+      isAxiosError: true,
+      response: { status: 422, data: { errors: { earns_loyalty_points: ['Invalid eligibility'] } } },
+    }
+    httpMocks.put.mockRejectedValue(error)
+    await expect(productsService.update(1, { earnsLoyaltyPoints: false })).rejects.toBe(error)
+    expect(httpMocks.get).not.toHaveBeenCalled()
+    expect(httpMocks.put).toHaveBeenCalledOnce()
+  })
 
   it.each([['ar'], ['en'], ['ar', 'en']] as const)(
     'encodes selected languages %j in Create and both Update transports',
@@ -285,6 +386,7 @@ describe('products service', () => {
     const result = await productsService.list(emptyProductsFilters, 2)
 
     expect(result.items[0]).toEqual({
+      earnsLoyaltyPoints: null,
       id: 1,
       categoryId: 4,
       sku: 'RFL-001',
@@ -388,6 +490,7 @@ describe('products service', () => {
     })
     expect([...(request.data as FormData).entries()]).toEqual([
       ['hide_price_on_packaging', '0'],
+      ['earns_loyalty_points', '1'],
       ['category_id', '4'],
       ['sku', 'RFL-CREATE-001'],
       ['name[ar]', 'منتج جديد'],

@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { productMediaService } from '@/modules/products/api/product-media.service'
-import { normalizeProductDetail, productsService } from '@/modules/products/api/products.service'
+import { normalizeProductDetail, productsService, productsHttpTransport } from '@/modules/products/api/products.service'
 import ProductEditPage from '@/modules/products/pages/ProductEditPage'
 import { productsKeys } from '@/modules/products/queries/products.keys'
 import type { ProductDetail, RawProductDetail } from '@/modules/products/types/product.types'
 
-const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
 
 class ResizeObserverMock {
@@ -123,6 +123,129 @@ function renderPage() {
 }
 
 describe('ProductEditPage', () => {
+  it.each(['ar', 'en'])('renders literal loyalty text and accessible description in Edit: %s', async (language) => {
+    await i18n.changeLanguage(language)
+    vi.mocked(productsService.show).mockResolvedValue({ ...product, earnsLoyaltyPoints: false })
+    renderPage()
+    const label = language === 'ar' ? 'مؤهل لاكتساب نقاط الولاء' : 'Eligible for loyalty points'
+    const description =
+      language === 'ar'
+        ? 'عند تفعيل الخيار، يكتسب العميل نقاط ولاء عند شراء هذا المنتج وفق شروط البرنامج.'
+        : 'When enabled, customers can earn loyalty points when purchasing this product, subject to programme rules.'
+    const toggle = await screen.findByRole('switch', { name: label })
+    expect(toggle).toHaveAccessibleDescription(description)
+    expect(toggle).not.toBeChecked()
+    toggle.focus()
+    await userEvent.keyboard(' ')
+    expect(toggle).toBeChecked()
+    expect(toggle).toHaveFocus()
+    expect(toggle.closest('[dir]')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr')
+  })
+  it.each(['confirmed', 'uncertain', 'validation'])(
+    'handles %s eligibility acknowledgement without losing the draft or replaying',
+    async (outcome) => {
+      vi.mocked(productsService.show).mockResolvedValue({ ...product, earnsLoyaltyPoints: true })
+      const update = vi.spyOn(productsHttpTransport, 'update')
+      const read = vi.spyOn(productsHttpTransport, 'show')
+      const raw = {
+        ...realDashboardProductShow,
+        id: 7,
+        sku: 'DRAFT',
+        variants: [],
+        images: [],
+        earns_loyalty_points: outcome !== 'confirmed',
+      }
+      if (outcome === 'validation')
+        update.mockRejectedValue({
+          isAxiosError: true,
+          response: { status: 422, data: { errors: { earns_loyalty_points: ['Invalid eligibility'] } } },
+        })
+      else update.mockResolvedValue({ success: true, message: 'ok', data: { ...raw, earns_loyalty_points: undefined } })
+      read.mockResolvedValue({ success: true, message: 'ok', data: raw })
+      const user = userEvent.setup()
+      const client = renderPage()
+      const toggle = await screen.findByRole('switch', { name: 'Eligible for loyalty points' })
+      await user.click(toggle)
+      const sku = screen.getByRole('textbox', { name: 'SKU' })
+      await user.clear(sku)
+      await user.type(sku, 'DRAFT')
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+      await waitFor(() =>
+        expect(
+          outcome === 'confirmed' ? toastMocks.success : outcome === 'uncertain' ? toastMocks.warning : toastMocks.error
+        ).toHaveBeenCalledOnce()
+      )
+      expect(update).toHaveBeenCalledOnce()
+      expect(read).toHaveBeenCalledTimes(outcome === 'validation' ? 0 : 1)
+      expect(toggle).not.toBeChecked()
+      expect(sku).toHaveValue('DRAFT')
+      if (outcome === 'confirmed') {
+        expect(toastMocks.warning).not.toHaveBeenCalled()
+        expect(toastMocks.error).not.toHaveBeenCalled()
+        expect(client.getQueryData(productsKeys.detail(7))).toMatchObject({ earnsLoyaltyPoints: false })
+        expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
+      } else {
+        expect(toastMocks.success).not.toHaveBeenCalled()
+        expect(client.getQueryData(productsKeys.detail(7))).toMatchObject({ earnsLoyaltyPoints: true })
+        if (outcome === 'uncertain') {
+          expect(toastMocks.error).not.toHaveBeenCalled()
+          expect(toastMocks.warning).toHaveBeenCalledWith(i18n.t('products.loyalty.updateUnconfirmed'))
+        } else {
+          expect(toastMocks.warning).not.toHaveBeenCalled()
+          expect(toggle).toHaveAttribute('aria-invalid', 'true')
+          expect(screen.getByText(i18n.t('validations.server'))).toBeInTheDocument()
+        }
+      }
+    }
+  )
+  it.each([true, false])(
+    'hydrates and persists eligibility %s through the real service and resets from the response',
+    async (eligible) => {
+      vi.mocked(productsService.show).mockRestore()
+      const raw = { ...realDashboardProductShow, id: 7, earns_loyalty_points: eligible, variants: [], images: [] }
+      const show = vi
+        .spyOn(productsHttpTransport, 'show')
+        .mockImplementation(async () => ({ success: true, message: 'ok', data: { ...raw } }))
+      const update = vi.spyOn(productsHttpTransport, 'update').mockImplementation(async (_id, body) => {
+        expect(body).toEqual({ hide_price_on_packaging: false, earns_loyalty_points: !eligible })
+        raw.earns_loyalty_points = !eligible
+        return { success: true, message: 'Saved', data: { ...raw } }
+      })
+      const user = userEvent.setup()
+      const client = renderPage()
+      const toggle = await screen.findByRole('switch', { name: 'Eligible for loyalty points' })
+      expect(toggle).toHaveAttribute('aria-checked', String(eligible))
+      toggle.focus()
+      await user.keyboard(' ')
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+      await waitFor(() => expect(update).toHaveBeenCalledOnce())
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled())
+      expect(toggle).toHaveAttribute('aria-checked', String(!eligible))
+      expect(client.getQueryData(productsKeys.detail(7))).toMatchObject({ earnsLoyaltyPoints: !eligible })
+      expect((await productsService.show(7)).earnsLoyaltyPoints).toBe(!eligible)
+      expect(show).toHaveBeenCalledTimes(2)
+    }
+  )
+  it.each([false, null, undefined])('does not reset eligibility %s on unrelated edits', async (eligible) => {
+    vi.mocked(productsService.show).mockResolvedValue({ ...product, earnsLoyaltyPoints: eligible })
+    const update = vi
+      .spyOn(productsService, 'update')
+      .mockResolvedValue({ ...product, sku: 'CHANGED', earnsLoyaltyPoints: eligible })
+    const user = userEvent.setup()
+    renderPage()
+    const sku = await screen.findByRole('textbox', { name: 'SKU' })
+    if (eligible === false)
+      expect(screen.getByRole('switch', { name: 'Eligible for loyalty points' })).not.toBeChecked()
+    else {
+      expect(screen.queryByRole('switch', { name: 'Eligible for loyalty points' })).not.toBeInTheDocument()
+      expect(screen.getByText(i18n.t('products.loyalty.unavailable'))).toBeInTheDocument()
+    }
+    await user.clear(sku)
+    await user.type(sku, 'CHANGED')
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(7, { sku: 'CHANGED' }))
+  })
+
   it.each([
     { label: 'populated object', attributes: { color: 'silver', size: 'M' }, populated: true },
     { label: 'empty array', attributes: [], populated: false },
@@ -194,6 +317,7 @@ describe('ProductEditPage', () => {
     vi.spyOn(productsService, 'show').mockResolvedValue({ ...product })
     toastMocks.success.mockReset()
     toastMocks.error.mockReset()
+    toastMocks.warning.mockReset()
     URL.createObjectURL = vi.fn(() => 'blob:new-image')
     URL.revokeObjectURL = vi.fn()
     await i18n.changeLanguage('en')

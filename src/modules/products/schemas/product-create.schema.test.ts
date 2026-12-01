@@ -35,6 +35,7 @@ const validVariant = () => ({
 })
 
 const validValues = (overrides: Partial<ProductCreateFormValues> = {}): ProductCreateFormValues => ({
+  earnsLoyaltyPoints: true,
   categoryId: 1,
   sku: 'RFL-1',
   name: { ar: 'منتج', en: '' },
@@ -58,6 +59,14 @@ const validValues = (overrides: Partial<ProductCreateFormValues> = {}): ProductC
 const schema = createProductCreateSchema(messages)
 
 describe('aggregate Product Create validation', () => {
+  it.each([true, false])('keeps explicit Boolean eligibility %s through validation', async (value) => {
+    expect(await schema.validate(validValues({ earnsLoyaltyPoints: value }))).toMatchObject({
+      earnsLoyaltyPoints: value,
+    })
+  })
+  it.each([undefined, null, 'false', '0', 0])('rejects non-Boolean form eligibility %s', async (value) => {
+    await expect(schema.validate({ ...validValues(), earnsLoyaltyPoints: value })).rejects.toThrow()
+  })
   it('requires supported languages only when personalization is enabled', async () => {
     const enabled = validValues({ isPersonalizable: true, personalizationMaxLength: 20 })
     await expect(schema.validateAt('personalizationLanguages', enabled)).rejects.toThrow('required')

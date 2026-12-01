@@ -317,6 +317,15 @@
     "empty": {
       "title": "No products yet",
       "description": "Products will appear here after they are created."
+    },
+    "loyalty": {
+      "label": "Eligible for loyalty points",
+      "description": "When enabled, customers can earn loyalty points when purchasing this product, subject to programme rules.",
+      "eligible": "Eligible for loyalty points",
+      "excluded": "Excluded from loyalty points",
+      "unavailable": "Loyalty eligibility is unavailable",
+      "unavailableDescription": "The saved loyalty eligibility could not be loaded. It will not be changed when you save other product information.",
+      "updateUnconfirmed": "Loyalty eligibility could not be confirmed. The change may have been saved. Your edits have been retained; check the product before trying again."
     }
   }
 }

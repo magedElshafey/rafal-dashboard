@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { categoriesService } from '@/modules/categories/api/categories.service'
-import { productsService } from '@/modules/products/api/products.service'
+import { productsService, productsHttpTransport } from '@/modules/products/api/products.service'
 import { productVariantsService } from '@/modules/products/api/product-variants.service'
 import { productVariantStocksService } from '@/modules/products/api/product-variant-stocks.service'
 import ProductCreatePage from '@/modules/products/pages/ProductCreatePage'
@@ -66,6 +66,43 @@ async function addValidVariant(user: ReturnType<typeof userEvent.setup>, sku = '
 }
 
 describe('ProductCreatePage', () => {
+  it.each([
+    { language: 'en', eligible: true },
+    { language: 'en', eligible: false },
+    { language: 'ar', eligible: true },
+    { language: 'ar', eligible: false },
+  ])('submits actual service multipart eligibility $eligible in $language', async ({ language, eligible }) => {
+    const transport = vi
+      .spyOn(productsHttpTransport, 'create')
+      .mockResolvedValue({ success: true, message: 'Created', data: { id: 91 } })
+    const user = userEvent.setup()
+    renderPage()
+    await fillRequiredFields(user)
+    await addValidVariant(user)
+    await act(() => i18n.changeLanguage(language))
+    const label = language === 'ar' ? 'مؤهل لاكتساب نقاط الولاء' : 'Eligible for loyalty points'
+    const description =
+      language === 'ar'
+        ? 'عند تفعيل الخيار، يكتسب العميل نقاط ولاء عند شراء هذا المنتج وفق شروط البرنامج.'
+        : 'When enabled, customers can earn loyalty points when purchasing this product, subject to programme rules.'
+    const toggle = screen.getByRole('switch', { name: label })
+    expect(toggle).toBeChecked()
+    expect(toggle).toHaveAccessibleDescription(description)
+    if (!eligible) {
+      toggle.focus()
+      await user.keyboard(' ')
+    }
+    expect(toggle).toHaveAttribute('aria-checked', String(eligible))
+    await user.click(screen.getByRole('button', { name: i18n.t('products.actions.create') }))
+    await waitFor(() => expect(transport).toHaveBeenCalledOnce())
+    const body = transport.mock.calls[0][0] as FormData
+    expect(body.get('earns_loyalty_points')).toBe(eligible ? '1' : '0')
+    expect(body.get('variants[0][sku]')).toBe('VAR-ONE')
+    expect(body.getAll('images[]')).toHaveLength(1)
+    expect(body.get('base_price')).toBe('25.5')
+    expect(await screen.findByText('Product Edit destination')).toBeInTheDocument()
+  })
+
   beforeEach(async () => {
     URL.createObjectURL = vi.fn(() => 'blob:product')
     URL.revokeObjectURL = vi.fn()
