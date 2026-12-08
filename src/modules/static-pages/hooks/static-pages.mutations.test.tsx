@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { useAuth } from '@/store/auth'
 import type { PropsWithChildren } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -43,6 +44,31 @@ function setup() {
 
 describe('Static Page mutation cache ownership', () => {
   afterEach(() => vi.restoreAllMocks())
+
+  it('does not cache a fallback Show response after the session changes', async () => {
+    vi.spyOn(staticPagesService, 'update').mockResolvedValue(null)
+    let finish!: (value: StaticPage) => void
+    const show = vi.spyOn(staticPagesService, 'show').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const { client, wrapper, invalidateQueries } = setup()
+    const { result } = renderHook(() => useUpdateStaticPage(7), { wrapper })
+    let write!: Promise<unknown>
+    act(() => {
+      write = result.current.mutateAsync(updatePayload).catch((error) => error)
+    })
+    await waitFor(() => expect(show).toHaveBeenCalledOnce())
+    await act(async () => {
+      useAuth.setState({ sessionVersion: useAuth.getState().sessionVersion + 1 })
+      finish(page)
+      await write
+    })
+    expect(client.getQueryData(staticPagesKeys.detail(7))).toBeUndefined()
+    expect(invalidateQueries).not.toHaveBeenCalled()
+  })
 
   it('refetches exact Show after a message-only Update, then owns only its detail and lists', async () => {
     vi.spyOn(staticPagesService, 'update').mockResolvedValue(null)

@@ -1,3 +1,4 @@
+import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -62,6 +63,7 @@ export function ShippingMethodsList({ shippingMethods, onEdit, onDelete, actions
                   <bdi dir="auto" className="break-words">
                     {name}
                   </bdi>
+                  <MissingTranslationBadge values={[method.name.en, method.etaLabel.en]} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
                   <Badge variant="outline">{method.code}</Badge>
@@ -96,7 +98,12 @@ export function ShippingMethodsList({ shippingMethods, onEdit, onDelete, actions
           return (
             <ResponsiveDataMobileCard
               key={method.id}
-              title={name}
+              title={
+                <>
+                  {name}
+                  <MissingTranslationBadge values={[method.name.en, method.etaLabel.en]} />
+                </>
+              }
               subtitle={method.code}
               actions={
                 <ShippingMethodActions

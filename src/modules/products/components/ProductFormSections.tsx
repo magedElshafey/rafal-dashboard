@@ -148,7 +148,7 @@ export function ProductFormSections({
         title={t('products.create.sections.description.title')}
         description={t('products.create.sections.description.description')}
       >
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-5">
           <ContentLanguageFields
             shared
             arabic={

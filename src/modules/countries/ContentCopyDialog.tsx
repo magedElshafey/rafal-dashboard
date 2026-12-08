@@ -40,10 +40,12 @@ export function ContentCopyDialog({ type, id }: { type: CopyType; id: number }) 
     },
     onSuccess: async (copies, targets) => {
       if (!canWrite(targets)) return
+      const session = useAuth.getState().sessionVersion
       const domain = type === 'pages' ? 'static-pages' : type
       await Promise.all(
         copies.map((row) => client.invalidateQueries({ queryKey: [domain, 'country', row.country_code] }))
       )
+      if (session !== useAuth.getState().sessionVersion || !canWrite(targets)) return
       toast.success(t('dashboard.content.copied'))
       setOpen(false)
     },

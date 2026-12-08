@@ -1,470 +1,239 @@
-# Multi-country provisional API handoff
+﻿# EPIC-12 dashboard API contract
 
-## Sprint 03 additions (2026-12-08)
+Reviewed 2026-12-08 against the committed Sprint 03 source and Sprint 04 corrections. **Current** means the dashboard sends/parses this contract, not that Laravel has implemented it. **Proposed** means agreement is pending. Classifications describe changes from the Saudi dashboard. This document is intended for consolidation with the storefront API specification.
 
-These are provisional frontend contracts requiring Laravel/storefront agreement. Managed reads/writes use `X-Country-Code: AE`. Legacy Saudi calls without managed claims remain header-free. The header selects scope, not authorization: enforce assignment, item permission and record ownership, including by-ID requests; reject wrong-country records with 403/404.
+## Common contract inherited by every endpoint
 
-| Resource           | Paths/methods                                                                         | Extension                                                                                                                                                                                                                                                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Banners            | GET/POST `/dashboard/banners`; GET/PUT/DELETE `/dashboard/banners/:id`                | Existing multipart/envelopes, scoped. `title[ar]` required, `title[en]` optional. Add optional `image_en` file or `remove_image_en=1`; omission preserves EN image, replacement wins. Response adds nullable `image_en_url`. Arabic `image`, home placement/position, destinations, schedule, ordering and `is_active` retain existing behavior. |
-| Static/legal pages | GET/POST `/dashboard/pages`; GET/PUT `/dashboard/pages/:id`                           | Existing JSON/envelopes, scoped. Arabic title/content required; EN optional. `is_published` affects only this country. Preserve system flags.                                                                                                                                                                                                    |
-| Coupons            | GET/POST `/dashboard/coupons`; GET/PUT/DELETE `/dashboard/coupons/:id`                | Existing fields/envelopes, scoped. Provisional Show returns the same record as Index for report links. Arabic name required, EN optional. Server owns currency/eligibility.                                                                                                                                                                      |
-| Shipping           | GET `/dashboard/shipping-methods/:id`                                                 | Provisional Show for report links, same record/envelope as Index. Existing CRUD already scoped. EN name/ETA optional; AR required.                                                                                                                                                                                                               |
-| Returns            | GET `/dashboard/return-requests`, GET `/:id`, POST `/:id/approve`, POST `/:id/reject` | Existing filters/envelopes/decision body, scoped. Validate return/order ownership, preserve original currency and historical amounts.                                                                                                                                                                                                            |
-| Customer orders    | GET `/dashboard/customers/:id/orders?page=1`                                          | Existing pagination/order rows filtered by header country. Identity/detail/block/unblock remain shared.                                                                                                                                                                                                                                          |
-| Contact messages   | GET `/dashboard/contact-messages`, GET `/:id`, PATCH `/:id/status`, DELETE `/:id`     | Existing envelopes/filters, scoped counts and ownership. Status body example: `{ "status": "read" }`.                                                                                                                                                                                                                                            |
+All dashboard endpoints require authenticated staff Bearer authorization and `Accept: application/json`. Use JSON content type for JSON writes; let the client supply multipart boundaries. GET and DELETE have no body. Country-owned operations require `X-Country-Code: AE`, verified assignment and the action permission. The header selects scope and never grants access. Laravel must validate record ownership and nested references, including by-ID reads, independently of the UI. Shared requests have no country header unless explicitly requesting an offer projection.
 
-Shared: product/category core, product reviews, staff/roles, customer identity and Blog. Settings keep Sprint 02 scope/read-only VAT and have no contact fields. Current Coupons have no product selector contract; none was invented.
+Legacy Saudi requests omit the header. Preserve that compatibility only for the supported legacy profile mode; never downgrade partially supplied managed claims or silently substitute Saudi for an unauthorized managed selection. `countries.manage` and `translations.manage` are exact permissions; Super Admin display role alone grants neither. Existing CRUD retains existing Phase 1 action permissions; their canonical backend key mapping needs D2 below. No UI gate replaces server authorization.
 
-### Atomic copy
+Notation applies to each endpoint table:
 
-POST `/dashboard/{banners|pages|coupons|announcements}/:id/copy`, source-country header. Proposed grants: `banners.create`, `pages.create`, `coupons.create`, or `announcements.manage`, plus source-read permission and every target assignment. Confirm exact existing Laravel action names before integration. Neither display roles nor `translations.manage` alone grant copying.
+- `S<T>` = `{success:true,data:T,message?:string}`. `Ack` = `{success:true,message?:string}`. Reads/updates/commands use HTTP 200; creates 200/201. Do not use 204 when an envelope is parsed.
+- `Page<T>` = `S<T[]>` plus `meta:{current_page:positive integer,last_page:positive integer,per_page:positive integer,total:nonnegative integer}`. Returns/translation report exceptions appear below. Positive `page` and existing module filters apply to lists, not singleton/aggregate reads.
+- Fields are required unless marked `?`; `|null` means nullable. `id` means positive safe integer; returned IDs match path IDs. `code` is uppercase ISO alpha-2. `Localized={ar:string,en:string}`. Timestamps use ISO strings. Optional update fields preserve existing values when omitted; null clears only nullable fields.
+- Standard errors: 401 unauthenticated; 403 action/assignment denied; 404 absent or concealed foreign record; 409 duplicate/collision/invalid transition; 422 field validation; 429 rate limit; 5xx server failure. Body `{success:false,message:string,code?:string,errors?:{[field:string]:string[]}}`. Proposed stable codes: `unauthenticated`, `permission_denied`, `country_access_denied`, `not_found`, `conflict`, `invalid_transition`, `validation_failed`. UI currently consumes status/fields, not these proposed codes.
+- Validate scope on counts, search, lookups, exports and nested relationships as well as detail/mutation routes. Audit actor/country/record/action without credentials. Do not log tokens or return integration secrets.
 
-Request:
+Ownership: staff/roles, product/variant identity, categories, customer identity, product reviews and Blog remain shared. Offers, operations, Orders/Returns, Coupons, content placements, legal pages, announcements and supported Settings are scoped. Loyalty/Affiliates remain Saudi-only. Report/integration scope needs explicit contracts.
 
-```json
-{ "target_country_codes": ["AE", "KW"], "conflict_policy": "reject" }
-```
+## A. Staff profile and assignments — US-155
 
-Response:
+| ID / classification | Method and path               | Authorization and parameters                     | Request → response                                  |
+| ------------------- | ----------------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| A1 modified         | GET `/dashboard/auth/profile` | Authenticated self; shared; no parameters/header | None → `S<Profile>`, unpaginated                    |
+| A2 modified         | GET `/dashboard/admins/:id`   | Existing staff read action; shared               | None → existing `S<Admin>` including country_access |
+| A3 modified         | POST `/dashboard/admins`      | Existing staff create action; shared             | Multipart below → existing Admin envelope           |
+| A4 modified         | PUT `/dashboard/admins/:id`   | Existing staff update action; shared             | Multipart changed fields → existing Admin envelope  |
+
+Profile preserves admin, roles and permissions and adds all three managed fields: `country_access:{mode:"all"}|{mode:"specific",country_codes:code[]}`, `assigned_countries:Country[]`, `default_country_code:code|null`. `all` dynamically includes future countries; specific codes are unique/nonempty. assigned_countries is the authoritative expanded list (including authorized draft/paused configurations). All managed claims omitted is legacy; a partial set fails closed. Revocation must refresh claims; no remaining countries ends dashboard access. Never authorize using a browser preference or stale identity response.
+
+Admin record: `{id:number,name:string,email:string,roles:string[],country_access?:CountryAccess}`; managed records include country_access, legacy records can omit it. Admin mutation envelope includes success:boolean, message:string and data:Admin. No pagination on Show or writes.
+
+Admin multipart: name, email, repeated roles[]; create also password and password_confirmation. Assignment example: `country_access[mode]=specific`, repeated `country_access[country_codes][]=SA` and `...[]=AE`. All mode does not require enumerated codes. Omission by legacy clients must not erase assignments. Passwords are never returned. Directory access for assignment editing requires D1.
+
+Example profile extension: `{"country_access":{"mode":"specific","country_codes":["AE"]},"assigned_countries":[{"code":"AE","name":{"ar":"الإمارات","en":"United Arab Emirates"},"currency":"AED","currency_decimals":2,"dial_code":"+971","status":"live","is_main":false,"vat_rate":5,"languages":["ar","en"]}],"default_country_code":"AE"}`.
+
+## C. Country directory and lifecycle — US-113/155
+
+`Country={code,name:Localized,currency:uppercase-three-letter-code,currency_decimals:nonnegative integer,dial_code:string,status:draft|live|paused,is_main:boolean,vat_rate:number|null,languages:(ar|en)[]}`. Both display names required/nonempty.
+
+`ManagedCountry=Country` plus `odoo:{has_company:boolean,mapping_complete:boolean,vat_registration_number:string|null,vat_inclusive:boolean|null,warning:string|null}`. Null does not mean zero VAT or completed mapping. Supported choice `{code,name:Localized,currency}`.
+
+All C endpoints require exact countries.manage. Global directory/create have no selected-country header; detail/lifecycle use path code and authorized target configuration. D1 settles global-management versus assigned-detail visibility. No pagination.
+
+| ID / classification | Method and path                                   | Request → response                                                                        |
+| ------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| C1 new              | GET `/dashboard/countries`                        | None → `S<ManagedCountry[]>`; assignment editor also consumes the base Country projection |
+| C2 new              | GET `/dashboard/countries/supported`              | None → `S<SupportedChoice[]>`                                                             |
+| C3 new              | POST `/dashboard/countries`                       | JSON `{code}` → `S<ManagedCountry>` in draft state                                        |
+| C4 new              | GET `/dashboard/countries/:code`                  | None → `S<ManagedCountry>` matching code                                                  |
+| C5 new              | GET `/dashboard/countries/:code/launch-checklist` | None → `S<{eligible_to_launch:boolean,items:ChecklistItem[]}>`                            |
+| C6 new              | POST `/dashboard/countries/:code/launch`          | JSON `{}` → `Ack`                                                                         |
+| C7 new              | POST `/dashboard/countries/:code/pause`           | JSON `{reason:string}` → `Ack`                                                            |
+| C8 new              | POST `/dashboard/countries/:code/resume`          | JSON `{}` → `Ack`                                                                         |
+
+ChecklistItem `{code:string,description:string,state:pass|fail,severity:blocking|warning}`. Example: `{"success":true,"data":{"eligible_to_launch":false,"items":[{"code":"odoo_mapping","description":"Complete company mapping","state":"fail","severity":"blocking"}]}}`. Stable known codes are localized; unknown codes display descriptions.
+
+Laravel validates supported/unique codes (422 unsupported, 409 duplicate), creates an independent legal-page set atomically and refreshes directory/assignments. The current form chooses supported configurations; arbitrary settings editing is not implemented. Odoo company mapping, VAT and currency precision are backend-owned.
+
+Launch recomputes readiness transactionally; only eligible drafts launch, blocking failures reject, warnings do not. Pause requires live non-main country and trimmed reason length 10–250. Saudi main store cannot pause through direct API either. Resume requires paused/eligible state. Invalid transitions return 409. Paused stores reject new shopper orders while existing fulfillment continues. Initial legal publication policy needs D4.
+
+## P. Product availability and country offers — US-157
+
+Existing product actions are required; assignment additionally limits offer reads/sale writes. Aggregates are header-free but must filter unauthorized country rows. Global eligibility write authority requires D2. No aggregate pagination.
+
+| ID / classification | Method and path                                                      | Scope and request → response                                                                                             |
+| ------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| P1 new              | GET `/dashboard/products/:id/country-availability`                   | Shared eligibility; none → `S<Availability>`                                                                             |
+| P2 new              | PUT same path                                                        | Shared; JSON Availability → `S<Availability>`                                                                            |
+| P3 new              | GET `/dashboard/products/:id/country-prices`                         | Assigned aggregate; none → `S<Offer[]>`                                                                                  |
+| P4 new              | PUT `/dashboard/products/:id/country-sale-price`                     | Country header; JSON Sale → `Ack`                                                                                        |
+| P5 new              | PUT `/dashboard/products/:id/variants/:variantId/country-sale-price` | Country header; JSON Sale → `Ack`; validate variant belongs to product                                                   |
+| P6 modified         | GET `/dashboard/products`                                            | Existing filters/page; selected offer projection adds country header and missing_price filter; existing catalog envelope |
+
+Availability `{mode:"all"}|{mode:"specific",country_codes:code[]}`; specific unique/nonempty; all includes future countries without freezing an expanded list.
+
+Offer `{country:Country,variant_id:id|null,variant_sku:string|null,state:available|disabled|missing_price|unsupported_rule,odoo_net_price:Decimal|null,regular_price:Decimal|null,sale_price:Decimal|null,sale_expires_at:string|null,synced_at:string|null,warning?:string|null}`. Unique country/variant pairs. Decimal is a nonnegative string with at most 14 integer/6 fractional digits. Display precision follows country.currency_decimals; never derive prices by FX conversion.
+
+Sale `{sale_price:Decimal|null,sale_expires_at:string|null}`; example AE body `{"sale_price":"89.50","sale_expires_at":"2027-01-01T00:00:00Z"}`. Clear sends both null. Enforce country precision, nonnegative price, sale below regular and future expiry when supplied. Current validation accepts zero (D3). Reject unavailable/unsupported offers. Odoo net/regular/VAT are read-only. Preserve last good synchronized values, distinguish missing from zero and expire sales server-side. Core identities remain shared; Orders retain purchased amounts/currency. Backend enforces cart/checkout/feed availability.
+
+## B/L/Q/N. Country content — US-114/156
+
+All endpoints below inherit authenticated existing resource read/create/update/delete actions, verified assignment and country header. Exact proposed announcements.manage is used for N1/N2. Translation permission alone does not grant item writes. English optional; Arabic required fields specified below. Omitted English on partial/legacy writes must not erase existing translations.
+
+| IDs / classification             | Methods and paths                                                      | Request → response                                                                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1–B5 modified                   | GET/POST `/dashboard/banners`; GET/PUT/DELETE `/dashboard/banners/:id` | Multipart below; list `Page<Banner>`, show/create/update `S<Banner>`, delete Ack                                                              |
+| L1–L4 modified                   | GET/POST `/dashboard/pages`; GET/PUT `/dashboard/pages/:id`            | **Multipart**, not JSON; list Page, show/create `S<LegalPage>`, update record or message-only success followed by Show. No established DELETE |
+| Q1–Q5 modified; Show provisional | GET/POST `/dashboard/coupons`; GET/PUT/DELETE `/dashboard/coupons/:id` | JSON below; list `Page<Coupon>`, show/create/update `S<Coupon>`, delete Ack                                                                   |
+| N1–N2 new                        | GET/PUT `/dashboard/announcement`                                      | Singleton; GET `S<Announcement                                                                                                                | null>`, PUT JSON upsert → `S<Announcement>` |
+
+Banner multipart: title[ar] required, title[en] optional; placement=home; position=hero|men|gifts|loyalty; exactly one positive product_id/category_id (other empty); platform=web|mobile|both; optional starts_at/ends_at (end after start); sort_order nonnegative integer; is_active=0|1; image file required create/optional replacement update. Optional image_en file or remove_image_en=1; omission preserves EN artwork, replacement wins. Current serializer omits null schedules: clearing semantics need D5.
+
+Banner response `{id,title:Localized,placement:home|splash,position:string|null,product_id:id|null,category_id:id|null,link_url:string|null,platform,starts_at:string|null,ends_at:string|null,is_active:boolean,sort_order:number|string,image_url:string,image_en_url?:string|null,created_at:string,updated_at:string}`. Splash/unknown positions are compatibility reads, not new form choices. Validate country eligibility of references before publication.
+
+LegalPage multipart: slug, title[ar], title[en], content[ar], content[en], is_published=0|1. Arabic title/content required, EN empty allowed. Response `{id,slug,title:{ar:string|null,en:string|null},content:{ar:string|null,en:string|null},is_published:boolean|0|1,is_system:boolean|0|1,created_at,updated_at}`. Slug uniqueness per country; preserve system flags/reserved slugs; sanitize HTML. Index includes content; Show supports deep links and message-only Update fallback.
+
+Coupon JSON: code, name:Localized (AR required), description:Localized, type:percent|fixed, value:number, max_discount_amount?:number|null, min_order_amount:number|null, starts_at/ends_at:string|null, is_public/is_active/new_customers_only:0|1, usage_limit_total/usage_limit_per_customer:integer|null. Fixed creates omit maximum discount; fixed updates clear with null. Preserve existing amount/percentage/limit/date validation. Response adds id,usages_count,created_at,updated_at; numeric strings are tolerated and backend boolean flags normalized. Codes, usage and redemption are country-scoped; fixed amounts use country currency. No coupon product selector contract exists.
+
+Announcement JSON `{text:{ar:string,en:string},link_url:string,is_active:boolean}`; nonblank AR, optional EN. Link empty, a single-slash relative path (not //, no backslashes), or HTTPS URL. Response adds positive id; GET null means no singleton. Example `{"success":true,"data":{"id":12,"text":{"ar":"توصيل الإمارات","en":"UAE delivery"},"link_url":"/shipping-policy","is_active":true}}`. Server sanitizes text/links and scopes upsert.
+
+## K. Atomic content copying — US-156
+
+K1 new: POST `/dashboard/{type}/:id/copy`; type=banners|pages|coupons|announcements. Authenticate, authorize source read/ownership through source country header and destination writes in every assigned target. Current UI exact keys: banners.create, pages.create, coupons.create, announcements.manage (D2).
+
+JSON `{"target_country_codes":["AE"],"conflict_policy":"reject"}`. Nonempty unique uppercase targets exclude source. Response `{"success":true,"data":{"copies":[{"id":91,"country_code":"AE","is_published":false}]}}`. Exactly one distinct positive new ID per requested target; no source ID, duplicates, extra/missing countries or published copies. No pagination. Normalized is_published=false means inactive for native is_active resources too.
+
+One backend transaction authorizes/checks all destinations, validates natural-key/singleton collisions and creates independent records. 409 collisions reject all; never overwrite. 403/404 access denial, 422 malformed request. Editing/publishing copies never changes source.
+
+US-156 AS01 requires unavailable linked products to produce **unpublished drafts with warnings**, with publication blocked until corrected. It does not require copy rejection for that condition. Proposed extension: `data.warnings?:[{country_code,code:"linked_product_unavailable",record_id,message}]`. Current copy parser does not present warnings; schema and frontend presentation remain D6. Natural-key collisions still reject atomically.
+
+## T. Translation report and authorization — US-114
+
+T1 new: GET `/dashboard/translations/missing?page=1`; authenticated exact translations.manage, assigned selected country/header; legacy Saudi may omit header. Example:
 
 ```json
 {
   "success": true,
   "data": {
-    "copies": [
-      { "id": 201, "country_code": "AE", "is_published": false },
-      { "id": 202, "country_code": "KW", "is_published": false }
-    ]
-  }
-}
-```
-
-Backend executes one transaction, validates all grants/product destinations, rejects duplicate/source targets and collisions (409, no partial writes), and creates independent globally distinct IDs/content. For active-flag resources, result `is_published:false` also means actual `is_active:false`. Source stays unchanged. Existing singleton announcement collisions must be rejected. Use 422 validation and 403 access errors. Country creation's legal copies remain a separate backend transaction.
-
-### Announcement singleton
-
-GET/PUT `/dashboard/announcement`, country header and exact proposed `announcements.manage` plus assignment. GET returns `{ "success": true, "data": null }` when no singleton exists. The frontend then starts an empty inactive draft; PUT creates or updates the country's singleton and returns its positive ID. Copy into a country with no singleton creates an independent inactive record; an existing singleton is a collision. PUT saves required AR text, optional EN text, optional relative/HTTPS link and visibility.
-
-```json
-{ "text": { "ar": "عرض جديد", "en": "" }, "link_url": "/products", "is_active": false }
-```
-
-```json
-{
-  "success": true,
-  "data": { "id": 12, "text": { "ar": "عرض جديد", "en": "" }, "link_url": "/products", "is_active": false }
-}
-```
-
-Storefront resolves its country/locale. Confirm singleton provisioning and copy collision semantics before production usage; no builder or multi-country frontend writes.
-
-### Missing translations
-
-GET `/dashboard/translations/missing?page=1`, exact `translations.manage`, managed-country header. Include shared (`country_code:null`) and selected-country owned records only. Counts cover all authorized matching records independently of current page.
-
-```json
-{
-  "success": true,
-  "data": {
-    "counts": [
-      { "type": "products", "count": 34 },
-      { "type": "banners", "count": 1 }
-    ],
+    "counts": [{ "type": "banners", "count": 1 }],
     "records": [
-      { "id": 7, "type": "products", "title": "منتج", "country_code": null, "missing_fields": ["name.en"] },
-      { "id": 9, "type": "banners", "title": "عرض", "country_code": "AE", "missing_fields": ["image_en_url"] }
+      {
+        "id": 91,
+        "type": "banners",
+        "title": "UAE hero",
+        "country_code": "AE",
+        "missing_fields": ["title.en", "image_en_url"]
+      }
     ]
   },
-  "meta": { "current_page": 1, "last_page": 3, "total": 35 }
+  "meta": { "current_page": 1, "last_page": 1, "total": 1 }
 }
 ```
 
-Types: `products`, `categories`, `banners`, `pages`, `coupons`, `shipping-methods`, `announcements`, `templates`. Positive integer IDs. No template editor exists; links show unavailable. Backend defines which optional fields count as missing and excludes unauthorized records/counts. Frontend rejects wrong-country rows or mismatched pages.
-
-Shared English edits require `translations.manage` plus existing item update authorization. Country content retains item action grants. Preserve manual English during Arabic-only/Odoo synchronization. Storefront owns Arabic text fallback. English feeds exclude missing `name.en`; English banners without artwork stay hidden. Reject publishing unavailable product links per country.
-
-### Shared mock and backend dependencies
-
-Storefront owns the only mock (`scripts/storefront-mock.mjs`, port 3111). No second server, MSW or dependencies added. Lifecycle integration is developer-confirmed; operational omissions remain approved deferrals. These contracts are the coordination handoff; no external agent message or live content mutation is claimed.
-
-Minimal proposed scenario: independent SA banner 9/AE banner 19, one product available in both, synthetic assigned staff with item grants and `translations.manage`, optional EN artwork and one report page. Support banner GET/PUT and copy only as needed. Edit AE, refresh AE storefront, prove SA unchanged; copy to an empty target and confirm inactive state. Use service mocks for collision/permission/artwork cases until endpoints exist. Browser/storefront propagation is still deferred.
-
-Pending contracts: contact information/About Us, rating-linked order country, Testimonials, separate home sections, SEO, payment display/configuration, notification templates, reports/exports and integrations. Loyalty/Affiliates stay SA-only. Laravel must enforce assignments/actions, atomic copy, provisioning, destination eligibility, publication/audit, Odoo English preservation and feed exclusion before production acceptance.
-
-Run the storefront repository's `scripts/storefront-mock.mjs`. Set `VITE_API_BASE_URL=http://127.0.0.1:3111` for dashboard development and restart Vite. Configure CORS for the dashboard origin and allow `Authorization`, `Content-Type`, `Default-Language`, `Accept-Language`, `X-Locale`, and `X-Country-Code`. Use synthetic accounts and tokens exclusively.
-
-| Endpoint                                                                                                                     | Provisional contract                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /dashboard/auth/profile`                                                                                                | Existing envelope and identity/grants plus `data.country_access`, `data.assigned_countries`, `data.default_country_code` (uppercase code or null). Missing all three fields preserves compatibility with the legacy dashboard. Partial claims fail closed. A complete profile with zero authorized records signs out. |
-| `GET /dashboard/countries`                                                                                                   | Shared `{ success: true, data: Country[] }` assignable-country list for authorized staff managers.                                                                                                                                                                                                                    |
-| `GET /dashboard/admins/:id`                                                                                                  | Existing admin detail with `data.country_access`.                                                                                                                                                                                                                                                                     |
-| `POST /dashboard/admins`, `PUT /dashboard/admins/:id`                                                                        | Existing multipart fields plus `country_access[mode]` and repeated `country_access[country_codes][]` for specific mode. All mode omits codes.                                                                                                                                                                         |
-| `GET /dashboard/orders`, `GET /dashboard/orders/:id`, `GET /dashboard/orders/statuses`, `PATCH /dashboard/orders/:id/status` | Existing payloads/envelopes with explicit `X-Country-Code: AE` for assigned sessions.                                                                                                                                                                                                                                 |
-| `GET /dashboard/warehouses`                                                                                                  | Existing paginated envelope and filters, scoped by the same header when used as an Orders filter.                                                                                                                                                                                                                     |
-
-Country codes are uppercase ISO alpha-2 on the wire and lowercase in dashboard URLs. Country records include `code`, `name: { ar, en }`, `currency`, `currency_decimals`, `dial_code`, `status`, `is_main`, `vat_rate` (nullable), and `languages` (ar/en).
-
-Effective permission keys answer which actions staff may take. Country assignments answer where those actions may be taken. In specific mode the dashboard intersects the provided codes with the assigned records. In all mode the backend returns the current complete country catalog, including new countries on subsequent profile reads. Global permission keys and any Super Admin treatment do not grant extra country context in the dashboard. The backend enforces both action and country authorization per request and validates staff assignment writes.
-
-A profile with all country fields omitted is accepted in the legacy Saudi workflow for staff identities without a recorded managed profile. For managed accounts, return the complete claim set even after revocation. Legacy routes without country headers continue to serve Saudi data during the transition.
-
-## Synthetic request and response examples
-
-### Authentication
-
-`POST /dashboard/auth/login` takes multipart `email=staff@example.test` and `password=test-password`. Use a synthetic token in subsequent `Authorization: Bearer synthetic-staff-token` headers.
-
-```json
-{
-  "data": {
-    "admin": { "id": 10, "name": "Test Staff", "email": "staff@example.test", "roles": ["Staff"] },
-    "token": "synthetic-staff-token",
-    "roles": ["Staff"],
-    "permissions": []
-  }
-}
-```
-
-`GET /dashboard/auth/profile` is shared. This profile can operate in AE even while it is paused.
-
-```json
-{
-  "success": true,
-  "data": {
-    "admin": { "id": 10, "name": "Test Staff", "email": "staff@example.test", "roles": ["Staff"] },
-    "roles": ["Staff"],
-    "permissions": [],
-    "country_access": { "mode": "specific", "country_codes": ["AE"] },
-    "assigned_countries": [
-      {
-        "code": "AE",
-        "name": { "ar": "الإمارات", "en": "UAE" },
-        "currency": "AED",
-        "currency_decimals": 2,
-        "dial_code": "+971",
-        "status": "paused",
-        "is_main": false,
-        "vat_rate": null,
-        "languages": ["ar", "en"]
-      }
-    ],
-    "default_country_code": "AE"
-  }
-}
-```
-
-For all-country access return `{"mode":"all"}` and the current catalog in `assigned_countries`. To simulate revocation of every assignment, return `{"mode":"specific","country_codes":[]}`, an empty `assigned_countries` array and a null default. For switch testing, seed SA and AE records with different order data and currencies.
-
-### Staff management
-
-`GET /dashboard/countries` is a shared assignable list.
-
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "code": "AE",
-      "name": { "ar": "الإمارات", "en": "UAE" },
-      "currency": "AED",
-      "currency_decimals": 2,
-      "dial_code": "+971",
-      "status": "paused",
-      "is_main": false,
-      "vat_rate": null,
-      "languages": ["ar", "en"]
-    }
-  ]
-}
-```
-
-`GET /dashboard/roles?page=1` supplies the roles picker.
-
-```json
-{
-  "success": true,
-  "message": "OK",
-  "data": [{ "id": 2, "name": "Staff", "permissions": [] }],
-  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 1 }
-}
-```
-
-`GET /dashboard/admins?page=1` supplies the staff list.
-
-```json
-{
-  "success": true,
-  "message": "OK",
-  "data": [{ "id": 11, "name": "Test Operator", "email": "operator@example.test", "roles": ["Staff"] }],
-  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 1 }
-}
-```
-
-`GET /dashboard/admins/11`, `POST /dashboard/admins` and `PUT /dashboard/admins/11` each return an admin envelope like this one. Return the persisted `country_access` after each assignment write.
-
-```json
-{
-  "success": true,
-  "message": "OK",
-  "data": {
-    "id": 11,
-    "name": "Test Operator",
-    "email": "operator@example.test",
-    "roles": ["Staff"],
-    "country_access": { "mode": "specific", "country_codes": ["AE"] }
-  }
-}
-```
-
-For POST and PUT send multipart `name`, `email`, repeated `roles[]`, and `country_access[mode]=specific` plus repeated `country_access[country_codes][]=AE`. POST also sends `password` and `password_confirmation`. For all mode send `country_access[mode]=all` and omit the country code fields. These requests are shared.
-
-### Orders and warehouse lookup
-
-For the following five requests, send `X-Country-Code: AE` along with the existing locale and bearer headers.
-
-`GET /dashboard/orders?page=1`
-
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "id": 1,
-      "order_number": "AE-1",
-      "display_number": "#AE-1",
-      "status": "new",
-      "customer": { "type": "guest", "name": "Test Customer", "email": null, "phone": "" },
-      "warehouse": { "id": 3, "name": "Test Warehouse" },
-      "placed_at": "2026-11-01T10:00:00Z",
-      "items_count": 1,
-      "total": "100.00",
-      "currency": "AED",
-      "payment_status": "paid",
-      "is_gift": false
-    }
-  ],
-  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 1 }
-}
-```
-
-`GET /dashboard/orders/1`
-
-```json
-{
-  "success": true,
-  "data": {
-    "id": 1,
-    "order_number": "AE-1",
-    "display_number": "#AE-1",
-    "status": "new",
-    "customer": { "type": "guest", "name": "Test Customer", "email": null, "phone": "" },
-    "warehouse": { "id": 3, "name": "Test Warehouse" },
-    "placed_at": "2026-11-01T10:00:00Z",
-    "items": [
-      {
-        "id": 1,
-        "product_name": "Test Product",
-        "variant_sku": "TEST-1",
-        "quantity": 1,
-        "unit_price": "100.00",
-        "discount_amount": "0.00",
-        "line_total": "100.00"
-      }
-    ],
-    "money": {
-      "subtotal": "100.00",
-      "discount_total": "0.00",
-      "shipping_fee": "0.00",
-      "personalization_total": "0.00",
-      "gift_wrap_fee": "0.00",
-      "vat_amount": "0.00",
-      "total": "100.00",
-      "currency": "AED"
-    },
-    "coupon": null,
-    "payment": { "method": "card", "status": "paid", "reference": null, "paid_at": null },
-    "status_history": [],
-    "allowed_transitions": ["confirmed"]
-  }
-}
-```
-
-`GET /dashboard/orders/statuses`
-
-```json
-{
-  "success": true,
-  "data": [
-    { "value": "new", "label": "New", "customer_status": "processing" },
-    { "value": "confirmed", "label": "Confirmed", "customer_status": "processing" }
-  ]
-}
-```
-
-`PATCH /dashboard/orders/1/status` sends JSON `{"status":"confirmed"}`. This minimal success envelope causes an exact Show refetch. Persist the transition so the following GET returns the new status.
-
-```json
-{ "success": true, "message": "Updated", "data": null }
-```
-
-`GET /dashboard/warehouses?page=1` supplies the Orders warehouse filter.
-
-```json
-{
-  "success": true,
-  "message": "OK",
-  "data": [
-    {
-      "id": 3,
-      "name": "Test Warehouse",
-      "is_active": true,
-      "created_at": "2026-11-01T10:00:00Z",
-      "updated_at": "2026-11-01T10:00:00Z"
-    }
-  ],
-  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 1 }
-}
-```
-
-Confirm envelope shapes and backend authorization before live QA. Sprint 02 frontend contracts follow below; real backend implementation remains pending.
-
-## Sprint 02 contracts
-
-Country management is global and sends no operational country header. Require exact `countries.manage`. Existing staff assignment reads may use the same country list without granting lifecycle permission. Extra managed fields are ignored by the basic assignable-country parser.
-
-`GET /dashboard/countries` returns `{ "success": true, "data": [<managed country>] }`; `GET /dashboard/countries/AE` returns the same envelope with a single record:
-
-```json
-{
-  "success": true,
-  "data": {
-    "code": "AE",
-    "name": { "ar": "الإمارات", "en": "UAE" },
-    "currency": "AED",
-    "currency_decimals": 2,
-    "dial_code": "+971",
-    "status": "draft",
-    "is_main": false,
-    "vat_rate": 5,
-    "languages": ["ar", "en"],
-    "odoo": {
-      "has_company": true,
-      "mapping_complete": true,
-      "vat_registration_number": "TEST-123",
-      "vat_inclusive": true,
-      "warning": null
-    }
-  }
-}
-```
-
-Use nullable VAT/registration/inclusion values when unavailable, never fabricated prices or mapping. `GET /dashboard/countries/supported`:
-
-```json
-{ "success": true, "data": [{ "code": "AE", "name": { "ar": "الإمارات", "en": "UAE" }, "currency": "AED" }] }
-```
-
-`POST /dashboard/countries` accepts `{"code":"AE"}` and returns the single managed-country envelope with matching code and draft status. Reject duplicates atomically. The backend creates independent unpublished legal-page copies; the frontend makes no extra legal-page mutations. Refresh verified all-country claims to grant newly created stores.
-
-`GET /dashboard/countries/AE/launch-checklist`:
-
-```json
-{
-  "success": true,
-  "data": {
-    "eligible_to_launch": false,
-    "items": [
-      {
-        "code": "coverage",
-        "description": "An active covered city needs a valid warehouse",
-        "state": "fail",
-        "severity": "blocking"
-      },
-      { "code": "feed", "description": "Product feed is not configured", "state": "fail", "severity": "warning" }
-    ]
-  }
-}
-```
-
-This shortened example illustrates the schema, not a complete readiness checklist. Backend items must cover Odoo mapping, covered city/warehouse, active mapped shipping and payment methods, enabled priced product, published Arabic privacy/terms/returns/shipping pages and contact information. Analytics/integrations, feed, missing prices and English translations are warnings. `coverage`, `warehouse`, `shipping`, `products` link to existing setup screens with the target country; other codes render without invented links.
-
-`POST /dashboard/countries/AE/launch` and `/resume` accept `{}`. `/pause` accepts `{"reason":"Planned maintenance"}` (10–250 trimmed characters). All return `{"success":true}`. Enforce status transitions, main-store protection, authorization and readiness server-side. Pause preserves existing order workflows while blocking new orders. Broken Odoo mapping must not automatically pause a live store; retain last valid backend prices. Audit events are backend-owned.
-
-### Product core and projected lists
-
-`GET /dashboard/products?missing_price=1` with `X-Country-Code: AE` returns the existing paginated envelope. Each row must add a matching `country_offer`. Minimal list example:
-
-```json
-{
-  "success": true,
-  "message": "OK",
-  "data": [
-    {
-      "id": 55,
-      "category_id": null,
-      "sku": "TEST-55",
-      "name": { "ar": "منتج", "en": "Product" },
-      "slug": "test-55",
-      "earns_loyalty_points": false,
-      "is_personalizable": false,
-      "is_new_arrival": false,
-      "is_active": true,
-      "sort_order": 0,
-      "simulated_viewers_count": 0,
-      "simulated_orders_count": 0,
-      "variants": [],
-      "images": [],
-      "created_at": "2026-12-08T10:00:00Z",
-      "updated_at": "2026-12-08T10:00:00Z",
-      "country_offer": { "country_code": "AE", "state": "missing_price", "regular_price": null, "sale_price": null }
-    }
-  ],
-  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 1 }
-}
-```
-
-`GET /dashboard/products/55` shared core returns `{"success":true,"data":<product>}`. Use the row fields above, omit `country_offer`, and add `description:{"ar":"","en":""}`, `category:null`, `personalization_max_length:null`, `personalization_fee:null`, `personalization_languages:[]`, `max_cart_item_quantity:1`. Empty variants/images are accepted for this minimal read example. Core responses must not contain country-dependent stock under shared keys. Inventory explicitly reads this endpoint with the country header under a separate stock-detail key; populate variant warehouse stock for that request.
-
-Managed product creation uses the existing multipart endpoint with `availability[mode]=all` or `availability[mode]=specific` plus repeated `availability[country_codes][]=AE`. Omit legacy base price, discounts, variant price overrides and unscoped stock. Managed core edits likewise omit legacy price fields. Legacy Saudi create/edit contracts remain supported without the managed availability fields.
-
-### Availability and country offers
-
-`GET` and `PUT /dashboard/products/55/country-availability` use no operational header. PUT body is `{"mode":"all"}` or `{"mode":"specific","country_codes":["SA","AE"]}`. Return `{"success":true,"data":{"mode":"all"}}` or the specific mode object in `data`. All includes future countries; specific requires at least one code. Failed reads do not enable an empty replacement form.
-
-`GET /dashboard/products/55/country-prices` returns `{ "success": true, "data": [<offer>] }`. An offer is:
-
-```json
-{
-  "country": {
-    "code": "AE",
-    "name": { "ar": "الإمارات", "en": "UAE" },
-    "currency": "AED",
-    "currency_decimals": 2,
-    "dial_code": "+971",
-    "status": "live",
-    "is_main": false,
-    "vat_rate": 5,
-    "languages": ["ar", "en"]
-  },
-  "variant_id": 7,
-  "variant_sku": "TEST-AE",
-  "state": "available",
-  "odoo_net_price": "150.00",
-  "regular_price": "157.50",
-  "sale_price": null,
-  "sale_expires_at": null,
-  "synced_at": "2026-12-08T10:00:00Z",
-  "warning": null
-}
-```
-
-`variant_id`/`variant_sku` may be null for a product-level offer. Each country/variant pair must be unique. States are `available`, `disabled`, `missing_price`, `unsupported_rule`. Monetary values are nullable decimal strings, never frontend tax calculations. Return only authorized country offers; the UI additionally filters against verified assignments.
-
-`PUT /dashboard/products/55/variants/7/country-sale-price` (or `/dashboard/products/55/country-sale-price` for a null variant) sends `X-Country-Code: AE`, body `{"sale_price":"150.00","sale_expires_at":null}`, and expects `{"success":true}`. Clear using `{"sale_price":null,"sale_expires_at":null}`. Nonempty prices must be nonnegative, below regular price and within currency precision; optional expiry must be a future valid date. Enforce these rules and country/action permissions server-side. Only the exact country/variant offer changes.
-
-### Shared mock integration status
-
-Port 3111 was unreachable on 2026-12-08; no integrated browser smoke was completed. Required compatibility checks: exact `countries.manage` fixture claim, managed country metadata, supported options, full checklist, lifecycle persistence, product list `country_offer`, availability persistence, price rows and country-specific sale persistence. Validate pause/resume against storefront visibility, AE sale isolation from SA, and eligibility against storefront catalogue visibility. No second mock server was created; operational CRUD simulation is optional.
-
-Regions, Cities, Warehouses, Inventory, Shipping Methods and Settings retain existing envelopes with `X-Country-Code` and scoped keys. Shared product/variant core, categories and staff remain header-free. Backend must reject VAT writes in managed mode and enforce assignments on all operational requests. Remaining non-Saudi gates are listed in IMPLEMENTATION.md.
+Type enum products|categories|banners|pages|coupons|shipping-methods|announcements|templates. Counts/total nonnegative, page/last_page positive, IDs positive, title string, missing_fields string array. Shared rows have country_code:null; scoped rows match header. Response page matches request. Server owns complete counts; list badges inspect only projected fields. Template editing remains gated.
+
+Shared product/category English changes require exact translations.manage plus core action. Laravel rejects unauthorized English diffs while preserving omitted/unchanged fields in legacy full-form submissions. Country-owned content retains item/assignment authorization. Arabic titles/names required; existing optional descriptions remain optional. Odoo imports preserve manual English. Backend/storefront owns Arabic fallback, EN banner exclusion without artwork, template fallback and English-feed exclusion of products without EN titles. No machine/bulk translation API is implemented.
+
+## R/Y/W/H/I/S/M. Operational scope — US-155/157
+
+All endpoints below are modified existing endpoints unless noted. They inherit authentication, existing module action for read/create/update/delete, assigned-country header and standard errors. Lists take positive page plus existing module filters, returning Page<Record>; Show/create/update return S<Record>; delete Ack unless noted. Reject cross-country nested references even if IDs exist.
+
+| IDs       | Methods and paths                                                            | Write schema and record                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1–R4     | GET/POST `/dashboard/regions`; PUT/DELETE `/:id`                             | Multipart name[ar], name[en], optional code/sort_order, is_active=0                                                                                                                                                                                                                                                                                                          | 1. Record `{id,name:Localized,code:string                                                                                                                | null,is_active:boolean,sort_order:number,cities_count?:number,created_at,updated_at}`. No established Show.                                                                                                  |
+| Y1–Y4     | GET/POST `/dashboard/cities`; PUT/DELETE `/:id`                              | JSON create `{region_id,name:Localized,is_active:boolean,sort_order?:number,boundary:Coordinate[],center:Coordinate}`; update partial corresponding fields. Coordinate `{lat:number,lng:number}`. Record adds id,region:{id,name},created_at,updated_at; boundary/center nullable on read. Validate geographic bounds/geometry and same-country region. No established Show. |
+| W1–W5     | GET/POST `/dashboard/warehouses`; GET/PUT/DELETE `/:id`                      | JSON `{name:string,city_ids:id[],is_active:0                                                                                                                                                                                                                                                                                                                                 | 1}`; update partial. Record `{id,name,is_active,created_at,updated_at}`; detail adds cities:[{id,name:Localized}]. Cities must belong to header country. |
+| H1–H5     | GET/POST `/dashboard/shipping-methods`; GET/PUT/DELETE `/:id`                | Show provisional for report links. Multipart code,name[ar/en],eta_label[ar/en],is_pickup=0                                                                                                                                                                                                                                                                                   | 1,price,optional sort_order,is_active=0                                                                                                                  | 1; update changed fields only. Record adds id,created_at,updated_at; price number/string, flags boolean. AR name/ETA required; EN optional. Pickup price zero; otherwise nonnegative country-currency price. |
+| I1        | GET `/dashboard/warehouse-stocks`                                            | Warehouse selection/filter and page; stock `{id,quantity,stock_status,warehouse:{id,name},product,variant}` with existing display projections. Quantity nonnegative safe integer. Scope warehouse and stocks together.                                                                                                                                                       |
+| I2        | PUT `/dashboard/products/:productId/variants/:variantId/stocks/:warehouseId` | JSON `{quantity:nonnegative integer}` → existing success envelope. Validate product/variant and assigned warehouse. Odoo reconciliation policy D7.                                                                                                                                                                                                                           |
+| I3 legacy | DELETE same nested stock path                                                | Existing delete success; managed UI does not expose deletion. Backend managed-delete policy D7.                                                                                                                                                                                                                                                                              |
+| S1–S2     | GET/PUT `/dashboard/settings`                                                | Singleton S<Settings>, partial JSON below; no pagination.                                                                                                                                                                                                                                                                                                                    |
+| M1–M4     | GET `/dashboard/contact-messages`; GET/DELETE `/:id`; PATCH `/:id/status`    | PATCH `{status:new                                                                                                                                                                                                                                                                                                                                                           | read                                                                                                                                                     | resolved}` → S<ContactMessage>; delete Ack; list meta also requires new_count.                                                                                                                               |
+
+Settings fields: free_shipping_enabled:boolean, free_shipping_threshold:number|null, gift_wrap_enabled:boolean, gift_wrap_fee:number, max_addresses_per_user:number, otp_resend_cooldown_seconds:number, guest_order_verification_minutes:number, low_stock_threshold:number, return_window_days:number, vat_rate:number|null. Existing nonnegative amount/integer-limit rules apply. VAT read-only in managed mode; legacy Saudi behavior preserved without granting managed override. No contact-information fields exist here.
+
+ContactMessage `{id,name,email:string|null,phone:string|null,subject,message,status,status_label,user:{id,first_name,last_name,email}|null,created_at,updated_at}`. Status, counts, reads and deletes share scope; customer identity remains shared.
+
+Example: PUT /dashboard/warehouses/8 with header AE and `{"city_ids":[31],"is_active":1}` must reject a Saudi city. Empty list example `{"success":true,"data":[],"meta":{"current_page":1,"last_page":1,"per_page":20,"total":0}}`.
+
+## O/U/J. Orders, Returns, customer order history — US-153/154/155
+
+All are modified existing endpoints. Require existing read/transition action, authenticated verified country assignment and country header; nested order/return/customer relations are authorized server-side. Historical amounts/currency never recompute from selected country, FX or current Odoo prices.
+
+| ID  | Method and path                               | Request → response                                                                                                |
+| --- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| O1  | GET `/dashboard/orders/statuses`              | None → S<{value:string,label:string,customer_status:string}[]>; unpaginated                                       |
+| O2  | GET `/dashboard/orders`                       | Existing filters + positive page → Page<OrderListItem>                                                            |
+| O3  | GET `/dashboard/orders/:id`                   | None → S<OrderDetail> matching ID                                                                                 |
+| O4  | PATCH `/dashboard/orders/:id/status`          | JSON `{status:string}` → success envelope, optional detail; absent detail triggers canonical refresh              |
+| U1  | GET `/dashboard/return-requests`              | Existing filters/page → S<Return[]> with meta current_page/per_page required, last_page/total optional            |
+| U2  | GET `/dashboard/return-requests/:id`          | None → S<Return>                                                                                                  |
+| U3  | POST `/dashboard/return-requests/:id/approve` | JSON `{decision_note:string                                                                                       | null}` trimmed → S<Return> |
+| U4  | POST `/dashboard/return-requests/:id/reject`  | JSON `{decision_note:string}` nonblank trimmed → existing success, detail optional; refresh canonical state       |
+| J1  | GET `/dashboard/customers/:id/orders`         | Positive page → existing paginated order rows restricted to country; customer profile/block/unblock remain shared |
+
+OrderListItem `{id,order_number,display_number,status,customer:{type,name,email:string|null,phone},warehouse:{id,name}|null,placed_at:string|null,items_count:integer,total:decimal-string,currency:string,payment_status:string,is_gift:boolean|0|1}`.
+
+OrderDetail retains identity/customer/warehouse. Display number, customer name/phone and address display strings can be omitted/null. It includes:
+
+- Optional nullable shipping_address:{recipient_name,recipient_phone,city:{id,name}|null,district,street_details}.
+- items:[{id,product_name,variant_sku,variant_attributes?:{[key:string]:string},quantity:positive integer,unit_price,discount_amount,line_total,personalization?:{text,language,fee}|null}]; monetary values decimal strings; unsafe attribute keys rejected.
+- money:{subtotal,discount_total,shipping_fee,personalization_total,gift_wrap_fee,taxable_amount?:decimal-string,vat?:{rate,amount},vat_amount?:decimal-string,total,currency}. Supply VAT object or legacy vat_amount; both must agree if present. All money values decimal strings.
+- coupon existing snapshot; optional nullable loyalty snapshot: points_earned,earned_status,available_on,return_window_days,points_redeemed,amount_applied,amount_due,value_per_point,points_returned,amount_per_point,rule_version_id. Loyalty remains Saudi-only.
+- payment:{method,status,reference:string|null,paid_at:string|null}; status_history:[{from_status:string|null,to_status,note:string|null,actor_type,actor_id?:id|null,actor_name:string|null,created_at}]; allowed_transitions:string[]; cancelled_at/created_at/updated_at nullable.
+- Optional nullable gift:{is_anonymous:boolean|0|1,message:string|null,wrap:boolean|0|1,wrap_fee:decimal-string,buyer:{type,name,email,phone},recipient:{name,phone,city:{id,name}|null,district,street_details}}. Preserve existing affiliate snapshots; no new affiliate-country workflow.
+
+Status body example `{"status":"processing"}`. Server revalidates transitions atomically; invalid/stale transition returns 409/422 with `{success:false,message,errors:{status:[...],allowed_transitions:[...]}}`. Audit existing fulfillment transitions.
+
+Return `{id,order:{id,order_number,status},user:{id,name,email},status,reason,reason_label,comment:string|null,decision_note:string|null,decided_by_admin?:{id,name,email}|null,decided_at:string|null,created_at,updated_at}`. Reject terminal/incompatible decisions and cross-country linked orders. Current Return payload contains no financial snapshot; the linked order owns money/currency. No dashboard refund arithmetic is invented.
+
+## List query parameters
+
+All listed filters are optional; omitted filters do not constrain results. Page defaults to 1. Boolean query values use 0/1; IDs are positive integers; date filters use valid YYYY-MM-DD with start no later than end. Sort direction is asc/desc. Laravel must allowlist sort fields, never interpolate arbitrary query text. Country scope applies before filtering/counting.
+
+| Endpoint                             | Current filter names / allowed sorting                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| O2 Orders                            | search, status, payment_status, date_from, date_to, warehouse_id, is_gift, is_guest                                 |
+| U1 Returns                           | order_id, date_from, date_to, sort_by=created_at/status, sort_dir                                                   |
+| M1 Contact messages                  | created_from, created_to, sort_by=created_at/status/name, sort_dir                                                  |
+| B1 Banners                           | platform=web/mobile/both, is_active, active_now, sort_by=sort_order/created_at/starts_at, sort_dir; no search field |
+| L1 Pages                             | search, is_published, sort_by=created_at/slug, sort_dir                                                             |
+| Q1 Coupons                           | type=percent/fixed, is_currently_valid, date_from, date_to, sort_by=created_at/code/type/is_active, sort_dir        |
+| R1 Regions                           | is_active, sort_by=sort_order/name/code/created_at, sort_dir                                                        |
+| Y1 Cities                            | is_active, sort_by=sort_order/name/created_at, sort_dir                                                             |
+| W1 Warehouses                        | city_id, created_from, created_to, sort_by=id/name/created_at, sort_dir                                             |
+| H1 Shipping                          | sort_by=sort_order/code/created_at, sort_dir                                                                        |
+| I1 Inventory                         | warehouse_id, search, product_id, stock_status, existing allowlisted sort_by, sort_dir                              |
+| J1 customer orders / T1 translations | page only                                                                                                           |
+
+For example, `GET /dashboard/orders?page=1&warehouse_id=8&is_gift=0&date_from=2026-12-01` with AE header must never include SA orders, even if an explicit warehouse ID belongs to SA. Preserve existing module search/lookups separately from these serialized filter forms; adding country scope must not introduce an unvalidated arbitrary sort or filter field.
+
+## Public projection and minimum integrated scenario
+
+These are storefront-owned public contracts, not authenticated staff endpoints. Resolve valid public country and published/live eligibility; vary cache by country and language. Synthetic fixtures do not prove persistence.
+
+- GET `/home`, header AE and Accept-Language ar/en: admin banners expose **image_en_url**; public fixtures expose **image_url_en**. Preserve distinct serializers and explicitly map the same stored EN asset. English storefront excludes banners without EN artwork. Retain placement/platform/date filtering.
+- GET `/pages/:slug` for privacy-policy, terms-and-conditions, return-policy, shipping-policy: project country-specific published title/content with agreed Arabic fallback. Exact public envelope and provisioning publication policy require storefront agreement D4; generated fixture text is not persisted admin content.
+- Announcement projection is proposed, not confirmed in /home: recommended optional `announcement:{id,text:string,link_url:string}|null` for the selected public country/language. Placement/envelope/fallback require D4. Dashboard singleton shape above is current.
+
+Minimum acceptance: snapshot SA and AE public content; publish/edit an AE banner or legal page; read AE public response and see the change; read SA and confirm its relevant content unchanged. Repeat EN artwork removal/exclusion. The sole shared mock owner must persist admin writes and project them publicly. Missing operational mock endpoints remain approved deferrals; no second server.
+
+## Decisions and dependencies requiring agreement
+
+| Decision | Agreement required                                                                                                            | Frontend implication                                                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| D1       | Country directory permission union for lifecycle/assignment consumers; global visibility versus assigned configuration detail | Return ManagedCountry superset; do not block assignment editing behind countries.manage or leak configuration                    |
+| D2       | Canonical Phase 1 actions; copy/announcement keys; global availability authority; field-level English authorization           | Exact countries.manage/translations.manage remain fixed; no display-role grants                                                  |
+| D3       | Zero-sale acceptance, precision catalog, expiry timezone, unsupported Odoo rules                                              | Current UI permits zero, validates precision/future dates; cannot write Odoo values                                              |
+| D4       | Legal provisioning/publication and public page/announcement envelopes/fallback                                                | Integrated public propagation remains unverified until persisted projection exists                                               |
+| D5       | Multipart schedule clearing and upload constraints                                                                            | Omitted null dates cannot express unambiguous explicit clearing                                                                  |
+| D6       | Draft-copy warning schema and collision keys                                                                                  | Warning presentation pending; no multi-request cloning workaround                                                                |
+| D7       | Inventory editing versus Odoo authority, synchronization/last-good values, managed deletion                                   | No frontend sync engine                                                                                                          |
+| D8       | About Us/contact schema/ownership; editorial Testimonials ownership; shared Store Ratings order-origin country/redaction      | Existing About Us hero/story/vision/mission/features is not contact settings; Testimonials are not product reviews; gates remain |
+| D9       | Home sections beyond placements; SEO fields; payment display/configuration; notification templates                            | Missing frontend modules/contracts, not purely backend-only work                                                                 |
+| D10      | Country reports/exports and integration configuration/log ownership                                                           | No invented screens; exports/downloads need reauthorization and country-filtered totals; redact integration secrets              |
+
+Backend owns record/assignment enforcement, transactional copy, independent publication, readiness, Odoo pricing/VAT, checkout/feed rules and preserving manual English. Remaining contracts and deferred acceptance mean this is not a production-readiness declaration.

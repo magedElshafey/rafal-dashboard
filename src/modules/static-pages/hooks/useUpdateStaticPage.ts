@@ -34,8 +34,20 @@ export function useUpdateStaticPage(id: number) {
         throw new Error('Country access changed')
       return queryClient.fetchQuery({
         queryKey: scopedKey(staticPagesKeys.detail(id), code),
-        queryFn: ({ signal }) =>
-          code ? staticPagesService.show(id, signal, code) : staticPagesService.show(id, signal),
+        queryFn: async ({ signal }) => {
+          const page = await (code ? staticPagesService.show(id, signal, code) : staticPagesService.show(id, signal))
+          const current = useAuth.getState()
+          if (
+            current.sessionVersion !== session ||
+            (code &&
+              (!current.isAuthenticated ||
+                !current.countryProfile ||
+                typeof current.countryProfile !== 'object' ||
+                !authorizedCountries(current.countryProfile).some((country) => country.code === code)))
+          )
+            throw new Error('Country access changed')
+          return page
+        },
       })
     },
     onSuccess: async (page) => {

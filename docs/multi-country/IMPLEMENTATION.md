@@ -1,5 +1,32 @@
 # Multi-country dashboard implementation
 
+## Sprint 04 engineering review (2026-12-08)
+
+Started from clean `dev` at `189263f1060f4561ca54f499eb5f43287ac70d50`; read-only remote verification found the same dev hash. Changes remain uncommitted.
+
+### Findings and fixes
+
+- Added the existing localized outline Badge to desktop/mobile Products, Categories, Banners, Static Pages, Coupons and Shipping lists when their projected English fields are empty. Empty rich-editor markup counts as missing; backend report counts remain authoritative. No new design system or translation engine.
+- Restored full-width product description tabs: Sprint 03 placed the sole tabbed editor inside a two-column grid.
+- Static-page message-only Update falls back to Show; its query now rechecks session/assignment after the response before React Query can cache it. A focused delayed-response regression proves old-session detail is not cached.
+- Content copy now rechecks identity and destination authority after awaited target invalidation, suppressing stale success feedback/close. Focused test covers session replacement during refresh.
+- Rewrote BACKEND_HANDOFF as current/proposed API contracts, corrected multipart pages and explicit admin/public EN artwork mapping, and documented AS01 copy drafts/warnings. Added all-AC TRACEABILITY and deferred MANUAL_QA; updated REQUIREMENTS.
+- Existing ResponsiveDataTable, mobile cards, DashboardCardActions, DashboardCard, ResponsiveDataFact, CircleFlag, AppTabs, FormWrapper, drawers/dialogs and feedback conventions are preserved. Source/test review is not browser visual acceptance.
+
+### Validation and failure classification
+
+- Focused current-code run: **130 passed, zero failed** (Countries, ProductCountryMarkets, static-page mutation hooks and Products/Categories/Banners/StaticPages/Coupons/Shipping page suites), one worker, 20-second test timeout, archived baseline explicitly excluded.
+- Final added/changed regression run: **11 passed, zero failed**, including the additional copy-refresh test. These overlap the preceding run; do not sum them as unique tests.
+- Changed-file ESLint, Prettier check and Git whitespace check passed. `yarn build` passed with exit 0, including TypeScript project compilation and Vite production bundling; the existing large-chunk advisory remains. The first redirected invocation produced a PowerShell warning/exit-status ambiguity despite a successful bundle log; a direct rerun confirmed success.
+- All **nine server-message assertion failures are confirmed baseline**: four Product Create, one Product Edit, three Shipping mutation feedback, one Static Page slug validation. Each reproduced with the same missing raw server-message expectation on pristine pre-Sprint 03 commit `01b40bce20c35913243f9ebdd1b8eee0d859e57e` and current code. Targeted runs selected nine tests; 55 other tests were skipped in each run.
+- Baseline method: `git archive` snapshot without branch/reset; current locked installed dependencies; harness-only Vitest config sets snapshot root, alias and setup file explicitly. No baseline implementation/assertion changes. Error helpers intentionally use safe localized messages unless explicitly permitted backend validation; no unrelated error-handling changes or weakened assertions.
+- Initial baseline attempt could not resolve setup (zero tests). Initial wider baseline replay had three additional timeouts. An initial current run accidentally discovered snapshot tests. These are discarded infrastructure/test-discovery runs, not regression evidence; isolated reruns above supersede them. An older overlapping run was stopped and is not claimed as passing.
+- Shared mock public probe: AE English GET `http://127.0.0.1:3111/home` returned HTTP 200. Read-only storefront source inspection confirms synthetic home/legal fixtures and the public `image_url_en` field. No authenticated persisted admin-write/public-read scenario was executed. No second server or storefront edits.
+
+### Remaining acceptance and blockers
+
+All 76 numbered criteria are classified in TRACEABILITY; a tested dashboard slice does not establish backend/storefront completion. Browser visual/responsive/theme acceptance and cross-project persisted content remain deferred in MANUAL_QA. Backend decisions D1–D10 cover permission mapping/directory visibility, sale policy, public content/provisioning, schedule clearing, copy warnings, Odoo authority and missing ownership/modules. About Us/contact, Testimonials, Store Ratings order routing, home sections, SEO, payments, templates, reports and integrations remain partial or unimplemented as individually documented. This is not complete production readiness.
+
 ## Sprint 03 continuation (2026-12-08)
 
 Continued on existing `dev` at `01b40bce20c35913243f9ebdd1b8eee0d859e57e`, verified against remote `dev`. This section supersedes the historical route inventory below. No commits, pushes, merges or deployments were made.

@@ -1,5 +1,17 @@
 # Multi-country requirements
 
+## Sprint 04 review (2026-12-08)
+
+This section supersedes historical scope exclusions below. Continue existing `dev` checkpoint `189263f1060f4561ca54f499eb5f43287ac70d50`; remote dev was verified at the same hash. No historical diff is reapplied.
+
+- [TRACEABILITY.md](TRACEABILITY.md) maps all 76 numbered acceptance criteria across ten v0.2 stories, with implemented/tested, manual-pending, partial, backend-dependent, missing and external ownership distinguished.
+- Supported lists need missing-English indicators without inventing aggregate translation counts. Preserve native tables/mobile cards, language tabs, form widths, Arabic/English and RTL/theme behavior.
+- Guard asynchronous reconciliation after awaited work as well as before it: previous-session fallback page reads must not populate cache, and copy completion must not show feedback after identity/assignment changes during target refresh.
+- [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md) is the current standalone API specification. Static-page writes are multipart. Admin `image_en_url` maps explicitly to public `image_url_en`; do not silently rename either representation. Copying unavailable linked products requires unpublished drafts/warnings (AS01), pending warning contract agreement.
+- Backend/ownership decisions remain for directory permissions, copy/announcement actions, public projection, schedule clearing, Odoo/inventory authority and incomplete content/report/integration screens. Do not claim all gaps are backend-only.
+- [MANUAL_QA.md](MANUAL_QA.md) contains prioritized after-hours acceptance. Browser visual review and persisted AE-to-public propagation remain pending. Missing operational mock endpoints remain approved deferrals; only the storefront-owned mock is used.
+- No commit, push, merge, deployment, new branch or destructive Git operation is authorized.
+
 ## Sprint 03 (2026-12-08)
 
 This extends the historical Sprint 01/02 scope below. Continue on `dev` checkpoint `01b40bce20c35913243f9ebdd1b8eee0d859e57e`; no historical patch is reapplied.

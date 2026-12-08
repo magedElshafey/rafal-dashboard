@@ -1,3 +1,4 @@
+import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -55,6 +56,7 @@ export function StaticPagesList({ pages, onEdit }: Props) {
               <ResponsiveDataTableRow key={page.id}>
                 <ResponsiveDataTableCell className="max-w-64 whitespace-normal font-medium">
                   <bdi dir="auto">{displayTitle}</bdi>
+                  <MissingTranslationBadge values={[page.title.en, page.content.en]} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
                   <code className="break-all text-xs">{page.slug}</code>
@@ -77,7 +79,12 @@ export function StaticPagesList({ pages, onEdit }: Props) {
           return (
             <ResponsiveDataMobileCard
               key={page.id}
-              title={<bdi dir="auto">{displayTitle}</bdi>}
+              title={
+                <>
+                  <bdi dir="auto">{displayTitle}</bdi>
+                  <MissingTranslationBadge values={[page.title.en, page.content.en]} />
+                </>
+              }
               subtitle={page.slug}
               actions={<StaticPageActions page={page} title={displayTitle} onEdit={onEdit} />}
               facts={

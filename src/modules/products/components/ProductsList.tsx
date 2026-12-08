@@ -16,6 +16,7 @@ import { ProductImage } from '@/modules/products/components/ProductImage'
 import { ProductActions } from '@/modules/products/components/ProductActions'
 import type { ProductListItem } from '@/modules/products/types/product.types'
 import { getLocalizedProductName } from '@/modules/products/utils/product-list.utils'
+import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { offerMoney } from './ProductCountryMarkets'
 
@@ -38,8 +39,16 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
   const columns = [
     { id: 'product', header: t('products.fields.product'), className: 'w-80' },
     { id: 'sku', header: t('products.fields.sku'), className: 'w-48' },
-    { id: 'basePrice', header: t(country ? 'products.markets.regular' : 'products.fields.basePrice'), className: 'w-36 text-end' },
-    { id: 'discount', header: t(country ? 'products.markets.sale' : 'products.fields.discount'), className: 'w-28 text-end' },
+    {
+      id: 'basePrice',
+      header: t(country ? 'products.markets.regular' : 'products.fields.basePrice'),
+      className: 'w-36 text-end',
+    },
+    {
+      id: 'discount',
+      header: t(country ? 'products.markets.sale' : 'products.fields.discount'),
+      className: 'w-28 text-end',
+    },
     { id: 'variants', header: t('products.fields.variants'), className: 'w-32 text-end' },
     { id: 'newArrival', header: t('products.fields.newArrival'), className: 'w-36' },
     { id: 'status', header: t('products.fields.status'), className: 'w-32' },
@@ -47,19 +56,27 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
     { id: 'actions', header: t('products.actions.label'), className: 'w-20' },
   ]
 
-  const price = (product: ProductListItem) => country
-    ? offerMoney(product.countryOffer?.regular_price ?? null, country.currency, country.currency_decimals)
-    : product.basePrice === null ? '—' : numberFormatter.format(product.basePrice)
-  const discount = (product: ProductListItem) => country
-    ? offerMoney(product.countryOffer?.sale_price ?? null, country.currency, country.currency_decimals)
-    : product.discountPercentage === null ? '—' : percentFormatter.format(product.discountPercentage / 100)
+  const price = (product: ProductListItem) =>
+    country
+      ? offerMoney(product.countryOffer?.regular_price ?? null, country.currency, country.currency_decimals)
+      : product.basePrice === null
+        ? '—'
+        : numberFormatter.format(product.basePrice)
+  const discount = (product: ProductListItem) =>
+    country
+      ? offerMoney(product.countryOffer?.sale_price ?? null, country.currency, country.currency_decimals)
+      : product.discountPercentage === null
+        ? '—'
+        : percentFormatter.format(product.discountPercentage / 100)
   const variants = (product: ProductListItem) =>
     t('products.variantCount', { count: product.variantCount, value: numberFormatter.format(product.variantCount) })
   const newArrival = (product: ProductListItem) =>
     product.isNewArrival ? <Badge variant="secondary">{t('products.flags.newArrival')}</Badge> : '—'
   const status = (product: ProductListItem) => (
     <Badge variant={(country ? product.countryOffer?.state === 'available' : product.isActive) ? 'success' : 'outline'}>
-      {country ? t(`products.markets.${product.countryOffer?.state ?? 'missing_price'}`) : t(product.isActive ? 'products.status.active' : 'products.status.inactive')}
+      {country
+        ? t(`products.markets.${product.countryOffer?.state ?? 'missing_price'}`)
+        : t(product.isActive ? 'products.status.active' : 'products.status.inactive')}
     </Badge>
   )
 
@@ -96,6 +113,7 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
                         <bdi dir="auto">{name}</bdi>
                       </TooltipContent>
                     </Tooltip>
+                    <MissingTranslationBadge values={[product.name.en]} />
                   </div>
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
@@ -149,7 +167,12 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
           return (
             <ResponsiveDataMobileCard
               key={product.id}
-              title={<bdi dir="auto">{name}</bdi>}
+              title={
+                <>
+                  <bdi dir="auto">{name}</bdi>
+                  <MissingTranslationBadge values={[product.name.en]} />
+                </>
+              }
               subtitle={<bdi dir="ltr">{product.sku}</bdi>}
               actions={
                 <ProductActions
@@ -165,7 +188,9 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
                   <ResponsiveDataFact label={t(country ? 'products.markets.regular' : 'products.fields.basePrice')}>
                     {price(product)}
                   </ResponsiveDataFact>
-                  <ResponsiveDataFact label={t(country ? 'products.markets.sale' : 'products.fields.discount')}>{discount(product)}</ResponsiveDataFact>
+                  <ResponsiveDataFact label={t(country ? 'products.markets.sale' : 'products.fields.discount')}>
+                    {discount(product)}
+                  </ResponsiveDataFact>
                   <ResponsiveDataFact label={t('products.fields.variants')}>{variants(product)}</ResponsiveDataFact>
                   <ResponsiveDataFact label={t('products.fields.newArrival')}>{newArrival(product)}</ResponsiveDataFact>
                   <ResponsiveDataFact label={t('products.fields.status')}>{status(product)}</ResponsiveDataFact>

@@ -8,6 +8,7 @@ import { DashboardCountry } from './dashboard-country'
 import type { Country } from './country-contract'
 import { ContentCopyDialog } from './ContentCopyDialog'
 import { contentCopyService } from './content-copy.service'
+import { toast } from 'sonner'
 const sa: Country = {
   code: 'SA',
   name: { ar: 'Saudi', en: 'Saudi' },
@@ -74,4 +75,43 @@ it('requires item permission, confirms assigned targets, and suppresses reconcil
     finish([{ id: 19, country_code: 'AE', is_published: false }])
   })
   expect(invalidate).not.toHaveBeenCalled()
+})
+
+it('suppresses copy success feedback when the session changes during target refresh', async () => {
+  await i18n.changeLanguage('en')
+  useAuth.setState({
+    isAuthenticated: true,
+    effectivePermissions: ['banners.create'],
+    countryProfile: { country_access: { mode: 'all' }, assigned_countries: [sa, ae], default_country_code: 'SA' },
+  })
+  vi.spyOn(contentCopyService, 'copy').mockResolvedValue([{ id: 19, country_code: 'AE', is_published: false }])
+  const success = vi.spyOn(toast, 'success')
+  const client = new QueryClient()
+  let finish!: () => void
+  const invalidate = vi.spyOn(client, 'invalidateQueries').mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve
+      })
+  )
+  render(
+    <QueryClientProvider client={client}>
+      <DashboardCountry.Provider value={sa}>
+        <ContentCopyDialog type="banners" id={9} />
+      </DashboardCountry.Provider>
+    </QueryClientProvider>
+  )
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: i18n.t('dashboard.content.copy') }))
+  await user.click(screen.getByRole('button', { name: i18n.t('dashboard.content.targets') }))
+  await user.click(screen.getByRole('option', { name: 'Emirates' }))
+  await user.keyboard('{Escape}')
+  await user.click(screen.getByRole('button', { name: i18n.t('dashboard.content.confirmCopy') }))
+  await waitFor(() => expect(invalidate).toHaveBeenCalled())
+  await act(async () => {
+    useAuth.setState((state) => ({ sessionVersion: state.sessionVersion + 1 }))
+    finish()
+  })
+  expect(success).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
 })

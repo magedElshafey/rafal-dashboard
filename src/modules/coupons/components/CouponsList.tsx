@@ -1,3 +1,4 @@
+import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -80,6 +81,7 @@ export function CouponsList({ coupons, onEdit, onDelete, actionsDisabled = false
                     <bdi dir="auto" className="break-words">
                       {name}
                     </bdi>
+                    <MissingTranslationBadge values={[coupon.name.en]} />
                   </div>
                   <Badge variant="outline" className="mt-1">
                     {coupon.code}
@@ -109,7 +111,12 @@ export function CouponsList({ coupons, onEdit, onDelete, actionsDisabled = false
           return (
             <ResponsiveDataMobileCard
               key={coupon.id}
-              title={name}
+              title={
+                <>
+                  {name}
+                  <MissingTranslationBadge values={[coupon.name.en]} />
+                </>
+              }
               subtitle={coupon.code}
               actions={
                 <CouponActions

@@ -1,3 +1,4 @@
+import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -52,6 +53,7 @@ export function BannersList({ banners, onEdit, onDelete, actionsDisabled = false
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell className="max-w-64 whitespace-normal font-medium text-content-primary">
                   <span className="break-words">{title}</span>
+                  <MissingTranslationBadge values={[banner.title.en, banner.image_en_url]} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
                   <Badge variant="secondary">{t(`banners.placements.${banner.placement}`)}</Badge>
@@ -86,7 +88,12 @@ export function BannersList({ banners, onEdit, onDelete, actionsDisabled = false
           return (
             <ResponsiveDataMobileCard
               key={banner.id}
-              title={title}
+              title={
+                <>
+                  {title}
+                  <MissingTranslationBadge values={[banner.title.en, banner.image_en_url]} />
+                </>
+              }
               actions={
                 <BannerActions
                   banner={banner}

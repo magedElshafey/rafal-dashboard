@@ -1,3 +1,4 @@
+import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -57,6 +58,7 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell className="max-w-64 whitespace-normal font-medium text-content-primary">
                   <span className="break-words">{name}</span>
+                  <MissingTranslationBadge values={[category.name.en]} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell className="max-w-52 whitespace-normal">
                   <span className="break-words text-content-secondary">{hierarchyLabel(category)}</span>
@@ -93,7 +95,12 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
           return (
             <ResponsiveDataMobileCard
               key={category.id}
-              title={name}
+              title={
+                <>
+                  {name}
+                  <MissingTranslationBadge values={[category.name.en]} />
+                </>
+              }
               subtitle={category.slug}
               actions={
                 <CategoryActions
