@@ -36,10 +36,10 @@ describe('About Us validation', () => {
     ['vision', 'en'],
     ['mission', 'ar'],
     ['mission', 'en'],
-  ] as const)('requires %s.%s', async (section, language) => {
+  ] as const)('requires Arabic and permits empty English: %s.%s', async (section, language) => {
     const values = structuredClone(valid)
     values[section][language] = '   '
-    await expect(schema.isValid(values)).resolves.toBe(false)
+    await expect(schema.isValid(values)).resolves.toBe(language === 'en')
   })
 
   it.each([
@@ -47,10 +47,10 @@ describe('About Us validation', () => {
     ['title', 'en'],
     ['subtitle', 'ar'],
     ['subtitle', 'en'],
-  ] as const)('requires every Feature %s.%s', async (field, language) => {
+  ] as const)('validates feature language requirements: %s.%s', async (field, language) => {
     const values = structuredClone(valid)
     values.features[0][field][language] = ''
-    await expect(schema.isValid(values)).resolves.toBe(false)
+    await expect(schema.isValid(values)).resolves.toBe(language === 'en')
   })
 
   it('allows optional hero and Feature media to remain empty', async () => {

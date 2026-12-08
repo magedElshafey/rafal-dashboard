@@ -101,6 +101,10 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
   ) => {
     const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter as HTMLButtonElement | null
     const intent = (submitter?.dataset.submitIntent ?? mode) as BannerSubmitIntent
+    if (values.is_active && banner?.publication_blockers?.length) {
+      methods.setError('is_active', { message: t('dashboard.completion.publicationBlocked') })
+      return
+    }
     const normalized: BannerFormValues = {
       ...values,
       title: { ar: values.title.ar.trim(), en: values.title.en.trim() },
@@ -195,7 +199,14 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
         required
       />
 
-      <FormCheckbox name="is_active" label={t('banners.fields.active')} disabled={isSubmitting} />
+      {Boolean(banner?.publication_blockers?.length) && (
+        <p role="status">{t('dashboard.completion.publicationBlocked')}</p>
+      )}
+      <FormCheckbox
+        name="is_active"
+        label={t('banners.fields.active')}
+        disabled={isSubmitting || Boolean(banner?.publication_blockers?.length)}
+      />
     </FormWrapper>
   )
 }

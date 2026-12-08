@@ -16,6 +16,9 @@ import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import { Routes } from '@/routes/routes'
 import type { StoreRating } from '../types/store-rating.types'
 import { StoreRatingActions } from './StoreRatingActions'
+import { useAuth } from '@/store/auth'
+import { authorizedCountries } from '@/modules/countries/country-contract'
+import { withCountry } from '@/modules/countries/dashboard-country'
 
 export function StoreRatingsList({
   ratings,
@@ -25,6 +28,7 @@ export function StoreRatingsList({
   onModerate: (rating: StoreRating, status: ReviewModerationTarget) => void
 }) {
   const { t, i18n } = useTranslation()
+  const profile = useAuth((state) => state.countryProfile)
   const locale = resolveAppLocale(i18n.language)
   const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
   const columns = [
@@ -41,14 +45,25 @@ export function StoreRatingsList({
     getReviewerDisplayName(rating.user, t('reviews.reviewerFallback', { id: rating.user.id }))
   const score = (rating: StoreRating) => t('reviews.ratingOutOfFive', { rating: numbers.format(rating.rating) })
   const date = (rating: StoreRating) => formatDateTime(rating.createdAt, { locale }) || '—'
-  const order = (rating: StoreRating) => (
-    <Link
-      to={Routes.orderDetailPath(rating.order.id)}
-      className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <bdi>{rating.order.orderNumber}</bdi>
-    </Link>
-  )
+  const order = (rating: StoreRating) => {
+    const code = rating.order.countryCode
+    const permitted =
+      profile === 'legacy'
+        ? code === undefined || code === 'SA'
+        : profile &&
+          typeof profile === 'object' &&
+          code &&
+          authorizedCountries(profile).some((country) => country.code === code)
+    if (!permitted) return <bdi>{rating.order.orderNumber}</bdi>
+    return (
+      <Link
+        to={Routes.orderDetailPath(rating.order.id) + (code ? withCountry('', code) : '')}
+        className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <bdi>{rating.order.orderNumber}</bdi>
+      </Link>
+    )
+  }
   const text = (value: string | null) => (
     <p dir="auto" className="max-w-md whitespace-pre-wrap [overflow-wrap:anywhere]">
       {value || '—'}

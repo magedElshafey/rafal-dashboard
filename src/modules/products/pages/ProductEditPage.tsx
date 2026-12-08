@@ -11,6 +11,7 @@ import { useUpdateProduct } from '@/modules/products/hooks/useUpdateProduct'
 import { useDeleteProductMedia } from '@/modules/products/hooks/useDeleteProductMedia'
 import { ProductCountryMarkets } from '@/modules/products/components/ProductCountryMarkets'
 import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { ProductSeoForm } from '@/modules/products/components/ProductSeoForm'
 
 function ProductEditPage() {
   const { t } = useTranslation()
@@ -40,6 +41,7 @@ function ProductEditPage() {
             deletingImageId={deleteMedia.isPending ? (deleteMedia.variables ?? null) : null}
           />
           <ProductVariantsSection product={query.data} />
+          <ProductSeoForm key={`seo-${query.data.id}`} id={query.data.id} />
           {managed && <ProductCountryMarkets key={query.data.id} id={query.data.id} editing />}
         </>
       )}

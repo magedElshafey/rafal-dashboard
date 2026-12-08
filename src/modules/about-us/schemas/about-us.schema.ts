@@ -9,7 +9,7 @@ export function createAboutUsSchema(messages: AboutUsValidationMessages) {
   const localized = () =>
     yup.object({
       ar: yup.string().trim().required(messages.required),
-      en: yup.string().trim().required(messages.required),
+      en: yup.string().trim().defined(),
     })
   const media = () => yup.mixed<ImageUploadValue>().defined()
 

@@ -30,16 +30,34 @@ export const contentCopyService = {
               is_published: z.literal(false),
             })
           ),
+          warnings: z
+            .array(
+              z.object({
+                country_code: countryCodeSchema,
+                code: z.literal('linked_product_unavailable'),
+                record_id: z.number().int().positive(),
+              })
+            )
+            .optional(),
         }),
       })
-      .parse(response.data).data.copies
+      .parse(response.data).data
+    const copies = result.copies
     if (
-      result.length !== codes.length ||
-      new Set(result.map((row) => row.id)).size !== codes.length ||
-      new Set(result.map((row) => row.country_code)).size !== codes.length ||
-      result.some((row) => row.id === id || !codes.includes(row.country_code))
+      copies.length !== codes.length ||
+      new Set(copies.map((row) => row.id)).size !== codes.length ||
+      new Set(copies.map((row) => row.country_code)).size !== codes.length ||
+      copies.some((row) => row.id === id || !codes.includes(row.country_code)) ||
+      result.warnings?.some(
+        (warning) =>
+          type !== 'banners' ||
+          !copies.some((row) => row.id === warning.record_id && row.country_code === warning.country_code)
+      )
     )
       throw new Error('Invalid independent copies')
-    return result
+    return copies.map((row) => {
+      const warnings = result.warnings?.filter((warning) => warning.record_id === row.id)
+      return warnings?.length ? { ...row, warnings } : row
+    }) as ((typeof copies)[number] & { warnings?: NonNullable<typeof result.warnings> })[]
   },
 }

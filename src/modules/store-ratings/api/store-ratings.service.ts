@@ -38,7 +38,18 @@ export function normalizeStoreRating(raw: RawStoreRating): StoreRating {
       lastName: raw.user.last_name?.trim() || null,
       email,
     },
-    order: { id: id(raw.order.id), orderNumber },
+    order: {
+      id: id(raw.order.id),
+      orderNumber,
+      ...(raw.order.country_code !== undefined
+        ? {
+            countryCode:
+              typeof raw.order.country_code === 'string' && /^[A-Z]{2}$/.test(raw.order.country_code)
+                ? raw.order.country_code
+                : null,
+          }
+        : {}),
+    },
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
   }

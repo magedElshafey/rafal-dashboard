@@ -33,6 +33,7 @@ export type Banner = {
   sort_order: number
   image_url: string
   image_en_url?: string | null
+  publication_blockers?: 'linked_product_unavailable'[]
   created_at: string
   updated_at: string
 }

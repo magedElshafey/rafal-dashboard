@@ -237,3 +237,59 @@ Minimum acceptance: snapshot SA and AE public content; publish/edit an AE banner
 | D10      | Country reports/exports and integration configuration/log ownership                                                           | No invented screens; exports/downloads need reauthorization and country-filtered totals; redact integration secrets              |
 
 Backend owns record/assignment enforcement, transactional copy, independent publication, readiness, Odoo pricing/VAT, checkout/feed rules and preserving manual English. Remaining contracts and deferred acceptance mean this is not a production-readiness declaration.
+
+## Final feature completion contracts (2026-12-08)
+
+These additions supersede D6 and the About Us/contact/Store Ratings/SEO portions of D8/D9 above. They are implemented frontend contracts proposed for Laravel agreement, not evidence of deployed backend support. Standard authentication, errors, exact action permissions, record ownership and assignment enforcement from section 1 still apply. No additional mock server or CRUD fixtures are required.
+
+### CC1–CC2 — country contact settings (US-113 UI 7–8; BR-15)
+
+New GET and PUT `/dashboard/countries/:code/contact-details`. Both require exact `countries.manage`, assignment to path code, and matching `X-Country-Code`; no pagination/query parameters. GET may return empty strings for an unconfigured draft. PUT JSON requires `{email:string,phone:string}`: trim, valid email, international E.164 `^\+[1-9]\d{1,14}$`. Response for both: `{success:true,data:{country_code:code,email:string,phone:string}}`; response code must match path. Example AE PUT `{"email":"help@example.test","phone":"+971501234567"}`. HTTP 200; 401/403/404/422 standard errors. Unknown countries fail, not upsert. No VAT/currency writes are introduced.
+
+After save, update the public country's contact page and recompute launch readiness; missing contact details block launch server-side. Frontend updates only this contact cache and its exact checklist. Pending writes retain target country/session; revoked assignment or session replacement suppresses reconciliation. Endpoint/field names are provisional; required contact behavior is confirmed by v0.2.
+
+### AU1–AU2 — About Us static-content adaptation (US-156 description; US-114)
+
+Existing GET `/dashboard/about-us` and multipart POST same path with `_method=PUT` now accept the explicit country header. Legacy header-free Saudi compatibility remains. Ownership follows this module's static-page content function under US-156; it is not the Contact Details editor and not a shared review resource. Preserve existing Phase 1 item permissions and enforce assignment/record ownership server-side.
+
+Response `{success:boolean,message:string,data:{id:number,hero_title:LocalizedNullable,hero_subtitle:LocalizedNullable,hero_image_url:string|null,story:LocalizedNullable,vision:LocalizedNullable,mission:LocalizedNullable,features:[{key:string,title:LocalizedNullable,subtitle:LocalizedNullable,icon_url:string|null}],created_at:string,updated_at:string}}`. LocalizedNullable accepts missing/null EN on reads and normalizes it to null, never fabricating an English translation.
+
+Multipart fields: hero_title[ar/en], hero_subtitle[ar/en], story[ar/en], vision[ar/en], mission[ar/en], optional hero file; when features are changed, send indexed features[i][key] for existing records, title[ar/en], subtitle[ar/en], optional icon file. Existing full-text and changed-collection semantics remain. Arabic text required; English may be empty. Omitted media preserves it; no unsupported remote-media deletion. Preserve stable feature keys/order and authoritative returned content. No pagination. Standard 401/403/422 errors. Country creation/migration must provision a valid country singleton or an explicit setup response; no browser cloning or fabricated default content. Public projection and migration remain backend work.
+
+### SR1 — shared Store Ratings historical order projection (Appendix B / EPIC-08)
+
+Keep GET `/dashboard/store-ratings` and PATCH `/dashboard/store-ratings/:id` shared and header-free; existing read/moderation actions and envelopes remain. Add optional nullable `order.country_code` (uppercase ISO alpha-2) beside id/order_number. No selected-country filtering or ownership migration for rating records.
+
+Managed clients link to `/dashboard/orders/:id?country=ae` only when the historical order country is known and assigned. Missing/null/malformed/unassigned origin renders the order number as plain text. Legacy Saudi may use an origin-free link only when the field is omitted, not when explicitly invalid/null. Backend must redact unauthorized order metadata as appropriate and enforce order detail authorization even when a link is forged. Moderation retains shared cache invalidation and now suppresses previous-session completion feedback.
+
+### K1 extension and B4 publication — US-156 AS01
+
+The existing atomic copy envelope may additionally return `data.warnings:[{record_id:positive integer,country_code:code,code:"linked_product_unavailable"}]`. Optional server message is ignored in favor of localized text. Each warning must refer to a returned unpublished banner copy with matching target code; foreign IDs/countries reject parsing. Example:
+
+```json
+{
+  "success": true,
+  "data": {
+    "copies": [{ "id": 91, "country_code": "AE", "is_published": false }],
+    "warnings": [{ "record_id": 91, "country_code": "AE", "code": "linked_product_unavailable" }]
+  }
+}
+```
+
+Legacy no-warning response remains supported. Copies stay independent drafts. The dialog shows warnings, stays open for review and disables another submit until closed/reopened. No frontend cloning loop.
+
+Banner Show/Update may return `publication_blockers:["linked_product_unavailable"]`; omitted/empty means no reported blocker. A blocked draft's active control is disabled. Staff correct the destination and save the draft first; only an authoritative response clearing blockers permits a later publish. Laravel recomputes eligibility for every publish and rejects blocked publication with 422/409 even if metadata was absent/stale. Natural-key collisions still reject the whole copy transaction; an unavailable linked product does not.
+
+### SEO1–SEO2 — shared product SEO (US-114 description; US-040)
+
+New GET/PUT `/dashboard/products/:id/seo`, shared/header-free. Current editor requires exact `products.update` and `translations.manage`, in addition to normal authenticated product access. Backend must enforce these proposed action mappings, including field-level English authority. No country-specific SEO record is introduced. No pagination.
+
+PUT JSON `{meta_title:{ar:string,en:string},meta_description:{ar:string,en:string}}`; both objects/fields required in this dedicated form, EN may be empty. A nonempty EN value requires its corresponding AR value. Empty metadata remains unset for the existing storefront fallback; this does not make the product's required Arabic name optional. No invented character limit, canonical, robots, keywords or SEO scoring controls.
+
+GET/PUT response `{success:true,data:{product_id:positive integer,meta_title:{ar:string,en:string},meta_description:{ar:string,en:string}}}`; ID must match. Example `{"success":true,"data":{"product_id":9,"meta_title":{"ar":"قلادة","en":"Necklace"},"meta_description":{"ar":"وصف القلادة","en":""}}}`. Standard 401/403/404/422 errors. Preserve manual SEO through Odoo sync. Saving updates this shared product's SEO cache and translation-report counts. Backend owns public metadata/fallback. Confirm names and fallback policy before integrating; absence of Laravel did not prevent this minimal editor.
+
+### Prerequisite boundaries
+
+The final matrix at the top of TRACEABILITY.md enumerates exact prerequisite stories and missing business/UI rules for sales/reports/exports, payments, notification templates, home sections, integrations, Odoo mapping and synchronization logs. Their read/write schemas cannot be made reliable merely by inventing generic tables. Testimonials retain their existing contract and gate pending an explicit shared-review-versus-country-marketing ownership decision. Category SEO is not in US-114's enumerated category requirement. Existing settings fees remain scoped; a new global engraving-fee editor needs an ownership decision relative to per-product personalization pricing.
+
+US-156 flow 5 already specifies new-country legal pages as unpublished copies requiring review/publication before launch. This is a confirmed rule, not an open D4 publication-policy choice; only the public envelope/projection and provisioning implementation remain to agree.

@@ -160,6 +160,19 @@
       "exitFullscreen": "Exit fullscreen",
       "userMenu": "Open user menu",
       "guest": "Guest user"
+    },
+    "completion": {
+      "contact": "Contact details",
+      "email": "Contact email",
+      "phone": "International phone number",
+      "emailInvalid": "Enter a valid email address.",
+      "phoneInvalid": "Enter an international phone number, for example +971501234567.",
+      "saved": "Saved.",
+      "seo": "Search engine information",
+      "metaTitle": "SEO title",
+      "metaDescription": "SEO description",
+      "copyWarning": "The linked product is unavailable in {{country}}. The independent draft cannot be published until its link is corrected.",
+      "publicationBlocked": "Save a corrected destination as a draft first. Publication is blocked until the server confirms the linked product is available."
     }
   }
 }

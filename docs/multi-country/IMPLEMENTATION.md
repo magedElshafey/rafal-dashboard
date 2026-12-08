@@ -121,3 +121,28 @@ The shared mock at `http://127.0.0.1:3111` was unreachable during this session. 
 4. Create or edit a staff user using specific and all assignments. Verify empty-specific validation and the multipart submission. Verify bilingual content fields remain available in the existing Blog form.
 5. In UAE, open a gated operational route directly and confirm it issues no feature requests. Submit a Saudi order transition then switch while it is pending and check cache reconciliation against Saudi only.
 6. Sign out and close the browser, then sign in again without a country in the URL. Confirm the saved country is restored only if assigned. Open two tabs with distinct country URLs and verify each follows its own URL.
+
+## Final feature completion pass (2026-12-08)
+
+Baseline: clean existing dev at `4bf55cd` (committed Sprint 04). No branch, commit, push, merge, deploy, dependency change or second mock server. Work stayed within the requested modules and direct country/locale/test consumers.
+
+Implemented:
+
+- Country contact editor in the existing country detail layout: exact countries.manage and verified target assignment, email/E.164 validation, explicit path/header identity, scoped query cache, session-safe mutations and narrow launch-checklist refresh. Currency/languages/VAT/Odoo controls remain as specified; no arbitrary settings engine.
+- About Us static content now follows country header/cache/remount semantics, preserving its native sections/media/features. Existing Arabic text remains required; English optional via native language tabs. Form reset/validation feedback rechecks origin session/assignment after awaited saves.
+- Store Ratings remains a shared resource. Non-SA access is enabled; historical order links use authorized order.country_code, with missing/unassigned/invalid origins rendered without navigation. No country filter/header was added to ratings. Shared moderation completion is session guarded.
+- Atomic copy accepts and verifies unavailable-product warnings against returned draft IDs/countries. Localized warning remains visible; repeated submit is disabled. Existing Banner editor consumes publication_blockers and requires an authoritative corrected draft response before enabling publication. Laravel remains authoritative.
+- Product Edit has a native bilingual SEO metadata card with exact products.update and translations.manage, shared identity-checked API/cache and session guard. Existing product core serializer and country markets are unchanged.
+
+Ownership and limits: About Us is adapted as the existing static-content surface under US-156. Testimonials is a separate editorial module, not automatically equivalent to shared Store Ratings; it retains its existing gate pending explicit shared-content versus country-placement ownership. No category SEO requirement was invented. Existing gift-wrap/free-shipping settings stay scoped; global engraving fee ownership is unresolved. Sales, exports, payments, notification templates, separate home sections, integrations, Odoo mapping and sync logs are not claimed as implemented. The final matrix at the top of TRACEABILITY identifies each exact prerequisite, minimum EPIC-12 adaptation, absent rule/workflow and proposed/missing contract.
+
+Validation:
+
+- Final focused Vitest/RTL run: **114 passed, zero failed** across Countries, About Us, BannerForm, historical Store Rating links and product SEO services/forms; one worker, 20-second timeout. Includes contact permission/session isolation, optional EN, tab interaction/preserved payloads, copy warnings and publication blocker controls.
+- Initial run exposed About Us tests assuming simultaneous bilingual fields. Adapted the tests to select native tabs before interacting and preserved payload, hydration, dirty-state and failure assertions. No unrelated server-message baseline investigation was repeated.
+- `yarn tsc -b --pretty false` passed; requested `yarn build` passed with exit 0 (TypeScript + Vite). Existing large-chunk advisory remains.
+- Changed-source ESLint passed with zero errors. JSON files are checked by Prettier, not ESLint (no matching ESLint JSON configuration).
+- Final changed-file Prettier and Git whitespace checks are required before handoff; their result is recorded in the delivery message.
+- No browser/manual QA or persisted dashboard-to-storefront content propagation was executed. New API shapes are documented provisional contracts, not deployed Laravel claims. Manual scenarios are appended to MANUAL_QA.
+
+Changed-file groups: About Us service/hooks/form/schema/tests; Countries contact service/card/tests, copy contract/dialog/tests and route boundary; Banner publication metadata/control/test; Store Ratings order projection/link/moderation; Product SEO service/card/tests/Edit integration; Arabic/English dashboard locales; all five requested multi-country documentation files.

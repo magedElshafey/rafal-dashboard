@@ -1,3 +1,4 @@
+import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
 import { useTranslation } from 'react-i18next'
 
 import { QueryStateBoundary } from '@/components/shared/query-state'
@@ -15,6 +16,7 @@ function AboutUsPage() {
   return (
     <main className="min-w-0">
       <DashboardPageHeader title={t('aboutUs.title')} description={t('aboutUs.description')} />
+      <ContentCountryLabel />
       <QueryStateBoundary
         loadingFallback={<AboutUsFormSkeleton />}
         isLoading={query.isLoading}

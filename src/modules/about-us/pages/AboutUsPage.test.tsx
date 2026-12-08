@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,23 @@ import i18n from '@/config/i18'
 import { aboutUsService } from '@/modules/about-us/api/about-us.service'
 import type { AboutUs, AboutUsLocalizedText, AboutUsUpdatePayload } from '@/modules/about-us/types/about-us.types'
 import AboutUsPage from '@/modules/about-us/pages/AboutUsPage'
+
+function revealField(field: HTMLElement) {
+  const language = field.closest('[data-content-language]')
+  if (language?.hasAttribute('hidden')) {
+    const group = language.parentElement!.parentElement!
+    fireEvent.click(
+      within(group).getByRole('tab', {
+        name: language.getAttribute('data-content-language') === 'en' ? 'English' : i18n.t('dashboard.content.ar'),
+      })
+    )
+  }
+  return field
+}
+const field = (name: string) => revealField(screen.getByLabelText(name, { exact: false }))
+const fields = (name: string) => screen.getAllByLabelText(name, { exact: false }).map(revealField)
+const findField = async (name: string) => revealField(await screen.findByLabelText(name, { exact: false }))
+const findFields = async (name: string) => (await screen.findAllByLabelText(name, { exact: false })).map(revealField)
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
@@ -122,9 +139,9 @@ describe('AboutUsPage', () => {
   it('renders a form-shaped skeleton, hydrates the singleton, and starts pristine', async () => {
     renderPage()
     expect(screen.getByTestId('about-us-form-skeleton')).toBeInTheDocument()
-    expect(await screen.findByRole('textbox', { name: 'Hero Title — English' })).toHaveValue('About Us')
-    expect(screen.getByRole('textbox', { name: 'Mission — English' })).toHaveValue('Our mission')
-    expect(screen.getAllByRole('textbox', { name: 'Feature Title — English' })).toHaveLength(2)
+    expect(await findField('Hero Title — English')).toHaveValue('About Us')
+    expect(field('Mission — English')).toHaveValue('Our mission')
+    expect(fields('Feature Title — English')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
     expect(screen.getAllByText(/permanent removal is unavailable/i).length).toBeGreaterThan(0)
   })
@@ -136,29 +153,29 @@ describe('AboutUsPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(await screen.findByRole('textbox', { name: 'Hero Title — Arabic' })).toHaveValue('تعديل')
+    expect(await findField('Hero Title — Arabic')).toHaveValue('تعديل')
     expect(screen.queryByTestId('query-state-loading-error')).not.toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Hero Title — English' })).toHaveValue('')
-    expect(screen.getByRole('textbox', { name: 'Hero Subtitle — Arabic' })).toHaveValue('تعديل النص')
-    expect(screen.getByRole('textbox', { name: 'Hero Subtitle — English' })).toHaveValue('')
-    expect(screen.getByRole('textbox', { name: 'Story — Arabic' })).toHaveValue('تعديل القصة')
-    expect(screen.getByRole('textbox', { name: 'Story — English' })).toHaveValue('')
-    expect(screen.getByRole('textbox', { name: 'Vision — Arabic' })).toHaveValue('تعديل الرؤية')
-    expect(screen.getByRole('textbox', { name: 'Vision — English' })).toHaveValue('')
-    expect(screen.getByRole('textbox', { name: 'Mission — Arabic' })).toHaveValue('الهدف')
-    expect(screen.getByRole('textbox', { name: 'Mission — English' })).toHaveValue('')
-    expect(screen.getByRole('textbox', { name: 'Feature Title — Arabic' })).toHaveValue('فيشتر ar')
-    expect(screen.getByRole('textbox', { name: 'Feature Title — English' })).toHaveValue('')
-    expect(screen.getByRole('textbox', { name: 'Feature Subtitle — Arabic' })).toHaveValue('فيتشر en')
-    expect(screen.getByRole('textbox', { name: 'Feature Subtitle — English' })).toHaveValue('')
+    expect(field('Hero Title — English')).toHaveValue('')
+    expect(field('Hero Subtitle — Arabic')).toHaveValue('تعديل النص')
+    expect(field('Hero Subtitle — English')).toHaveValue('')
+    expect(field('Story — Arabic')).toHaveValue('تعديل القصة')
+    expect(field('Story — English')).toHaveValue('')
+    expect(field('Vision — Arabic')).toHaveValue('تعديل الرؤية')
+    expect(field('Vision — English')).toHaveValue('')
+    expect(field('Mission — Arabic')).toHaveValue('الهدف')
+    expect(field('Mission — English')).toHaveValue('')
+    expect(field('Feature Title — Arabic')).toHaveValue('فيشتر ar')
+    expect(field('Feature Title — English')).toHaveValue('')
+    expect(field('Feature Subtitle — Arabic')).toHaveValue('فيتشر en')
+    expect(field('Feature Subtitle — English')).toHaveValue('')
 
-    await user.type(screen.getByRole('textbox', { name: 'Hero Title — English' }), 'About Us')
-    await user.type(screen.getByRole('textbox', { name: 'Hero Subtitle — English' }), 'Subtitle')
-    await user.type(screen.getByRole('textbox', { name: 'Story — English' }), 'Our story')
-    await user.type(screen.getByRole('textbox', { name: 'Vision — English' }), 'Our vision')
-    await user.type(screen.getByRole('textbox', { name: 'Mission — English' }), 'Our mission')
-    await user.type(screen.getByRole('textbox', { name: 'Feature Title — English' }), 'Feature')
-    await user.type(screen.getByRole('textbox', { name: 'Feature Subtitle — English' }), 'Feature subtitle')
+    await user.type(field('Hero Title — English'), 'About Us')
+    await user.type(field('Hero Subtitle — English'), 'Subtitle')
+    await user.type(field('Story — English'), 'Our story')
+    await user.type(field('Vision — English'), 'Our vision')
+    await user.type(field('Mission — English'), 'Our mission')
+    await user.type(field('Feature Title — English'), 'Feature')
+    await user.type(field('Feature Subtitle — English'), 'Feature subtitle')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
@@ -191,14 +208,14 @@ describe('AboutUsPage', () => {
     expect(screen.queryByText('unsafe backend detail')).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Hero Title — English' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /try again/i }))
-    expect(await screen.findByRole('textbox', { name: 'Hero Title — English' })).toHaveValue('About Us')
+    expect(await findField('Hero Title — English')).toHaveValue('About Us')
   })
 
   it('preserves edits and safe feedback when Update fails', async () => {
     vi.spyOn(aboutUsService, 'update').mockRejectedValueOnce(new Error('database secret'))
     const user = userEvent.setup()
     renderPage()
-    const mission = await screen.findByRole('textbox', { name: 'Mission — English' })
+    const mission = await findField('Mission — English')
     await user.clear(mission)
     await user.type(mission, 'Preserved mission')
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
@@ -222,8 +239,8 @@ describe('AboutUsPage', () => {
     )
     const user = userEvent.setup()
     renderPage()
-    const mission = await screen.findByRole('textbox', { name: 'Mission — English' })
-    const feature = screen.getAllByRole('textbox', { name: 'Feature Title — English' })[0]
+    const mission = await findField('Mission — English')
+    const feature = fields('Feature Title — English')[0]
     await user.clear(mission)
     await user.type(mission, 'Unsaved mission')
     await user.clear(feature)
@@ -247,7 +264,7 @@ describe('AboutUsPage', () => {
     )
     const user = userEvent.setup()
     renderPage()
-    const mission = await screen.findByRole('textbox', { name: 'Mission — English' })
+    const mission = await findField('Mission — English')
     await user.clear(mission)
     await user.type(mission, 'Updated mission')
     await user.dblClick(screen.getByRole('button', { name: 'Save Changes' }))
@@ -271,7 +288,7 @@ describe('AboutUsPage', () => {
     const update = vi.spyOn(aboutUsService, 'update')
     const user = userEvent.setup()
     renderPage()
-    await screen.findByRole('textbox', { name: 'Hero Title — English' })
+    await findField('Hero Title — English')
     expect(screen.getByRole('button', { name: 'Remove feature 1' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Remove feature 2' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Move feature 2 up' }))
@@ -291,7 +308,7 @@ describe('AboutUsPage', () => {
     const update = vi.spyOn(aboutUsService, 'update')
     const user = userEvent.setup()
     renderPage()
-    const [feature] = await screen.findAllByRole('textbox', { name: 'Feature Title — English' })
+    const [feature] = await findFields('Feature Title — English')
     await user.clear(feature)
     await user.type(feature, 'Updated feature')
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
@@ -314,12 +331,12 @@ describe('AboutUsPage', () => {
     aboutUs = { ...aboutUs, features: [aboutUs.features[0]] }
     renderPage()
 
-    expect(await screen.findByRole('textbox', { name: 'Feature Title — English' })).toHaveValue('First')
+    expect(await findField('Feature Title — English')).toHaveValue('First')
     const remove = screen.getByRole('button', { name: 'Remove feature 1' })
     const explanation = screen.getByText(/final Feature cannot be removed/i)
     expect(remove).toBeDisabled()
     expect(remove).toHaveAttribute('aria-describedby', explanation.id)
-    expect(screen.getAllByRole('textbox', { name: 'Feature Title — English' })).toHaveLength(1)
+    expect(fields('Feature Title — English')).toHaveLength(1)
   })
 
   it('renders an empty Feature collection safely and allows adding the first Feature', async () => {
@@ -327,12 +344,12 @@ describe('AboutUsPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await screen.findByRole('textbox', { name: 'Hero Title — English' })
+    await findField('Hero Title — English')
     expect(screen.getByText('No features are currently configured.')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Feature Title — English' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add Feature' }))
-    expect(screen.getByRole('textbox', { name: 'Feature Title — English' })).toHaveValue('')
+    expect(field('Feature Title — English')).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Remove feature 1' })).toBeDisabled()
     expect(screen.getByText(/final Feature cannot be removed/i)).toBeInTheDocument()
   })
@@ -341,16 +358,16 @@ describe('AboutUsPage', () => {
     const update = vi.spyOn(aboutUsService, 'update')
     const user = userEvent.setup()
     renderPage()
-    await screen.findByRole('textbox', { name: 'Hero Title — English' })
+    await findField('Hero Title — English')
     await user.click(screen.getByRole('button', { name: 'Add Feature' }))
-    const titleAr = screen.getAllByRole('textbox', { name: 'Feature Title — Arabic' }).at(-1)!
-    const titleEn = screen.getAllByRole('textbox', { name: 'Feature Title — English' }).at(-1)!
-    const subtitleAr = screen.getAllByRole('textbox', { name: 'Feature Subtitle — Arabic' }).at(-1)!
-    const subtitleEn = screen.getAllByRole('textbox', { name: 'Feature Subtitle — English' }).at(-1)!
-    await user.type(titleAr, 'جديدة')
-    await user.type(titleEn, 'New')
-    await user.type(subtitleAr, 'وصف')
-    await user.type(subtitleEn, 'Subtitle')
+    const titleAr = fields('Feature Title — Arabic').at(-1)!
+    const titleEn = fields('Feature Title — English').at(-1)!
+    const subtitleAr = fields('Feature Subtitle — Arabic').at(-1)!
+    const subtitleEn = fields('Feature Subtitle — English').at(-1)!
+    await user.type(revealField(titleAr), 'جديدة')
+    await user.type(revealField(titleEn), 'New')
+    await user.type(revealField(subtitleAr), 'وصف')
+    await user.type(revealField(subtitleEn), 'Subtitle')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => expect(update).toHaveBeenCalled())

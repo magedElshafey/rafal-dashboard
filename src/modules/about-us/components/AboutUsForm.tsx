@@ -1,3 +1,7 @@
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
+import { useAuth } from '@/store/auth'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { authorizedCountries } from '@/modules/countries/country-contract'
 import { useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { useFieldArray, useFormContext, type Path, type UseFormReturn } from 'react-hook-form'
@@ -52,19 +56,22 @@ function LocalizedInputs({
   isSubmitting: boolean
 }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      {multiline ? (
-        <>
+    <ContentLanguageFields
+      arabic={
+        multiline ? (
           <FormTextArea name={`${name}.ar`} label={labels.ar} dir="rtl" rows={5} disabled={isSubmitting} required />
-          <FormTextArea name={`${name}.en`} label={labels.en} dir="ltr" rows={5} disabled={isSubmitting} required />
-        </>
-      ) : (
-        <>
+        ) : (
           <FormInput name={`${name}.ar`} label={labels.ar} dir="rtl" disabled={isSubmitting} required />
-          <FormInput name={`${name}.en`} label={labels.en} dir="ltr" disabled={isSubmitting} required />
-        </>
-      )}
-    </div>
+        )
+      }
+      english={
+        multiline ? (
+          <FormTextArea name={`${name}.en`} label={labels.en} dir="ltr" rows={5} disabled={isSubmitting} />
+        ) : (
+          <FormInput name={`${name}.en`} label={labels.en} dir="ltr" disabled={isSubmitting} />
+        )
+      }
+    />
   )
 }
 
@@ -124,36 +131,42 @@ function FeaturesSection({ isSubmitting }: { isSubmitting: boolean }) {
                 </Button>
               </div>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FormInput
-                name={`features.${index}.title.ar`}
-                label={t('aboutUs.fields.featureTitleAr')}
-                dir="rtl"
-                disabled={isSubmitting}
-                required
-              />
-              <FormInput
-                name={`features.${index}.title.en`}
-                label={t('aboutUs.fields.featureTitleEn')}
-                dir="ltr"
-                disabled={isSubmitting}
-                required
-              />
-              <FormTextArea
-                name={`features.${index}.subtitle.ar`}
-                label={t('aboutUs.fields.featureSubtitleAr')}
-                dir="rtl"
-                disabled={isSubmitting}
-                required
-              />
-              <FormTextArea
-                name={`features.${index}.subtitle.en`}
-                label={t('aboutUs.fields.featureSubtitleEn')}
-                dir="ltr"
-                disabled={isSubmitting}
-                required
-              />
-            </div>
+            <ContentLanguageFields
+              arabic={
+                <>
+                  <FormInput
+                    name={`features.${index}.title.ar`}
+                    label={t('aboutUs.fields.featureTitleAr')}
+                    dir="rtl"
+                    disabled={isSubmitting}
+                    required
+                  />
+                  <FormTextArea
+                    name={`features.${index}.subtitle.ar`}
+                    label={t('aboutUs.fields.featureSubtitleAr')}
+                    dir="rtl"
+                    disabled={isSubmitting}
+                    required
+                  />
+                </>
+              }
+              english={
+                <>
+                  <FormInput
+                    name={`features.${index}.title.en`}
+                    label={t('aboutUs.fields.featureTitleEn')}
+                    dir="ltr"
+                    disabled={isSubmitting}
+                  />
+                  <FormTextArea
+                    name={`features.${index}.subtitle.en`}
+                    label={t('aboutUs.fields.featureSubtitleEn')}
+                    dir="ltr"
+                    disabled={isSubmitting}
+                  />
+                </>
+              }
+            />
             <FormImageUploader<AboutUsFormValues>
               name={`features.${index}.icon` as Path<AboutUsFormValues>}
               label={t('aboutUs.fields.featureIcon')}
@@ -217,6 +230,18 @@ function buildValidationAliases(featureCount: number): Record<string, Path<About
 }
 
 export function AboutUsForm({ aboutUs, isSubmitting, onSubmit }: Props) {
+  const code = useDashboardCountry()?.code
+  const canReconcile = (session: number) => {
+    const state = useAuth.getState()
+    return (
+      state.sessionVersion === session &&
+      (!code ||
+        (state.isAuthenticated &&
+          state.countryProfile &&
+          typeof state.countryProfile === 'object' &&
+          authorizedCountries(state.countryProfile).some((country) => country.code === code)))
+    )
+  }
   const { t } = useTranslation()
   const [formState, setFormState] = useState({ isDirty: false, isValid: false })
   const submissionLockRef = useRef(false)
@@ -226,6 +251,7 @@ export function AboutUsForm({ aboutUs, isSubmitting, onSubmit }: Props) {
   const handleSubmit = async (values: AboutUsFormValues, methods: UseFormReturn<AboutUsFormValues>) => {
     if (submissionLockRef.current) return
     submissionLockRef.current = true
+    const session = useAuth.getState().sessionVersion
     try {
       const dirtyFields = methods.formState.dirtyFields
       const effectiveDirtyFields =
@@ -233,9 +259,10 @@ export function AboutUsForm({ aboutUs, isSubmitting, onSubmit }: Props) {
           ? { ...dirtyFields, features: [] }
           : dirtyFields
       const updated = await onSubmit(buildAboutUsUpdatePayload(values, effectiveDirtyFields))
-      methods.reset(toAboutUsFormValues(updated))
+      if (canReconcile(session)) methods.reset(toAboutUsFormValues(updated))
     } catch (error) {
-      applyApiValidationErrors(error, methods.setError, buildValidationAliases(values.features.length))
+      if (canReconcile(session))
+        applyApiValidationErrors(error, methods.setError, buildValidationAliases(values.features.length))
     } finally {
       submissionLockRef.current = false
     }

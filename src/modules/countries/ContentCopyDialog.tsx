@@ -47,7 +47,7 @@ export function ContentCopyDialog({ type, id }: { type: CopyType; id: number }) 
       )
       if (session !== useAuth.getState().sessionVersion || !canWrite(targets)) return
       toast.success(t('dashboard.content.copied'))
-      setOpen(false)
+      if (!copies.some((row) => row.warnings?.length)) setOpen(false)
     },
   })
   if (!country || !allowed) return null
@@ -70,12 +70,26 @@ export function ContentCopyDialog({ type, id }: { type: CopyType; id: number }) 
         <DialogTitle>{t('dashboard.content.copy')}</DialogTitle>
         <DialogDescription>{t('dashboard.content.copyInfo')}</DialogDescription>
         <p>{t('dashboard.content.appearsIn', { name: country.name.ar })}</p>
+        {mutation.isSuccess && mutation.data.some((row) => row.warnings?.length) && (
+          <div role="status" className="space-y-2">
+            <p>{t('dashboard.content.copied')}</p>
+            {mutation.data
+              .filter((row) => row.warnings?.length)
+              .map((row) => (
+                <p key={row.id}>
+                  {t('dashboard.completion.copyWarning', {
+                    country: countries.find((item) => item.code === row.country_code)?.name.ar ?? row.country_code,
+                  })}
+                </p>
+              ))}
+          </div>
+        )}
         <FormWrapper<{ targets: string[] }>
           defaultValues={{ targets: [] }}
           submissionDisabled={mutation.isPending}
           className="space-y-4"
           onSubmit={async (values, methods) => {
-            if (lock.current) return
+            if (lock.current || mutation.isSuccess) return
             if (!values.targets.length || !canWrite(values.targets)) {
               methods.setError('targets', { message: t('dashboard.content.required') })
               return
@@ -101,7 +115,7 @@ export function ContentCopyDialog({ type, id }: { type: CopyType; id: number }) 
             disabled={mutation.isPending}
           />
           {mutation.isError && <p role="alert">{t('dashboard.content.error')}</p>}
-          <Button type="submit" disabled={mutation.isPending}>
+          <Button type="submit" disabled={mutation.isPending || mutation.isSuccess}>
             {t('dashboard.content.confirmCopy')}
           </Button>
         </FormWrapper>

@@ -48,6 +48,16 @@ const rawArabicOnlyAboutUs = {
 }
 
 describe('aboutUsService', () => {
+  it('scopes singleton reads and writes to the explicit country', async () => {
+    httpMocks.get.mockResolvedValue({ data: { success: true, data: rawAboutUs } })
+    httpMocks.post.mockResolvedValue({ data: { success: true, data: rawAboutUs } })
+    await aboutUsService.get(undefined, 'AE')
+    await aboutUsService.update({ story: { ar: 'قصة' } }, 'AE')
+    expect(httpMocks.get).toHaveBeenCalledWith(expect.objectContaining({ countryCode: 'AE' }))
+    expect(httpMocks.post).toHaveBeenCalledWith(
+      expect.objectContaining({ countryCode: 'AE', url: '/dashboard/about-us', isFormData: true })
+    )
+  })
   beforeEach(() => vi.clearAllMocks())
 
   it('GETs the exact singleton endpoint and normalizes snake_case fields', async () => {

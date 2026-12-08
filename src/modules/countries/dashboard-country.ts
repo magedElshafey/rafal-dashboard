@@ -34,12 +34,14 @@ export function allowsDashboardRoute(pathname: string, code: string) {
     Routes.returnRequests,
     Routes.returnRequestDetail,
     Routes.reviews,
+    Routes.storeRatings,
     Routes.contactMessages,
     Routes.contactMessageDetail,
     Routes.products,
     Routes.productDetail,
     Routes.productNew,
     Routes.productEdit,
+    Routes.aboutUs,
     Routes.settings,
     Routes.regions,
     Routes.cities,
@@ -67,6 +69,7 @@ export function allowsDashboardRoute(pathname: string, code: string) {
 
 export function isOperationalCountryRoute(pathname: string) {
   return [
+    Routes.aboutUs,
     Routes.settings,
     Routes.regions,
     Routes.cities,

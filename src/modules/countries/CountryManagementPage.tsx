@@ -35,6 +35,7 @@ import {
 } from './country-management.service'
 import { useCountryLink, withCountry } from './dashboard-country'
 import { authorizedCountries, countryCodeSchema } from './country-contract'
+import { CountryContactForm } from './CountryContactForm'
 
 function useRefreshCountry() {
   const client = useQueryClient()
@@ -382,6 +383,7 @@ function CountryDetail({ code }: { code: string }) {
           ))}
         </dl>
       </DashboardCard>
+      {canConfigure && <CountryContactForm key={code} code={code} />}
       {!mapped && <p>{t('dashboard.countryManagement.integrationPending')}</p>}
       {country.odoo.warning && <p role="status">{country.odoo.warning}</p>}
       <section className="space-y-3 rounded-xl border bg-card p-5">

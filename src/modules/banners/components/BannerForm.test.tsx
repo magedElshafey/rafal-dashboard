@@ -69,6 +69,13 @@ function select(field: string) {
   return screen.getByRole('combobox', { name: (name) => name.startsWith(i18n.t('banners.fields.' + field)) })
 }
 
+it('keeps an unavailable linked-product draft unpublished until server blockers clear', async () => {
+  await i18n.changeLanguage('en')
+  renderForm({ ...saved, publication_blockers: ['linked_product_unavailable'] })
+  expect(screen.getByRole('checkbox', { name: i18n.t('banners.fields.active') })).toBeDisabled()
+  expect(screen.getByText(i18n.t('dashboard.completion.publicationBlocked'))).toBeVisible()
+})
+
 function renderForm(banner = saved) {
   const onDirtyChange = vi.fn()
   const onSubmit = vi.fn<ComponentProps<typeof BannerForm>['onSubmit']>(async () => {})

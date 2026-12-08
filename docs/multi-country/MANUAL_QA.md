@@ -61,3 +61,15 @@ Check no horizontal overflow, clipped dialogs, hidden validation errors or unsta
 ## Exit record
 
 Record pass/fail/blocked per scenario and link evidence. Backend enforcement, public propagation, browser responsiveness/theme acceptance and production integration are not established by unit tests or a successful build. Keep backend decisions D1–D10 in BACKEND_HANDOFF open until agreed.
+
+## Final feature completion acceptance additions
+
+All pending for after-hours manual QA; no browser acceptance is claimed.
+
+1. Country contact card: exact countries.manage + assigned target only. Save valid email/E.164 phone on AE; reject invalid formats. Confirm public AE contacts/checklist update and SA unchanged. Delay save, revoke assignment/replace session: no stale cache/form reconciliation. Unsupported provisional endpoint must show retry/error, not invented contact data.
+2. About Us: switch SA/AE and verify independent singleton content, scoped multipart writes, reset drafts on switch, unchanged feature/media design. Arabic required, English optional; select each language tab and verify saved EN is preserved. Delay update and switch/revoke/session-replace: old response must not update new form.
+3. Shared Store Ratings: same shared list under SA/AE. Assigned historical AE order opens explicit country=ae; SA order when unassigned, unknown origin and malformed origin have no link. Legacy omitted-origin Saudi behavior stays compatible. Moderation response from a replaced session has no success toast.
+4. Copy a banner whose linked product is unavailable in AE: one atomic command creates distinct inactive draft, dialog shows localized country warning, submit cannot duplicate the operation. Opening draft shows publication blocker. Save a corrected destination while inactive; only server clearing blocker enables publication. Collision still yields all-or-none rejection.
+5. Product SEO: existing Edit page adds native metadata card for exact products.update + translations.manage. AR/EN tabs, EN LTR, optional empty EN, AR counterpart required for nonempty EN. Shared metadata remains identical across country selection; preserve Odoo/manual values. Deny role-only permissions and stale-session save completion. Backend/public metadata projection remains unverified.
+6. Inspect responsive RTL/theme appearance of added contact/SEO cards and About Us tabs alongside existing cards; no clipped labels, focus regression or altered table/action layouts.
+7. Do not mark Testimonials, Sales/Reports, Exports, Payments, Templates, separate Home sections or Integration/Mapping/Sync Log screens as passed: consult the exact prerequisite and unresolved-decision matrix in TRACEABILITY.md. Existing banner placements and read-only Odoo summary do not constitute those missing modules.

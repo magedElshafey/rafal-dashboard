@@ -3,6 +3,16 @@ const http = vi.hoisted(() => ({ post: vi.fn() }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 import { contentCopyService } from './content-copy.service'
 beforeEach(() => vi.clearAllMocks())
+it('keeps unavailable-product copies as independent drafts and validates warning ownership', async () => {
+  const copies = [{ id: 20, country_code: 'AE', is_published: false }]
+  const warning = { record_id: 20, country_code: 'AE', code: 'linked_product_unavailable' }
+  http.post.mockResolvedValue({ data: { success: true, data: { copies, warnings: [warning] } } })
+  expect(await contentCopyService.copy('banners', 1, 'SA', ['AE'])).toEqual([{ ...copies[0], warnings: [warning] }])
+  http.post.mockResolvedValue({
+    data: { success: true, data: { copies, warnings: [{ ...warning, country_code: 'SA' }] } },
+  })
+  await expect(contentCopyService.copy('banners', 1, 'SA', ['AE'])).rejects.toThrow()
+})
 it('requests atomic draft copies in the source country without client-side creates', async () => {
   const copies = [
     { id: 20, country_code: 'AE', is_published: false },

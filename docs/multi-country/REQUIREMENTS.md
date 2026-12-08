@@ -37,3 +37,15 @@ This extends the historical Sprint 01/02 scope below. Continue on `dev` checkpoi
 - US-157: retain shared product/variant identities; availability is dynamic `all` or nonempty `specific`. Project backend decimal-string country offers, read-only regular prices, missing-price filtering and country/variant-specific sale edits. Preserve legacy Saudi serializers without country headers. Clearing a sale sends both sale fields as null.
 - US-155: scope Regions, Cities, Warehouses, Inventory, Shipping Methods and Settings reads, lookups, writes and caches. Remount operational forms when country changes. Reject writes and reconciliation after country revocation or session changes. VAT is backend-owned in managed mode.
 - Backend owns atomic legal-page cloning, readiness, duplicate rejection, assignments, audit events, Odoo synchronization and order blocking. The dashboard does not implement these backend behaviors. Sprint 03, payment management, Odoo integration and translation management are outside scope.
+
+## Final feature completion pass (2026-12-08)
+
+Continue from clean dev checkpoint 4bf55cd. The final remaining-scope matrix at the top of TRACEABILITY.md supersedes earlier deferred classifications for About Us/contact, shared Store Ratings, copy warnings and product SEO.
+
+- US-113 contact email/phone are specified editable country settings. Use exact countries.manage and assignment, international phone validation, native form/card, and country/session-safe writes. Currency/languages/VAT/Odoo fields retain their existing read-only/selection behavior.
+- Adapt the existing About Us static-content singleton under US-156, with country HTTP/cache scope, country remount and AR-required/EN-optional tabs. Preserve its features/media workflow; contact data is a separate explicit country setting.
+- Appendix B keeps Store Ratings shared. Enable the existing shared module in non-SA context with safe historical order-country links; unknown/unassigned origins do not navigate. Do not reclassify Testimonials based solely on the word ratings; editorial ownership needs the exact decision in the matrix.
+- US-156 AS01 creates independent unpublished copies with warnings. Validate warning ownership, show localized persistent feedback and prevent publication until authoritative eligibility clears. Collisions still reject atomically.
+- US-114 product SEO uses shared bilingual metadata in the existing product editor with exact translation/product action checks and a documented provisional API. No category SEO, SEO engine or redesign is introduced.
+- Missing prerequisite modules must not be invented from country-scoping references. The matrix identifies US-064, US-062, Phase 1 templates, US-098/099, US-131/137/143/144/151, their absence and exact missing workflow rules. No Laravel-only deferrals or artificial completion claims.
+- Existing native cards/forms/tabs/actions, Arabic chrome, server state/query ownership and single storefront mock ownership remain mandatory. Manual QA is deferred; no commits, pushes, merges or deployment.

@@ -8,7 +8,7 @@ export type RawStoreRating = {
   status: string
   admin_response: string | null
   user: RawReviewUser
-  order: { id: number; order_number: string }
+  order: { id: number; order_number: string; country_code?: string | null }
   created_at: string
   updated_at: string
 }
@@ -20,7 +20,7 @@ export type StoreRating = {
   status: ReviewStatus
   adminResponse: string | null
   user: ReviewReviewer
-  order: { id: number; orderNumber: string }
+  order: { id: number; orderNumber: string; countryCode?: string | null }
   createdAt: string
   updatedAt: string
 }

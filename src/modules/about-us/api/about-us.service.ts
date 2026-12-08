@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   AboutUs,
   AboutUsLocalizedText,
@@ -89,17 +90,19 @@ function normalizeResponse(response: RawAboutUsResponse): AboutUs {
 }
 
 export const aboutUsService = {
-  async get(signal?: AbortSignal): Promise<AboutUs> {
+  async get(signal?: AbortSignal, countryCode?: string): Promise<AboutUs> {
     const response = await $http.get<RawAboutUsResponse>({
       url: '/dashboard/about-us',
+      ...countryRequest(countryCode),
       signal,
       suppressErrorNotification: true,
     })
     return normalizeResponse(response.data)
   },
-  async update(payload: AboutUsUpdatePayload): Promise<AboutUs> {
+  async update(payload: AboutUsUpdatePayload, countryCode?: string): Promise<AboutUs> {
     const response = await $http.post<RawAboutUsResponse>({
       url: '/dashboard/about-us',
+      ...countryRequest(countryCode),
       data: serializeAboutUsUpdate(payload),
       isFormData: true,
       suppressSuccessNotification: true,

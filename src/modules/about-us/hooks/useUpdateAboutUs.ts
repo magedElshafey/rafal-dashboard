@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -10,10 +12,12 @@ import { toastApiError } from '@/utils/error/api-error-toast.helpers'
 export function useUpdateAboutUs() {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
-  return useMutation({
-    mutationFn: (payload: AboutUsUpdatePayload) => aboutUsService.update(payload),
+  const code = useDashboardCountry()?.code
+  return useCountryOperationMutation(code, {
+    mutationFn: (payload: AboutUsUpdatePayload) =>
+      code ? aboutUsService.update(payload, code) : aboutUsService.update(payload),
     onSuccess: (aboutUs) => {
-      queryClient.setQueryData(aboutUsKeys.detail(), aboutUs)
+      queryClient.setQueryData(scopedKey(aboutUsKeys.detail(), code), aboutUs)
       toast.success(t('aboutUs.feedback.updated'))
     },
     onError: (error) => toastApiError(error, t('aboutUs.feedback.updateError')),
