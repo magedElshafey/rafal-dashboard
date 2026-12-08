@@ -1,0 +1,137 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useAuth } from '@/store/auth'
+import '@/config/i18'
+import { DashboardCountryBoundary } from './DashboardCountryBoundary'
+import { DashboardCountrySwitcher } from './DashboardCountrySwitcher'
+import { useCountryLink, useDashboardCountry } from './dashboard-country'
+import type { Country, CountryProfile } from './country-contract'
+import { rememberCountry } from './country-preference'
+
+const sa: Country = {
+  code: 'SA',
+  name: { ar: 'السعودية', en: 'Saudi Arabia' },
+  currency: 'SAR',
+  currency_decimals: 2,
+  dial_code: '+966',
+  status: 'live',
+  is_main: true,
+  vat_rate: null,
+  languages: ['ar', 'en'],
+}
+const ae: Country = {
+  ...sa,
+  code: 'AE',
+  name: { ar: 'الإمارات', en: 'UAE' },
+  currency: 'AED',
+  status: 'paused',
+  is_main: false,
+}
+
+function LocationView() {
+  const country = useDashboardCountry()
+  const { search } = useLocation()
+  const link = useCountryLink('/dashboard/roles')
+  return (
+    <>
+      <output>{country?.code}</output>
+      <output>{search}</output>
+      <a href={link}>Roles</a>
+    </>
+  )
+}
+
+function Workspace() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>Back</button>
+      <button onClick={() => navigate(1)}>Forward</button>
+      <button onClick={() => navigate('/dashboard/roles')}>Open roles</button>
+      <DashboardCountrySwitcher />
+      <DashboardCountryBoundary>
+        <LocationView />
+      </DashboardCountryBoundary>
+    </>
+  )
+}
+
+function mount(url: string, profile: CountryProfile) {
+  useAuth.setState({ countryProfile: profile, admin: { id: 1, name: 'Staff', email: 'staff@example.test', roles: [] } })
+  const client = new QueryClient()
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[url]}>
+        <Workspace />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+const profile: CountryProfile = {
+  country_access: { mode: 'all' },
+  assigned_countries: [sa, ae],
+  default_country_code: 'SA',
+}
+const scrollIntoView = Element.prototype.scrollIntoView
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn()
+})
+afterEach(() => {
+  Element.prototype.scrollIntoView = scrollIntoView
+  useAuth.setState({ countryProfile: null, admin: null })
+  sessionStorage.clear()
+  localStorage.clear()
+})
+
+describe('dashboard country selection', () => {
+  it('restores the saved preference in a new tab and keeps explicit tab URLs independent', async () => {
+    rememberCountry(1, 'AE')
+    sessionStorage.clear()
+    mount('/dashboard/orders', profile)
+    expect(await screen.findByText('?country=ae')).toBeInTheDocument()
+    localStorage.setItem('rafal_dashboard_country:1', 'SA')
+    expect(screen.getByText('?country=ae')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open roles' }))
+    expect(await screen.findByText('?country=ae')).toBeInTheDocument()
+  })
+
+  it('resolves the default, preserves filters, and supports switch, navigation and browser history', async () => {
+    mount('/dashboard/orders?status=ready', profile)
+    expect(await screen.findByText('?status=ready&country=sa')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
+    const uae = await screen.findByRole('option', { name: 'الإمارات' })
+    uae.focus()
+    fireEvent.keyDown(uae, { key: 'Enter' })
+    expect(await screen.findByText('?status=ready&country=ae')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/dashboard/roles?country=ae')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByText('?status=ready&country=sa')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Forward' }))
+    expect(screen.getByText('?status=ready&country=ae')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open roles' }))
+    expect(await screen.findByText('?country=ae')).toBeInTheDocument()
+  })
+
+  it('denies explicit unauthorized URLs and hides the switcher with one assignment', async () => {
+    rememberCountry(1, 'AE')
+    mount('/dashboard/orders?country=ae', {
+      ...profile,
+      country_access: { mode: 'specific', country_codes: ['SA'] },
+    })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open roles' }))
+    expect(await screen.findByText('?country=sa')).toBeInTheDocument()
+  })
+
+  it('blocks incomplete operational screens and revalidates on assignment updates', () => {
+    mount('/dashboard/products/new?country=ae', profile)
+    expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument()
+    act(() => useAuth.setState({ countryProfile: { ...profile, assigned_countries: [sa] } }))
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})

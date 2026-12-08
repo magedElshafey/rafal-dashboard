@@ -10,6 +10,8 @@ import { useAdmin } from '@/modules/admins/hooks/useAdmin'
 import { useCreateAdmin } from '@/modules/admins/hooks/useCreateAdmin'
 import { useUpdateAdmin } from '@/modules/admins/hooks/useUpdateAdmin'
 import type { AdminFormValues } from '@/modules/admins/types/admin.types'
+import { useAuth } from '@/store/auth'
+import { countryAccessSchema, type CountryAccess } from '@/modules/countries/country-contract'
 
 type AdminDrawerProps = {
   open: boolean
@@ -22,15 +24,23 @@ const FORM_ID = 'admin-form'
 
 export function AdminDrawer({ open, mode, adminId, onOpenChange }: AdminDrawerProps) {
   const { t } = useTranslation()
+  const assignmentsEnabled = useAuth(
+    (state) => state.countryProfile !== null && typeof state.countryProfile === 'object'
+  )
   const [isDirty, setIsDirty] = useState(false)
   const submissionLockRef = useRef(false)
   const detail = useAdmin(adminId, open && mode === 'edit')
   const createAdmin = useCreateAdmin()
   const updateAdmin = useUpdateAdmin(adminId)
   const isSubmitting = createAdmin.isPending || updateAdmin.isPending
-  const isDetailLoading = mode === 'edit' && detail.isFetching && !detail.isError
-  const isDetailError = mode === 'edit' && detail.isError
-  const isDetailReady = mode === 'create' || detail.isSuccess
+  const assignmentUnavailable =
+    mode === 'edit' &&
+    assignmentsEnabled &&
+    detail.isSuccess &&
+    !countryAccessSchema.safeParse(detail.data.data.country_access).success
+  const isDetailLoading = mode === 'edit' && detail.isFetching && !detail.isError && !assignmentUnavailable
+  const isDetailError = mode === 'edit' && (detail.isError || assignmentUnavailable)
+  const isDetailReady = mode === 'create' || (detail.isSuccess && !assignmentUnavailable)
 
   const handleDirtyChange = useCallback((nextIsDirty: boolean) => setIsDirty(nextIsDirty), [])
 
@@ -39,10 +49,14 @@ export function AdminDrawer({ open, mode, adminId, onOpenChange }: AdminDrawerPr
     intent: AdminSubmitIntent,
     methods: UseFormReturn<AdminFormValues>
   ) => {
-    if (submissionLockRef.current || (mode === 'edit' && !isDirty)) return
+    if (submissionLockRef.current || (mode === 'edit' && (!isDirty || !isDetailReady))) return
     submissionLockRef.current = true
 
     try {
+      const access: CountryAccess = values.allCountries
+        ? { mode: 'all' }
+        : { mode: 'specific', country_codes: values.countryCodes }
+      const assignment = assignmentsEnabled ? { countryAccess: access } : {}
       if (mode === 'create') {
         await createAdmin.mutateAsync({
           name: values.name,
@@ -50,6 +64,7 @@ export function AdminDrawer({ open, mode, adminId, onOpenChange }: AdminDrawerPr
           password: values.password,
           passwordConfirmation: values.passwordConfirmation,
           roles: values.roles,
+          ...assignment,
         })
         methods.reset(EMPTY_ADMIN_FORM_VALUES)
         if (intent === 'create-another') {
@@ -60,8 +75,14 @@ export function AdminDrawer({ open, mode, adminId, onOpenChange }: AdminDrawerPr
         return
       }
 
-      const response = await updateAdmin.mutateAsync({ name: values.name, email: values.email, roles: values.roles })
+      const response = await updateAdmin.mutateAsync({
+        name: values.name,
+        email: values.email,
+        roles: values.roles,
+        ...assignment,
+      })
       methods.reset({
+        ...EMPTY_ADMIN_FORM_VALUES,
         name: response.data.name,
         email: response.data.email,
         roles: response.data.roles,
@@ -98,6 +119,7 @@ export function AdminDrawer({ open, mode, adminId, onOpenChange }: AdminDrawerPr
     >
       {isDetailReady ? (
         <AdminForm
+          assignmentsEnabled={assignmentsEnabled}
           key={`${mode}-${adminId ?? 'new'}-${open}`}
           formId={FORM_ID}
           mode={mode}

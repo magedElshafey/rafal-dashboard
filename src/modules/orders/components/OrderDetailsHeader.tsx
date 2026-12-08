@@ -5,6 +5,7 @@ import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/Dashboa
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Routes } from '@/routes/routes'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { OrderDetail } from '../types/order.types'
 import { OrderStatusBadge } from './OrderStatusBadge'
@@ -20,6 +21,7 @@ export function OrderDetailsHeader({
   refreshing?: boolean
 }) {
   const { t, i18n } = useTranslation()
+  const ordersLink = useCountryLink(Routes.orders)
   const title = order?.displayNumber.trim() || order?.orderNumber.trim() || t('orders.details.title')
   const date = formatDateTime(order?.placedAt, { locale: resolveAppLocale(i18n.language) })
   return (
@@ -49,7 +51,7 @@ export function OrderDetailsHeader({
           ) : (
             <>
               <Button asChild variant="outline">
-                <Link to={Routes.orders}>
+                <Link to={ordersLink}>
                   <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
                   {t('orders.back')}
                 </Link>

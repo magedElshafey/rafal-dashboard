@@ -7,6 +7,7 @@ import { QueryStateBoundary } from '@/components/shared/query-state'
 import { OrderDetailsHeader } from '../components/OrderDetailsHeader'
 import { OrderDetailsLayout } from '../components/OrderDetailsLayout'
 import { useOrder } from '../hooks/useOrders'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 function OrderNotFound() {
   const { t } = useTranslation()
@@ -47,8 +48,9 @@ function OrderDetails({ id }: { id: number }) {
 }
 
 export default function OrderDetailPage() {
+  const code = useDashboardCountry()?.code
   const { id: rawId } = useParams()
   const id = rawId && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : NaN
   if (!Number.isSafeInteger(id)) return <OrderNotFound />
-  return <OrderDetails key={id} id={id} />
+  return <OrderDetails key={`${code ?? ''}:${id}`} id={id} />
 }

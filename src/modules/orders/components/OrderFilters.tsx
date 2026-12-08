@@ -8,12 +8,13 @@ import { useWarehouses } from '@/modules/warehouses/hooks/useWarehouses'
 import { useOrderStatuses } from '../hooks/useOrders'
 import { paymentFilterValues, readOrdersFilters, validOrdersDateRange } from '../utils/order-filters'
 import { orderStatusLabel, paymentLabel } from '../utils/order-presentation'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 export function OrderFilters() {
   const { t } = useTranslation()
   const { forwardQuery, forwardAddQuery } = useQuery()
   const statuses = useOrderStatuses()
-  const warehouses = useWarehouses()
+  const warehouses = useWarehouses(undefined, useDashboardCountry()?.code)
   const invalid = !validOrdersDateRange(readOrdersFilters(forwardQuery))
   const all = t('orders.all')
   const booleanOptions = [

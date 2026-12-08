@@ -46,7 +46,7 @@ describe('DashboardShell', () => {
     expect(screen.getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/dashboard/products')
     expect(screen.getByRole('link', { name: 'Store Ratings' })).toHaveAttribute('href', '/dashboard/store-ratings')
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Switch to Arabic' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Switch to Arabic' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Use light theme' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open user menu' })).toBeInTheDocument()
   })

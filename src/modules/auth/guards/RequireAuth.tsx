@@ -9,7 +9,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuth((state) => state.isAuthenticated)
 
   if (!isAuthenticated) {
-    return <Navigate to={Routes.login} replace state={{ from: location.pathname }} />
+    return <Navigate to={Routes.login} replace state={{ from: location.pathname + location.search + location.hash }} />
   }
 
   return children

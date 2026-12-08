@@ -2,7 +2,7 @@ import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { DashboardLanguageToggle } from '@/modules/dashboard/layout/DashboardLanguageToggle'
+import { DashboardCountrySwitcher } from '@/modules/countries/DashboardCountrySwitcher'
 import { DashboardNotificationsButton } from '@/modules/dashboard/layout/DashboardNotificationsButton'
 import { DashboardFullscreenToggle } from '@/modules/dashboard/layout/DashboardFullscreenToggle'
 import { DashboardThemeToggle } from '@/modules/dashboard/layout/DashboardThemeToggle'
@@ -29,7 +29,7 @@ export function DashboardTopbar({ onOpenNavigation }: DashboardTopbarProps) {
       </Button>
       <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
         <DashboardNotificationsButton />
-        <DashboardLanguageToggle />
+        <DashboardCountrySwitcher />
         <DashboardThemeToggle />
         <DashboardFullscreenToggle />
         <DashboardUserMenu />

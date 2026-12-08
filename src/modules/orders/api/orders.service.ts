@@ -12,15 +12,28 @@ export class OrderTransitionError extends Error {
     super('Order transition rejected')
   }
 }
+const scope = (countryCode?: string) => (countryCode ? { countryCode, suppressForbiddenRedirect: true } : {})
+
 export const ordersService = {
-  async statuses(signal?: AbortSignal) {
-    const response = await $http.get({ url: '/dashboard/orders/statuses', signal, suppressErrorNotification: true })
+  async statuses(signal?: AbortSignal, code?: string) {
+    const response = await $http.get({
+      url: '/dashboard/orders/statuses',
+      signal,
+      suppressErrorNotification: true,
+      ...scope(code),
+    })
     const envelope = successEnvelopeSchema.parse(response.data)
     return z.array(z.unknown()).parse(envelope.data).map(normalizeOrderStatus)
   },
-  async list(filters: OrdersFilters, page = 1, signal?: AbortSignal): Promise<PaginatedData<OrderListItem>> {
+  async list(
+    filters: OrdersFilters,
+    page = 1,
+    signal?: AbortSignal,
+    code?: string
+  ): Promise<PaginatedData<OrderListItem>> {
     const response = await $http.get({
       url: '/dashboard/orders',
+      ...scope(code),
       query: { ...serializeOrdersFilters(filters), page },
       signal,
       suppressErrorNotification: true,
@@ -42,18 +55,28 @@ export const ordersService = {
       extra: null,
     }
   },
-  async show(id: number, signal?: AbortSignal) {
+  async show(id: number, signal?: AbortSignal, code?: string) {
     z.number().int().positive().safe().parse(id)
-    const response = await $http.get({ url: `/dashboard/orders/${id}`, signal, suppressErrorNotification: true })
+    const response = await $http.get({
+      url: `/dashboard/orders/${id}`,
+      signal,
+      suppressErrorNotification: true,
+      ...scope(code),
+    })
     const detail = normalizeOrderDetail(successEnvelopeSchema.parse(response.data).data)
     if (detail.id !== id) throw new Error('Order identity mismatch')
     return detail
   },
-  async updateStatus(id: number, status: string): Promise<{ message?: string; detail: OrderDetail | null }> {
+  async updateStatus(
+    id: number,
+    status: string,
+    code?: string
+  ): Promise<{ message?: string; detail: OrderDetail | null }> {
     z.number().int().positive().safe().parse(id)
     z.string().trim().min(1).parse(status)
     const response = await $http.patch({
       url: `/dashboard/orders/${id}/status`,
+      ...scope(code),
       data: { status },
       suppressErrorNotification: true,
       suppressSuccessNotification: true,

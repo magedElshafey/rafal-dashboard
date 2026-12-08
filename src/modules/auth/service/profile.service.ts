@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { $http } from '@/utils/http'
+import { countryProfileSchema } from '@/modules/countries/country-contract'
 
 const profileSchema = z.object({
   success: z.literal(true),
@@ -12,6 +13,7 @@ const profileSchema = z.object({
     }),
     roles: z.unknown(),
     permissions: z.unknown(),
+    ...countryProfileSchema.partial().shape,
   }),
 })
 
@@ -22,5 +24,12 @@ export async function profileRequest(signal?: AbortSignal) {
     suppressErrorNotification: true,
     suppressSuccessNotification: true,
   })
-  return profileSchema.parse(response.data).data
+  const profile = profileSchema.parse(response.data).data
+  if (
+    profile.country_access !== undefined ||
+    profile.assigned_countries !== undefined ||
+    profile.default_country_code !== undefined
+  )
+    countryProfileSchema.parse(profile)
+  return profile
 }

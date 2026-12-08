@@ -1,6 +1,8 @@
 import type { PaginatedDashboardResponse } from '@/types/dashboard-api.types'
+import type { CountryAccess } from '@/modules/countries/country-contract'
 
 export type Admin = {
+  country_access?: CountryAccess
   id: number
   name: string
   email: string
@@ -28,6 +30,7 @@ export type AdminResponse = {
 export type DeleteAdminResponse = Omit<AdminResponse, 'data'>
 
 export type CreateAdminPayload = {
+  countryAccess?: CountryAccess
   name: string
   email: string
   password: string
@@ -36,12 +39,15 @@ export type CreateAdminPayload = {
 }
 
 export type UpdateAdminPayload = {
+  countryAccess?: CountryAccess
   name: string
   email: string
   roles: string[]
 }
 
 export type AdminFormValues = {
+  allCountries: boolean
+  countryCodes: string[]
   name: string
   email: string
   password: string

@@ -3,6 +3,24 @@ const get = vi.hoisted(() => vi.fn())
 vi.mock('@/utils/http', () => ({ $http: { get } }))
 import { profileRequest } from './profile.service'
 
+it.each([
+  { country_access: { mode: 'specific', country_codes: ['SA'] } },
+  { country_access: { mode: 'specific', country_codes: ['sa'] }, assigned_countries: [], default_country_code: 'SA' },
+])('rejects partial and invalid country claims', async (claims) => {
+  get.mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        admin: { id: 1, name: 'Staff', email: 'staff@example.test' },
+        roles: ['Staff'],
+        permissions: [],
+        ...claims,
+      },
+    },
+  })
+  await expect(profileRequest()).rejects.toThrow()
+})
+
 it('reads only top-level current staff claims and passes query cancellation to the shared client', async () => {
   const data = {
     admin: { id: 1, name: 'Staff', email: 'staff@example.test', roles: ['Super Admin'] },

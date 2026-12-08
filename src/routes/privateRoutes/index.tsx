@@ -9,6 +9,7 @@ import {
   isAffiliatePayoutFeatureEnabled,
 } from '@/modules/affiliates/config/affiliate-feature'
 import { DashboardShell } from '@/modules/dashboard/layout/DashboardShell'
+import { DashboardCountryBoundary } from '@/modules/countries/DashboardCountryBoundary'
 import { Routes } from '@/routes/routes'
 
 const BlogCategoriesPage = lazy(() => import('@/modules/blogs/pages/BlogCategoriesPage'))
@@ -64,7 +65,9 @@ export const PrivateRoutes: RouteObject[] = [
     element: (
       <RequireAuth>
         <DashboardShell>
-          <Outlet />
+          <DashboardCountryBoundary>
+            <Outlet />
+          </DashboardCountryBoundary>
         </DashboardShell>
       </RequireAuth>
     ),

@@ -4,6 +4,7 @@ import { cleanQueryParams, type QueryParams } from '@/utils/query-params'
 
 type TRequest = {
   url: string
+  countryCode?: string
   signal?: AbortSignal
   suppressErrorNotification?: boolean
   suppressSuccessNotification?: boolean
@@ -21,6 +22,12 @@ type TDelete = TRequest & {
 }
 
 type TBody = object | FormData | URLSearchParams
+
+function countryHeaders(countryCode?: string) {
+  if (countryCode === undefined) return {}
+  if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error('Invalid API country code')
+  return { 'X-Country-Code': countryCode }
+}
 
 type TPost = TRequest & {
   data?: TBody
@@ -41,6 +48,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
   return {
     get<T = unknown>({
       url,
+      countryCode,
       query,
       responseType,
       signal,
@@ -52,6 +60,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         url,
         params: cleanQueryParams(query),
         method: 'get',
+        ...(countryCode !== undefined && { headers: countryHeaders(countryCode) }),
         responseType,
         signal,
         suppressErrorNotification,
@@ -62,6 +71,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
 
     post<T = unknown>({
       url,
+      countryCode,
       data,
       isFormData,
       isFormUrlEncoded,
@@ -80,16 +90,21 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         suppressErrorNotification,
         suppressSuccessNotification,
         suppressForbiddenRedirect,
-        headers: isFormData
-          ? undefined
-          : {
-              'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
-            },
+        headers:
+          isFormData && countryCode === undefined
+            ? undefined
+            : {
+                ...countryHeaders(countryCode),
+                ...(!isFormData && {
+                  'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
+                }),
+              },
       })
     },
 
     put<T = unknown>({
       url,
+      countryCode,
       data,
       isFormData,
       isFormUrlEncoded,
@@ -108,16 +123,21 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         suppressErrorNotification,
         suppressSuccessNotification,
         suppressForbiddenRedirect,
-        headers: isFormData
-          ? undefined
-          : {
-              'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
-            },
+        headers:
+          isFormData && countryCode === undefined
+            ? undefined
+            : {
+                ...countryHeaders(countryCode),
+                ...(!isFormData && {
+                  'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
+                }),
+              },
       })
     },
 
     patch<T = unknown>({
       url,
+      countryCode,
       data,
       isFormData,
       isFormUrlEncoded,
@@ -136,20 +156,33 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         suppressErrorNotification,
         suppressSuccessNotification,
         suppressForbiddenRedirect,
-        headers: isFormData
-          ? undefined
-          : {
-              'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
-            },
+        headers:
+          isFormData && countryCode === undefined
+            ? undefined
+            : {
+                ...countryHeaders(countryCode),
+                ...(!isFormData && {
+                  'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
+                }),
+              },
       })
     },
 
-    delete<T = unknown>({ url, query, data, signal, suppressErrorNotification, suppressForbiddenRedirect }: TDelete) {
+    delete<T = unknown>({
+      url,
+      countryCode,
+      query,
+      data,
+      signal,
+      suppressErrorNotification,
+      suppressForbiddenRedirect,
+    }: TDelete) {
       return instance<T>({
         url,
         params: cleanQueryParams(query),
         data,
         method: 'delete',
+        ...(countryCode !== undefined && { headers: countryHeaders(countryCode) }),
         signal,
         suppressErrorNotification,
         suppressForbiddenRedirect,

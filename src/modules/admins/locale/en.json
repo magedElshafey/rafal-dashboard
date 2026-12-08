@@ -1,5 +1,11 @@
 {
   "admins": {
+    "countries": {
+      "label": "Countries",
+      "all": "All countries",
+      "required": "Please select at least one country",
+      "loadError": "Could not load countries"
+    },
     "title": "Admins",
     "listTitle": "Admins list",
     "total_one": "{{count}} admin",

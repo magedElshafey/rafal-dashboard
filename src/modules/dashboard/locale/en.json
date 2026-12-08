@@ -1,5 +1,13 @@
 {
   "dashboard": {
+    "country": {
+      "label": "Country",
+      "selection": "Country: {{name}}",
+      "recover": "Switch to {{name}}",
+      "denied": "You do not have access to the selected country",
+      "noAccess": "You no longer have access to any country. Contact your administrator.",
+      "unavailable": "This page is currently unavailable for the selected country."
+    },
     "brand": "Rafal Dashboard",
     "title": "Dashboard",
     "welcome": "Welcome, {{name}}",

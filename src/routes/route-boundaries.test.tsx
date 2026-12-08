@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { useAuth } from '@/store/auth'
@@ -22,7 +23,7 @@ describe('boundary registration', () => {
   it('preserves custom boundaries and the actual dashboard layout on a child failure', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
-    useAuth.setState({ isAuthenticated: true })
+    useAuth.setState({ isAuthenticated: true, countryProfile: 'legacy' })
     const { AppRoutes, router } = await import('./index')
     try {
       expect(AppRoutes[0].ErrorBoundary).toBe(custom.Boundary)
@@ -42,9 +43,11 @@ describe('boundary registration', () => {
         initialEntries: ['/dashboard/pages'],
       })
       const view = render(
-        <ThemeProvider>
-          <RouterProvider router={memory} />
-        </ThemeProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <ThemeProvider>
+            <RouterProvider router={memory} />
+          </ThemeProvider>
+        </QueryClientProvider>
       )
       expect(await screen.findByRole('heading', { name: i18n.t('routeRecovery.unexpected.title') })).toBeVisible()
       expect(screen.getByTestId('dashboard-shell')).toBeVisible()
@@ -54,7 +57,7 @@ describe('boundary registration', () => {
       memory.dispose()
     } finally {
       router.dispose()
-      useAuth.setState({ isAuthenticated: false, token: null, admin: null })
+      useAuth.setState({ isAuthenticated: false, token: null, admin: null, countryProfile: null })
       errorLog.mockRestore()
       vi.unstubAllGlobals()
     }

@@ -8,9 +8,14 @@ type AdminValidationMessages = {
   passwordConfirmationRequired: string
   passwordMismatch: string
   rolesRequired: string
+  countriesRequired: string
 }
 
-export function createAdminSchema(mode: 'create' | 'edit', messages: AdminValidationMessages) {
+export function createAdminSchema(
+  mode: 'create' | 'edit',
+  messages: AdminValidationMessages,
+  assignmentsEnabled: boolean
+) {
   return yup.object({
     name: yup.string().trim().required(messages.nameRequired),
     email: yup.string().trim().email(messages.emailInvalid).required(messages.emailRequired),
@@ -23,5 +28,18 @@ export function createAdminSchema(mode: 'create' | 'edit', messages: AdminValida
             .oneOf([yup.ref('password')], messages.passwordMismatch)
         : yup.string().defined(),
     roles: yup.array(yup.string().required()).min(1, messages.rolesRequired).defined(),
+    allCountries: yup.boolean().defined(),
+    countryCodes: yup
+      .array(
+        yup
+          .string()
+          .matches(/^[A-Z]{2}$/)
+          .required()
+      )
+      .defined()
+      .when('allCountries', {
+        is: false,
+        then: (schema) => (assignmentsEnabled ? schema.min(1, messages.countriesRequired) : schema),
+      }),
   })
 }

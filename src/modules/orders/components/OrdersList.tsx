@@ -1,6 +1,7 @@
 import { Eye } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import {
   ResponsiveDataDesktop,
   ResponsiveDataTable,
@@ -33,6 +34,8 @@ const fields = [
 export function OrdersList({ orders, definitions }: { orders: OrderListItem[]; definitions: OrderStatusDefinition[] }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const { search } = useLocation()
+  const country = useDashboardCountry()
   const columns = fields.map((id) => ({ id, header: t(`orders.fields.${id}`) }))
   const values = (order: OrderListItem) => [
     <bdi>{order.displayNumber}</bdi>,
@@ -61,7 +64,7 @@ export function OrdersList({ orders, definitions }: { orders: OrderListItem[]; d
           label: t('orders.view'),
           accessibleLabel: t('orders.viewNamed', { number: order.displayNumber }),
           icon: Eye,
-          onClick: () => navigate(Routes.orderDetailPath(order.id)),
+          onClick: () => navigate({ pathname: Routes.orderDetailPath(order.id), search: country ? search : '' }),
         },
       ]}
     />

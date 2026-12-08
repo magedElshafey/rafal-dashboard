@@ -11,6 +11,8 @@ import AdminsPage from '@/modules/admins/pages/AdminsPage'
 import type { Admin } from '@/modules/admins/types/admin.types'
 import { rolesService } from '@/modules/roles/api/roles.service'
 import type { Role } from '@/modules/roles/types/role.types'
+import * as countriesService from '@/modules/countries/countries.service'
+import { useAuth } from '@/store/auth'
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
@@ -124,7 +126,69 @@ describe('AdminsPage', () => {
     await i18n.changeLanguage('en')
   })
 
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    useAuth.setState({ countryProfile: null })
+    vi.restoreAllMocks()
+  })
+
+  it('keeps Edit blocked when managed staff detail omits the existing assignment', async () => {
+    useAuth.setState({
+      countryProfile: { country_access: { mode: 'all' }, assigned_countries: [], default_country_code: null },
+    })
+    const user = userEvent.setup()
+    renderAdminsPage()
+    await openAdminAction(user, 'Super Admin', 'Edit')
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled()
+    expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+    expect(adminsService.update).not.toHaveBeenCalled()
+    vi.mocked(adminsService.show).mockResolvedValueOnce({
+      success: true,
+      message: 'OK',
+      data: { ...admins[0], country_access: { mode: 'all' } },
+    })
+    await user.click(retry)
+    expect(await screen.findByRole('switch', { name: 'All countries' })).toBeChecked()
+  })
+
+  it('enforces country selection in specific mode and submits all mode without a country array', async () => {
+    const country = {
+      code: 'SA',
+      name: { ar: 'السعودية', en: 'Saudi Arabia' },
+      currency: 'SAR',
+      currency_decimals: 2,
+      dial_code: '+966',
+      status: 'live',
+      is_main: true,
+      vat_rate: null,
+      languages: ['ar', 'en'],
+    } satisfies Awaited<ReturnType<typeof countriesService.listAssignableCountries>>[number]
+    useAuth.setState({
+      countryProfile: {
+        country_access: { mode: 'all' },
+        assigned_countries: [country],
+        default_country_code: 'SA',
+      },
+    })
+    vi.spyOn(countriesService, 'listAssignableCountries').mockResolvedValue([country])
+    const create = vi.mocked(adminsService.create)
+    const user = userEvent.setup()
+    renderAdminsPage()
+    await user.click(screen.getByRole('button', { name: 'Create Admin' }))
+    await fillCreateFields(user)
+    await user.click(screen.getByRole('button', { name: 'Roles' }))
+    await user.click(await screen.findByRole('option', { name: 'Super Admin' }))
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: /^Create$/ }))
+    expect(await screen.findByText('Please select at least one country')).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('switch', { name: 'All countries' }))
+    expect(screen.queryByRole('button', { name: 'Countries' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Create$/ }))
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ countryAccess: { mode: 'all' } }))
+    )
+  })
 
   it('renders a mirrored loading state, one responsive data source, and shared search', async () => {
     renderAdminsPage()

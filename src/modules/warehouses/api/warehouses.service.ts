@@ -74,11 +74,13 @@ export const warehousesService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: WarehousesFilters = emptyWarehousesFilters
+    filters: WarehousesFilters = emptyWarehousesFilters,
+    countryCode?: string
   ): Promise<PaginatedData<WarehouseListItem>> {
     const response = (
       await $http.get<WarehousesIndexResponse>({
         url: '/dashboard/warehouses',
+        ...(countryCode ? { countryCode, suppressForbiddenRedirect: true } : {}),
         query: { ...serializeWarehousesFilters(filters), page },
         signal,
         suppressErrorNotification: true,

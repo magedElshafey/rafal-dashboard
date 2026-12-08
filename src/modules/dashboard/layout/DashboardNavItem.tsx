@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import type { DashboardNavigationItem } from '@/modules/dashboard/layout/dashboard-navigation'
 import { useAffiliateAccess } from '@/modules/affiliates/config/affiliate-access'
 import { Routes } from '@/routes/routes'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 
 type DashboardNavItemProps = {
   item: DashboardNavigationItem
@@ -18,6 +19,7 @@ export function DashboardNavItem({ item, collapsed, onNavigate }: DashboardNavIt
   const { t } = useTranslation()
   const direction = useDirection()
   const label = t(item.labelKey)
+  const to = useCountryLink(item.to)
   const Icon = item.icon
   const isActive = Boolean(useMatch({ path: item.to, end: item.match === 'exact' }))
   const action =
@@ -35,7 +37,7 @@ export function DashboardNavItem({ item, collapsed, onNavigate }: DashboardNavIt
     <Tooltip>
       <TooltipTrigger asChild>
         <NavLink
-          to={item.to}
+          to={to}
           end={item.match === 'exact'}
           aria-label={label}
           className={cn(

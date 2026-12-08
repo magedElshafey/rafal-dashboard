@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { MemoryRouter, useRoutes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +13,7 @@ import { useAuth } from '@/store/auth'
 describe('dashboard route chunk loading', () => {
   beforeEach(() => {
     localStorage.clear()
-    useAuth.setState({ isAuthenticated: true })
+    useAuth.setState({ isAuthenticated: true, countryProfile: 'legacy' })
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
       addEventListener: vi.fn(),
@@ -21,7 +22,7 @@ describe('dashboard route chunk loading', () => {
   })
 
   afterEach(() => {
-    useAuth.setState({ token: null, admin: null, isAuthenticated: false })
+    useAuth.setState({ token: null, admin: null, isAuthenticated: false, countryProfile: null })
     vi.unstubAllGlobals()
   })
 
@@ -54,13 +55,15 @@ describe('dashboard route chunk loading', () => {
       ])
     }
     const { unmount } = render(
-      <ThemeProvider>
-        <Suspense fallback={<p>Outer route fallback</p>}>
-          <MemoryRouter initialEntries={[entry === 'navigation' ? Routes.dashboard : Routes.products]}>
-            <TestRoutes />
-          </MemoryRouter>
-        </Suspense>
-      </ThemeProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <ThemeProvider>
+          <Suspense fallback={<p>Outer route fallback</p>}>
+            <MemoryRouter initialEntries={[entry === 'navigation' ? Routes.dashboard : Routes.products]}>
+              <TestRoutes />
+            </MemoryRouter>
+          </Suspense>
+        </ThemeProvider>
+      </QueryClientProvider>
     )
 
     const shell = screen.getByTestId('dashboard-shell')

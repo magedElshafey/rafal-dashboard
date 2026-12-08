@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -15,6 +15,7 @@ const LOGIN_DEFAULT_VALUES: LoginFormValues = {
 const useLoginActions = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const from: unknown = useLocation().state?.from
   const login = useAuth((state) => state.login)
   const defaultValues = useMemo<LoginFormValues>(() => LOGIN_DEFAULT_VALUES, [])
   const loginPending = useRef(false)
@@ -29,14 +30,19 @@ const useLoginActions = () => {
           email: values.email,
           password: values.password,
         })
-        navigate(Routes.dashboard, { replace: true })
+        navigate(
+          typeof from === 'string' && /^\/dashboard(?:\/|\?|#|$)/.test(from) && !from.includes('\\')
+            ? from
+            : Routes.dashboard,
+          { replace: true }
+        )
       } catch {
         toast.error(t('auth.login.server_error'))
       } finally {
         loginPending.current = false
       }
     },
-    [login, navigate, t]
+    [from, login, navigate, t]
   )
 
   return { defaultValues, onSubmit }

@@ -4,6 +4,8 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import { queryClient } from '@/lib/react-query/query-client'
 import { AUTH_STORAGE_KEY, useAuth } from '@/store/auth'
 import { AuthProfileSync } from './AuthProfileSync'
+import { rememberManagedCountryAccess } from '@/modules/countries/country-preference'
+import type { Country } from '@/modules/countries/country-contract'
 
 const request = vi.hoisted(() => vi.fn())
 vi.mock('../service/profile.service', () => ({ profileRequest: request }))
@@ -19,10 +21,82 @@ function mount() {
 beforeEach(() => {
   queryClient.clear()
   request.mockReset()
+  localStorage.clear()
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ token: 'synthetic', admin }))
   useAuth.getState().syncFromStorage()
 })
 afterEach(() => queryClient.clear())
+
+it('blocks a legacy response for a staff identity previously verified as country-managed', async () => {
+  rememberManagedCountryAccess(admin.id)
+  request.mockResolvedValue(profile)
+  mount()
+  await waitFor(() => expect(useAuth.getState().countryProfile).toBe('error'))
+  expect(useAuth.getState().verifiedRoles).toBeNull()
+})
+
+it('ends the session and clears scoped data when all assignments are revoked', async () => {
+  request.mockResolvedValue({
+    ...profile,
+    country_access: { mode: 'specific', country_codes: [] },
+    assigned_countries: [],
+    default_country_code: null,
+  })
+  queryClient.setQueryData(['orders', 'country', 'SA', 'detail', 1], 'private')
+  mount()
+  await waitFor(() => expect(useAuth.getState().isAuthenticated).toBe(false))
+  expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull()
+  expect(queryClient.getQueryData(['orders', 'country', 'SA', 'detail', 1])).toBeUndefined()
+})
+
+it('evicts only revoked country data and discards a response still pending at profile refresh', async () => {
+  const sa: Country = {
+    code: 'SA',
+    name: { ar: 'السعودية', en: 'Saudi Arabia' },
+    currency: 'SAR',
+    currency_decimals: 2,
+    dial_code: '+966',
+    status: 'live',
+    is_main: true,
+    vat_rate: null,
+    languages: ['ar', 'en'],
+  }
+  const ae: Country = { ...sa, code: 'AE', currency: 'AED' }
+  const claims = {
+    ...profile,
+    country_access: { mode: 'all' },
+    assigned_countries: [sa, ae],
+    default_country_code: 'SA',
+  }
+  request.mockResolvedValue(claims)
+  mount()
+  await waitFor(() => expect(useAuth.getState().countryProfile).toMatchObject({ assigned_countries: [sa, ae] }))
+  const saKey = ['orders', 'country', 'SA', 'detail', 1]
+  const aeKey = ['orders', 'country', 'AE', 'detail', 1]
+  queryClient.setQueryData(saKey, 'Saudi order')
+  queryClient.setQueryData(aeKey, 'UAE order')
+  queryClient.setQueryData(['roles', 'list'], 'Shared')
+  let finish!: (value: string) => void
+  const pending = queryClient
+    .fetchQuery({
+      queryKey: aeKey,
+      staleTime: 0,
+      queryFn: () =>
+        new Promise<string>((resolve) => {
+          finish = resolve
+        }),
+    })
+    .catch(() => null)
+
+  request.mockResolvedValue({ ...claims, assigned_countries: [sa] })
+  await act(() => queryClient.refetchQueries({ queryKey: ['staff-profile'] }))
+  finish('Late UAE response')
+  await pending
+  expect(queryClient.getQueryData(aeKey)).toBeUndefined()
+  expect(queryClient.getQueryData(saKey)).toBe('Saudi order')
+  expect(queryClient.getQueryData(['roles', 'list'])).toBe('Shared')
+  expect(useAuth.getState().isAuthenticated).toBe(true)
+})
 
 it('restores authoritative claims once, ignoring persisted roles until Profile resolves', async () => {
   request.mockResolvedValue(profile)

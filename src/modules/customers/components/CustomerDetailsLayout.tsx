@@ -9,6 +9,7 @@ import type { useCustomer } from '../hooks/useCustomer'
 import { CustomerDetailsHeader } from './CustomerDetailsHeader'
 import { CustomerProfileSections, CustomerMetadataSection } from './CustomerProfileSections'
 import { CustomerOrdersSection } from './CustomerOrdersSection'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 export function CustomerDetailsLayout({
   customerId,
@@ -19,7 +20,9 @@ export function CustomerDetailsLayout({
 }) {
   const { t } = useTranslation()
   const { forwardQuery } = useQuery()
-  const activeTab = forwardQuery?.tab === 'points' ? 'points' : 'overview'
+  const country = useDashboardCountry()
+  const isSaudi = !country || country.code === 'SA'
+  const activeTab = isSaudi && forwardQuery?.tab === 'points' ? 'points' : 'overview'
   const isOverview = activeTab === 'overview'
   const customer = query.data
   const initialFailure = !customer && (query.isError || query.isPaused)
@@ -59,22 +62,24 @@ export function CustomerDetailsLayout({
         {customer ? (
           <>
             <CustomerDetailsHeader customer={customer} refreshing={query.isFetching || query.isRefetchError} />
-            {tabs}
+            {isSaudi ? tabs : null}
             {isOverview ? <CustomerProfileSections customer={customer} /> : null}
           </>
         ) : null}
       </QueryStateBoundary>
       <div
         id="customer-details-active-panel"
-        role="tabpanel"
-        aria-labelledby={`customer-details-tabs-tab-${activeTab}`}
+        role={isSaudi ? 'tabpanel' : undefined}
+        aria-labelledby={isSaudi ? `customer-details-tabs-tab-${activeTab}` : undefined}
       >
         {isOverview ? (
           <>
             {/* Keep this independent observer mounted across core loading/success to avoid a second Orders GET. */}
-            <div hidden={initialFailure}>
-              <CustomerOrdersSection customerId={customerId} profileReady={Boolean(customer)} />
-            </div>
+            {isSaudi && (
+              <div hidden={initialFailure}>
+                <CustomerOrdersSection customerId={customerId} profileReady={Boolean(customer)} />
+              </div>
+            )}
             {!initialFailure ? (
               customer ? (
                 <CustomerMetadataSection customer={customer} />

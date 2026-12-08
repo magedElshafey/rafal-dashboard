@@ -4,6 +4,8 @@ import { clearQueryClientAtAuthBoundary } from '@/lib/react-query/query-client'
 import { loginRequest } from '@/modules/auth/service/login.service'
 import type { AuthAdmin, AuthSession, LoginPayload } from '@/modules/auth/types/auth.types'
 import { normalizeClaims, sameClaims } from '@/modules/auth/utils/staff-authorization'
+import type { CountryProfile } from '@/modules/countries/country-contract'
+import { clearCountryTabPreference } from '@/modules/countries/country-preference'
 
 interface Actions {
   setVerifiedIdentity: (
@@ -21,6 +23,7 @@ interface Actions {
 }
 
 interface State {
+  countryProfile: CountryProfile | 'legacy' | 'error' | 'managed-error' | null
   verifiedRoles: readonly string[] | null
   sessionVersion: number
   identityRevision: number
@@ -34,6 +37,7 @@ export const AUTH_STORAGE_KEY = 'rafal_auth_session'
 const LEGACY_AUTH_STORAGE_KEY = 'auth_session'
 
 const emptyAuthState: State = {
+  countryProfile: null,
   verifiedRoles: null,
   sessionVersion: 0,
   identityRevision: 0,
@@ -165,9 +169,11 @@ export const useAuth = create<State & Actions>((set, get) => ({
         roles: responseData.admin.roles,
       },
     }
+    clearCountryTabPreference(session.admin.id)
     persistAuthSession(session)
     set({
       ...session,
+      countryProfile: null,
       isAuthenticated: true,
       effectivePermissions: null,
       verifiedRoles: null,

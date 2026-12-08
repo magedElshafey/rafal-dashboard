@@ -6,7 +6,7 @@ import { resources } from '@/lang/resources'
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: localStorage.getItem(env.LOCALE_KEY) || env.DEFAULT_LOCALE,
+  lng: 'ar',
   fallbackLng: env.DEFAULT_LOCALE,
   supportedLngs: ['ar', 'en'],
   interpolation: {

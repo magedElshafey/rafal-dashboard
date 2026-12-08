@@ -9,9 +9,20 @@ import type {
 } from '@/modules/admins/types/admin.types'
 import { emptyAdminsFilters, serializeAdminsFilters } from '@/modules/admins/utils/admin-filters'
 import { $http } from '@/utils/http'
+import { countryAccessSchema, type CountryAccess } from '@/modules/countries/country-contract'
 
 function appendRoles(body: FormData, roles: readonly string[]) {
   roles.forEach((role) => body.append('roles[]', role))
+}
+
+function appendCountryAccess(body: FormData, value?: CountryAccess) {
+  if (!value) return
+  const access = countryAccessSchema.parse(value)
+  if (access.mode === 'specific' && !access.country_codes.length) throw new Error('Country assignment is required')
+  body.set('country_access[mode]', access.mode)
+  if (access.mode === 'specific') {
+    for (const code of new Set(access.country_codes)) body.append('country_access[country_codes][]', code)
+  }
 }
 
 export function serializeCreateAdmin(payload: CreateAdminPayload) {
@@ -21,6 +32,7 @@ export function serializeCreateAdmin(payload: CreateAdminPayload) {
   body.set('password', payload.password)
   body.set('password_confirmation', payload.passwordConfirmation)
   appendRoles(body, payload.roles)
+  appendCountryAccess(body, payload.countryAccess)
   return body
 }
 
@@ -29,6 +41,7 @@ export function serializeUpdateAdmin(payload: UpdateAdminPayload) {
   body.set('name', payload.name)
   body.set('email', payload.email)
   appendRoles(body, payload.roles)
+  appendCountryAccess(body, payload.countryAccess)
   return body
 }
 
@@ -48,6 +61,7 @@ const adminsHttpTransport = {
       signal,
       suppressErrorNotification: true,
     })
+    if (response.data.data.country_access !== undefined) countryAccessSchema.parse(response.data.data.country_access)
     return response.data
   },
   async create(payload: CreateAdminPayload) {
