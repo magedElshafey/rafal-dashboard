@@ -23,17 +23,17 @@ const valid: ShippingMethodFormValues = {
 }
 
 describe('Shipping Method validation', () => {
-  it.each(['code', 'name.ar', 'name.en'])('rejects blank %s', async (path) => {
+  it.each(['code', 'name.ar', 'name.en'])('validates blank %s with optional English', async (path) => {
     const next = structuredClone(valid) as Record<string, unknown>
     const [parent, child] = path.split('.')
     if (child) (next[parent] as Record<string, unknown>)[child] = '   '
     else next[parent] = '   '
-    await expect(createSchema.isValid(next)).resolves.toBe(false)
+    await expect(createSchema.isValid(next)).resolves.toBe(path === 'name.en')
   })
 
-  it.each(['ar', 'en'] as const)('requires etaLabel.%s', async (language) => {
+  it.each(['ar', 'en'] as const)('validates etaLabel.%s with optional English', async (language) => {
     await expect(createSchema.isValid({ ...valid, etaLabel: { ...valid.etaLabel, [language]: '   ' } })).resolves.toBe(
-      false
+      language === 'en'
     )
   })
 

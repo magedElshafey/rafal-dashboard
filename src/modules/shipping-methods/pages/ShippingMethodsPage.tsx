@@ -28,11 +28,32 @@ import {
 } from '@/modules/shipping-methods/utils/shipping-method-filters'
 import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
+import { useSearchParams } from 'react-router-dom'
+import { useQuery as useServerQuery } from '@tanstack/react-query'
+import { shippingMethodsService } from '../api/shipping-methods.service'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey } from '@/modules/countries/country-operation'
 
 function ShippingMethodsContent() {
   const { t, i18n } = useTranslation()
   const { forwardQuery } = useQuery()
   const drawer = useEntityFormDrawer<number>()
+  const country = useDashboardCountry()
+  const [search] = useSearchParams()
+  const editId = Number(search.get('edit'))
+  const openedEdit = useRef<number | null>(null)
+  const editQuery = useServerQuery({
+    queryKey: scopedKey(['shipping-methods', 'detail', editId], country?.code),
+    queryFn: ({ signal }) => shippingMethodsService.show(editId, signal, country?.code),
+    enabled: Number.isSafeInteger(editId) && editId > 0,
+    retry: false,
+  })
+  useEffect(() => {
+    if (editQuery.data && openedEdit.current !== editId) {
+      openedEdit.current = editId
+      drawer.openEdit(editId)
+    }
+  }, [editId, editQuery.data, drawer])
   const filters = readShippingMethodsFilters(forwardQuery)
   const query = useShippingMethods(filters)
   const deleteShippingMethod = useDeleteShippingMethod()
@@ -42,7 +63,8 @@ function ShippingMethodsContent() {
   const shippingMethods = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
   const editShippingMethod =
     drawer.mode === 'edit'
-      ? (shippingMethods.find((shippingMethod) => shippingMethod.id === drawer.entityId) ?? null)
+      ? (shippingMethods.find((shippingMethod) => shippingMethod.id === drawer.entityId) ??
+        (editQuery.data?.id === drawer.entityId ? editQuery.data : null))
       : null
   const total = query.data?.pages.at(-1)?.paginate.total ?? shippingMethods.length
   const loadMoreRef = useInfiniteScroll({
@@ -98,6 +120,13 @@ function ShippingMethodsContent() {
   return (
     <main className="min-w-0 space-y-4">
       <DashboardPageHeader title={t('shippingMethods.title')} actions={createButton} />
+      {editQuery.isError && (
+        <QueryStateNotice
+          kind="loading-error"
+          isRetrying={editQuery.isFetching}
+          onRetry={() => void editQuery.refetch()}
+        />
+      )}
       <FiltersWrapper
         showSearch={false}
         filterNames={shippingMethodFilterNames}

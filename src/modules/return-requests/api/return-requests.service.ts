@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 import {
   rawReturnRequestSchema,
   returnRequestFailureEnvelopeSchema,
@@ -32,10 +33,12 @@ export const returnRequestsService = {
   async list(
     filters: ReturnRequestsFilters = emptyReturnRequestsFilters,
     page = 1,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    countryCode?: string
   ): Promise<ReturnRequestsIndex> {
     const response = await $http.get({
       url: '/dashboard/return-requests',
+      ...countryRequest(countryCode),
       query: { ...serializeReturnRequestsFilters(filters), page },
       signal,
       suppressErrorNotification: true,
@@ -66,10 +69,11 @@ export const returnRequestsService = {
       invalidRows,
     }
   },
-  async show(id: number, signal?: AbortSignal) {
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
     validId.parse(id)
     const response = await $http.get({
       url: `/dashboard/return-requests/${id}`,
+      ...countryRequest(countryCode),
       signal,
       suppressErrorNotification: true,
     })
@@ -77,11 +81,12 @@ export const returnRequestsService = {
     if (detail.id !== id) throw new Error('Return request identity mismatch')
     return detail
   },
-  async approve(id: number, decisionNote: string): Promise<ReturnRequestDecisionResult> {
+  async approve(id: number, decisionNote: string, countryCode?: string): Promise<ReturnRequestDecisionResult> {
     validId.parse(id)
     const trimmedNote = z.string().parse(decisionNote).trim()
     const response = await $http.post({
       url: `/dashboard/return-requests/${id}/approve`,
+      ...countryRequest(countryCode),
       data: { decision_note: trimmedNote || null },
       suppressErrorNotification: true,
       suppressSuccessNotification: true,
@@ -93,11 +98,12 @@ export const returnRequestsService = {
     if (detail.id !== id) throw new Error('Return request identity mismatch')
     return { message: message(envelope.message), detail }
   },
-  async reject(id: number, decisionNote: string): Promise<ReturnRequestDecisionResult> {
+  async reject(id: number, decisionNote: string, countryCode?: string): Promise<ReturnRequestDecisionResult> {
     validId.parse(id)
     const trimmedNote = z.string().trim().min(1).parse(decisionNote)
     const response = await $http.post({
       url: `/dashboard/return-requests/${id}/reject`,
+      ...countryRequest(countryCode),
       data: { decision_note: trimmedNote },
       suppressErrorNotification: true,
       suppressSuccessNotification: true,

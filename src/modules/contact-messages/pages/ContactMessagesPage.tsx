@@ -17,6 +17,8 @@ import { ContactMessageFilters } from '../components/ContactMessageFilters'
 import { ContactMessagesList, ContactMessagesListSkeleton } from '../components/ContactMessagesList'
 import { useContactMessages } from '../hooks/useContactMessages'
 import { contactMessagesKeys } from '../queries/contact-messages.keys'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey } from '@/modules/countries/country-operation'
 import type { ContactMessage } from '../types/contact-message.types'
 import {
   contactMessageFilterNames,
@@ -31,7 +33,8 @@ function ContactMessagesContent() {
   const query = useContactMessages(filters)
   const [showFilterValidation, setShowFilterValidation] = useState(false)
   const [target, setTarget] = useState<ContactMessage | null>(null)
-  const mutating = useIsMutating({ mutationKey: contactMessagesKeys.all }) > 0
+  const code = useDashboardCountry()?.code
+  const mutating = useIsMutating({ mutationKey: scopedKey(contactMessagesKeys.all, code) }) > 0
   const messages = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
   const meta = query.data?.pages.at(-1)?.extra
   const loadMoreRef = useInfiniteScroll({

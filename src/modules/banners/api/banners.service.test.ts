@@ -22,6 +22,15 @@ const payload = {
 }
 
 describe('banners service boundary', () => {
+  it('preserves Arabic artwork while replacing or explicitly removing optional English artwork', () => {
+    const english = new File(['english'], 'english.png', { type: 'image/png' })
+    const body = serializeBanner({ ...payload, title: { ar: 'Arabic', en: '' }, image_en: english })
+    expect(body.get('image_en')).toBe(english)
+    expect(body.has('image')).toBe(false)
+    expect(body.get('title[en]')).toBe('')
+    expect(serializeBanner({ ...payload, remove_image_en: true }).get('remove_image_en')).toBe('1')
+    expect(serializeBanner(payload).has('remove_image_en')).toBe(false)
+  })
   beforeEach(() => vi.clearAllMocks())
 
   it('serializes the documented multipart fields and only includes a changed image', () => {
@@ -151,7 +160,7 @@ it.each([
   { product_id: 0, category_id: null },
   { product_id: -1, category_id: null },
   { product_id: Number.MAX_SAFE_INTEGER + 1, category_id: null },
-])('rejects invalid destinations before HTTP: %s', destination => {
+])('rejects invalid destinations before HTTP: %s', (destination) => {
   expect(() => serializeBanner({ ...payload, ...destination })).toThrow()
 })
 
@@ -165,7 +174,13 @@ it('serializes a category destination and clears the product explicitly', () => 
 
 it('normalizes string IDs without silently repairing conflicting destinations', () => {
   const normalized = normalizeBanner({
-    ...payload, id: 1, product_id: '37', category_id: '12', image_url: '', created_at: '', updated_at: '',
+    ...payload,
+    id: 1,
+    product_id: '37',
+    category_id: '12',
+    image_url: '',
+    created_at: '',
+    updated_at: '',
   })
   expect(normalized.product_id).toBe(37)
   expect(normalized.category_id).toBe(12)
@@ -173,7 +188,12 @@ it('normalizes string IDs without silently repairing conflicting destinations', 
 
 it('preserves historical splash responses but forces home on update', async () => {
   const historical = normalizeBanner({
-    ...payload, placement: 'splash', id: 49, image_url: '', created_at: '', updated_at: '',
+    ...payload,
+    placement: 'splash',
+    id: 49,
+    image_url: '',
+    created_at: '',
+    updated_at: '',
   })
   expect(historical.placement).toBe('splash')
   httpMocks.put.mockClear()
@@ -182,8 +202,15 @@ it('preserves historical splash responses but forces home on update', async () =
   expect(httpMocks.put.mock.calls[0][0].data.get('placement')).toBe('home')
 })
 
-it.each([undefined, 'unknown'])('normalizes invalid position %s to explicit correction', position => {
-  expect(normalizeBanner({
-    ...payload, position, id: 49, image_url: '', created_at: '', updated_at: '',
-  }).position).toBeNull()
+it.each([undefined, 'unknown'])('normalizes invalid position %s to explicit correction', (position) => {
+  expect(
+    normalizeBanner({
+      ...payload,
+      position,
+      id: 49,
+      image_url: '',
+      created_at: '',
+      updated_at: '',
+    }).position
+  ).toBeNull()
 })

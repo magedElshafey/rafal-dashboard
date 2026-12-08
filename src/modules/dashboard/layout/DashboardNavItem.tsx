@@ -9,6 +9,8 @@ import { useAffiliateAccess } from '@/modules/affiliates/config/affiliate-access
 import { Routes } from '@/routes/routes'
 import { useCountryLink } from '@/modules/countries/dashboard-country'
 import { useCanManageCountries } from '@/modules/countries/country-management-access'
+import { useAuth } from '@/store/auth'
+import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
 
 type DashboardNavItemProps = {
   item: DashboardNavigationItem
@@ -27,6 +29,10 @@ export function DashboardNavItem({ item, collapsed, onNavigate }: DashboardNavIt
     item.to === Routes.affiliateSettings ? 'settingsRead' : item.to === Routes.affiliatePayouts ? 'payouts' : 'view'
   const affiliateAllowed = useAffiliateAccess(action)
   const countryManagementAllowed = useCanManageCountries()
+  const translationsAllowed = useAuth((state) => hasStaffPermission(state, 'translations.manage'))
+  const announcementsAllowed = useAuth((state) => hasStaffPermission(state, 'announcements.manage'))
+  if (item.to === Routes.announcement && !announcementsAllowed) return null
+  if (item.to === Routes.translations && !translationsAllowed) return null
   if (item.to === Routes.countries && !countryManagementAllowed) return null
   if (
     [Routes.affiliates, Routes.affiliateSettings, Routes.affiliateApplications, Routes.affiliatePayouts].some(

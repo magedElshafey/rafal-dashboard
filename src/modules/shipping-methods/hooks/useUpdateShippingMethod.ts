@@ -16,9 +16,13 @@ export function useUpdateShippingMethod(id: number | null) {
   return useCountryOperationMutation(code, {
     mutationFn: (payload: ShippingMethodUpdatePayload) => {
       if (id === null) throw new Error('Cannot update a Shipping Method without an ID')
-      return (code ? shippingMethodsService.update(id, payload, code) : shippingMethodsService.update(id, payload))
+      return code ? shippingMethodsService.update(id, payload, code) : shippingMethodsService.update(id, payload)
     },
     onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: scopedKey(['shipping-methods', 'detail', id], code),
+        exact: true,
+      })
       await queryClient.invalidateQueries({ queryKey: scopedKey(shippingMethodsKeys.lists(), code) })
       toast.success(t('shippingMethods.feedback.updated'))
     },

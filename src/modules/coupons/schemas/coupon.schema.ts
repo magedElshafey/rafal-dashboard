@@ -25,7 +25,7 @@ export function createCouponSchema(messages: CouponValidationMessages) {
     code: yup.string().trim().required(messages.required),
     name: yup.object({
       ar: yup.string().trim().required(messages.required),
-      en: yup.string().trim().required(messages.required),
+      en: yup.string().trim().defined(),
     }),
     description: yup.object({ ar: yup.string().defined(), en: yup.string().defined() }),
     type: yup.mixed<'percent' | 'fixed'>().oneOf(['percent', 'fixed']).required(messages.required),

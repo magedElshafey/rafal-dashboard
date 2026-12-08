@@ -1,5 +1,17 @@
 # Multi-country requirements
 
+## Sprint 03 (2026-12-08)
+
+This extends the historical Sprint 01/02 scope below. Continue on `dev` checkpoint `01b40bce20c35913243f9ebdd1b8eee0d859e57e`; no historical patch is reapplied.
+
+- US-156: country-owned banners/home banner positions, static/legal pages and a minimal announcement singleton. Existing publication flags are independent. Copy banners/pages/coupons/announcements using one atomic backend command, assigned targets only, explicit confirmation, independent draft records and collision rejection. Country creation owns its legal-page copies.
+- US-114: Arabic/English tabs on supported product/category, banner, page, coupon, shipping and announcement fields. Arabic names/titles are required; static-page Arabic content and announcement text are required. Existing optional product/category descriptions stay optional. English is optional. Shared English editors/report require exact `translations.manage`; country content retains item-action authorization and assignments. Report counts/pagination are server-owned.
+- Optional English banner artwork can be replaced/removed independently. Missing EN artwork hides the banner in English storefronts. Text fallback, Odoo preservation of manual English and English-feed exclusion of products without translated titles belong to backend/storefront.
+- US-155: scope Returns, Coupons, Contact Messages and customer order history. Preserve original order currencies and shared customer identity. Product reviews stay shared. Remount operational drafts/selections on country switches; preserve mutation origin/session guards.
+- UI polish implemented: RTL table/header/action alignment, shared View action, native detail cards/facts, reliable flag assets, checklist badge alignment and known-code localization. Visual acceptance remains deferred.
+- Pending adequate contracts: About Us/contact information, Store Ratings with order-origin routing, Testimonials, separate home sections, SEO, payment display/configuration, notification templates, reports/exports and integrations. Loyalty/Affiliates remain Saudi-only. Current scoped Settings have no contact-information fields.
+- Backend assignments, permissions, atomic cloning, destination eligibility and publication are authoritative. Frontend implementation is not a production-readiness claim. Mock operational gaps remain approved deferrals; no second server.
+
 - Preserve the dashboard route tree. Resolve the lowercase `country` search parameter against verified staff assignments. Without a country in the URL, prefer the tab selection, the last selection saved for this staff identity, then the profile default. Remember selections across sign-ins and browser restarts.
 - Support assigned draft, live, and paused countries. Show the selector only for staff with multiple assignments. Deny explicit unauthorized links and end the session when a verified profile has no countries.
 - Keep dashboard chrome Arabic and retain bilingual content fields. Reuse the shared HTTP client, existing React Query client, and existing controls.

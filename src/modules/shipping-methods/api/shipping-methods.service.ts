@@ -75,7 +75,12 @@ function normalizeResponse(response: RawShippingMethodResponse): ShippingMethodR
 }
 
 const shippingMethodsHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: ShippingMethodsFilters = emptyShippingMethodsFilters, countryCode?: string) {
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: ShippingMethodsFilters = emptyShippingMethodsFilters,
+    countryCode?: string
+  ) {
     return (
       await $http.get<ShippingMethodsIndexResponse>({
         url: '/dashboard/shipping-methods',
@@ -123,6 +128,17 @@ const shippingMethodsHttpTransport = {
 }
 
 export const shippingMethodsService = {
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
+    const response = await $http.get<RawShippingMethodResponse>({
+      url: `/dashboard/shipping-methods/${id}`,
+      signal,
+      ...countryRequest(countryCode),
+      suppressErrorNotification: true,
+    })
+    const result = normalizeResponse(response.data)
+    if (result.data.id !== id) throw new Error('Shipping method identity mismatch')
+    return result.data
+  },
   async list(
     page: number,
     signal?: AbortSignal,
@@ -147,10 +163,14 @@ export const shippingMethodsService = {
     }
   },
   async create(payload: ShippingMethodCreatePayload, countryCode?: string) {
-    return normalizeResponse(await shippingMethodsHttpTransport.create(serializeShippingMethodCreate(payload), countryCode))
+    return normalizeResponse(
+      await shippingMethodsHttpTransport.create(serializeShippingMethodCreate(payload), countryCode)
+    )
   },
   async update(id: number, payload: ShippingMethodUpdatePayload, countryCode?: string) {
-    return normalizeResponse(await shippingMethodsHttpTransport.update(id, serializeShippingMethodUpdate(payload), countryCode))
+    return normalizeResponse(
+      await shippingMethodsHttpTransport.update(id, serializeShippingMethodUpdate(payload), countryCode)
+    )
   },
   delete: (id: number, countryCode?: string) => shippingMethodsHttpTransport.delete(id, countryCode),
 }

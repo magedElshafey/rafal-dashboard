@@ -88,6 +88,17 @@ afterEach(() => {
 })
 
 describe('dashboard country selection', () => {
+  it.each(['/dashboard/banners', '/dashboard/coupons', '/dashboard/shipping-methods'])(
+    'clears the selected edit record on country switch in %s',
+    async (path) => {
+      mount(`${path}?country=sa&edit=9&is_active=1`, profile)
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
+      const target = await screen.findByRole('option', { name: ae.name.ar })
+      target.focus()
+      fireEvent.keyDown(target, { key: 'Enter' })
+      expect(await screen.findByText('?country=ae&is_active=1')).toBeInTheDocument()
+    }
+  )
   it('resets operational form values and resource selections on a country switch', () => {
     useAuth.setState({ countryProfile: profile })
     function Form() {
@@ -154,7 +165,7 @@ describe('dashboard country selection', () => {
   })
 
   it('blocks incomplete operational screens and revalidates on assignment updates', () => {
-    mount('/dashboard/coupons?country=ae', profile)
+    mount('/dashboard/about-us?country=ae', profile)
     expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument()
     act(() => useAuth.setState({ countryProfile: { ...profile, assigned_countries: [sa] } }))
     expect(screen.getByRole('alert')).toBeInTheDocument()

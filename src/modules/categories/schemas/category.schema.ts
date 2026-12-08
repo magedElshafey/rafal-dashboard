@@ -17,7 +17,7 @@ export function createCategorySchema(mode: 'create' | 'edit', hasExistingImage: 
     parent_id: yup.number().nullable().defined(),
     name: yup.object({
       ar: yup.string().trim().required(messages.nameArRequired),
-      en: yup.string().trim().required(messages.nameEnRequired),
+      en: yup.string().trim().defined(),
     }),
     description: yup.object({
       ar: yup.string().trim().defined(),

@@ -28,7 +28,7 @@ export function useCountryOperationMutation<TData, TError, TVariables, TContext>
   }
   return useMutation({
     ...options,
-    mutationKey: ['country-operation', code, session],
+    mutationKey: options.mutationKey ?? ['country-operation', code, session],
     mutationFn: (...args) => {
       if (!canReconcile() || !options.mutationFn) return Promise.reject(new Error('Country access changed'))
       return options.mutationFn(...args)

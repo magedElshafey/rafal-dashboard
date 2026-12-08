@@ -153,9 +153,13 @@ async function openAction(user: ReturnType<typeof userEvent.setup>, name: string
 async function fillRequiredCreateFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByRole('textbox', { name: /^Code/ }), 'same-day')
   await user.type(screen.getByRole('textbox', { name: /Arabic Name/ }), 'نفس اليوم')
+  await user.click(screen.getAllByRole('tab', { name: 'English' })[0])
   await user.type(screen.getByRole('textbox', { name: /English Name/ }), 'Same Day')
+  await user.click(screen.getAllByRole('tab', { name: 'Arabic' })[0])
   await user.type(screen.getByRole('textbox', { name: /Arabic ETA label/ }), '٣-٥ أيام عمل')
+  await user.click(screen.getAllByRole('tab', { name: 'English' })[1])
   await user.type(screen.getByRole('textbox', { name: /English ETA label/ }), '3-5 business days')
+  await user.click(screen.getAllByRole('tab', { name: 'Arabic' })[1])
 }
 
 describe('ShippingMethodsPage', () => {
@@ -260,7 +264,7 @@ describe('ShippingMethodsPage', () => {
     await user.click(screen.getAllByRole('button', { name: 'Create Shipping Method' })[0])
     expect(screen.getByRole('button', { name: 'Create & Create Another' })).toBeDisabled()
     expect(screen.getByRole('textbox', { name: /Arabic ETA label/ })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: /English ETA label/ })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /English ETA label/ })).not.toBeInTheDocument()
     await fillRequiredCreateFields(user)
     const price = screen.getByRole('spinbutton', { name: /^Price/ })
     await user.clear(price)
@@ -283,6 +287,7 @@ describe('ShippingMethodsPage', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: /^Code/ })).toHaveValue(''))
     expect(screen.getByRole('textbox', { name: /Arabic Name/ })).toHaveValue('')
     expect(screen.getByRole('textbox', { name: /Arabic ETA label/ })).toHaveValue('')
+    await user.click(screen.getAllByRole('tab', { name: 'English' })[1])
     expect(screen.getByRole('textbox', { name: /English ETA label/ })).toHaveValue('')
     expect(screen.getByRole('spinbutton', { name: /^Price/ })).toHaveValue(0)
     expect(screen.getByRole('switch', { name: 'Pickup from Branch' })).not.toBeChecked()
@@ -300,9 +305,13 @@ describe('ShippingMethodsPage', () => {
     await user.click(screen.getAllByRole('button', { name: 'إنشاء طريقة شحن' })[0])
 
     const etaFields = screen.getAllByRole('textbox', { name: /وصف مدة التوصيل/ })
-    expect(etaFields).toHaveLength(2)
+    expect(etaFields).toHaveLength(1)
     expect(etaFields[0]).toHaveAttribute('dir', 'rtl')
-    expect(etaFields[1]).toHaveAttribute('dir', 'ltr')
+    await user.click(screen.getAllByRole('tab', { name: i18n.t('dashboard.content.en') })[1])
+    expect(screen.getByRole('textbox', { name: i18n.t('shippingMethods.fields.etaLabelEn') })).toHaveAttribute(
+      'dir',
+      'ltr'
+    )
   })
 
   it('creates Pickup with a visible disabled zero price', async () => {
@@ -336,6 +345,7 @@ describe('ShippingMethodsPage', () => {
     expect(screen.getByRole('textbox', { name: /^Code/ })).toHaveValue('method-1')
     expect(screen.getByRole('spinbutton', { name: /^Price/ })).toHaveValue(1.5)
     expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled()
+    await user.click(screen.getAllByRole('tab', { name: 'English' })[1])
     const eta = screen.getByRole('textbox', { name: /English ETA label/ })
     expect(eta).toHaveValue('1-3 business days')
     await user.clear(eta)

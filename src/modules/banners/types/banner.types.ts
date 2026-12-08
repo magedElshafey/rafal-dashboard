@@ -32,6 +32,7 @@ export type Banner = {
   is_active: boolean
   sort_order: number
   image_url: string
+  image_en_url?: string | null
   created_at: string
   updated_at: string
 }
@@ -47,9 +48,12 @@ export type BannerPayload = {
   is_active: boolean
   sort_order: number
   image?: File
+  image_en?: File
+  remove_image_en?: boolean
 }
 
-export type BannerFormValues = Omit<BannerPayload, 'position' | 'starts_at' | 'ends_at' | 'image'> & {
+export type BannerFormValues = Omit<BannerPayload, 'position' | 'starts_at' | 'ends_at' | 'image' | 'image_en'> & {
+  englishImage?: ImageUploadValue
   destination_type: BannerDestinationType | ''
   position: BannerPosition | ''
   starts_at: string

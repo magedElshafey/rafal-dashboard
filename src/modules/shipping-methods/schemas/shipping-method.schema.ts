@@ -22,11 +22,11 @@ export function createShippingMethodSchema(mode: 'create' | 'edit', messages: Sh
     code: yup.string().trim().required(messages.required),
     name: yup.object({
       ar: yup.string().trim().required(messages.required),
-      en: yup.string().trim().required(messages.required),
+      en: yup.string().trim().defined(),
     }),
     etaLabel: yup.object({
       ar: yup.string().trim().required(messages.required),
-      en: yup.string().trim().required(messages.required),
+      en: yup.string().trim().defined(),
     }),
     price: numberField.min(0, messages.nonNegative).test('pickup-price', messages.pickupPriceZero, function (value) {
       return !this.parent.isPickup || value === 0

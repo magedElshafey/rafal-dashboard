@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '@/config/i18'
 import i18n from '@/config/i18'
+import { useAuth } from '@/store/auth'
 import { categoriesService } from '@/modules/categories/api/categories.service'
 import CategoriesPage from '@/modules/categories/pages/CategoriesPage'
 import CategoryDetailsPage from '@/modules/categories/pages/CategoryDetailsPage'
@@ -138,9 +139,16 @@ async function openAction(user: ReturnType<typeof userEvent.setup>, name: string
   await user.click(await screen.findByRole('menuitem', { name: `${action} ${name}` }))
 }
 
+async function englishName(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findAllByRole('tab', { name: 'English' })
+  await user.click(screen.getAllByRole('tab', { name: 'English' })[0])
+  return screen.getByRole('textbox', { name: /^English Name/ })
+}
+
 async function fillRequired(user: ReturnType<typeof userEvent.setup>, suffix = '') {
   await user.type(screen.getByRole('textbox', { name: /^Arabic Name/ }), `قسم جديد${suffix}`)
-  await user.type(screen.getByRole('textbox', { name: /^English Name/ }), `New Category${suffix}`)
+  await user.type(await englishName(user), `New Category${suffix}`)
+  await user.click(screen.getAllByRole('tab', { name: 'Arabic' })[0])
   await user.upload(
     screen.getByLabelText('Browse images'),
     new File(['category-image'], `category${suffix || '-new'}.png`, { type: 'image/png' })
@@ -149,6 +157,7 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>, suffix = '
 
 describe('CategoriesPage', () => {
   beforeEach(async () => {
+    useAuth.setState({ isAuthenticated: true, effectivePermissions: ['translations.manage'] })
     categoryStore = initialCategories()
     installCategoryServiceFixtures()
     let objectUrl = 0
@@ -158,7 +167,10 @@ describe('CategoriesPage', () => {
     toastMocks.error.mockReset()
     await i18n.changeLanguage('en')
   })
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    useAuth.setState({ isAuthenticated: false, effectivePermissions: null })
+  })
 
   it('adds named keyboard-operable View navigation while retaining Edit and Delete actions', async () => {
     const user = userEvent.setup()
@@ -177,7 +189,7 @@ describe('CategoriesPage', () => {
     const user = userEvent.setup()
     const { queryClient } = renderPage('/dashboard/categories/1')
     await user.click(await screen.findByRole('link', { name: 'Edit Jewelry' }))
-    expect(await screen.findByRole('textbox', { name: /^English Name/ })).toHaveValue('Jewelry')
+    expect(await englishName(user)).toHaveValue('Jewelry')
     expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled()
     expect(
       queryClient
@@ -195,7 +207,7 @@ describe('CategoriesPage', () => {
     const user = userEvent.setup()
     renderPage('/dashboard/categories/new')
     expect(await screen.findByRole('dialog', { name: 'Create Category' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: /^English Name/ })).toHaveValue('')
+    expect(await englishName(user)).toHaveValue('')
     expect(categoriesService.show).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -307,7 +319,7 @@ describe('CategoriesPage', () => {
     await user.type(order, '-1')
     await user.click(screen.getByRole('button', { name: /^Create$/ }))
     expect(await screen.findByText('Arabic name is required.')).toBeInTheDocument()
-    expect(screen.getByText('English name is required.')).toBeInTheDocument()
+    expect(screen.queryByText('English name is required.')).not.toBeInTheDocument()
     expect(screen.getByText('Sort order cannot be negative.')).toBeInTheDocument()
     expect(screen.getByText('An image is required.')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /slug/i })).not.toBeInTheDocument()
@@ -364,7 +376,7 @@ describe('CategoriesPage', () => {
     await user.click(screen.getByRole('combobox', { name: 'Parent Category' }))
     await user.click(screen.getByRole('option', { name: 'Jewelry' }))
     await user.type(screen.getByRole('textbox', { name: /^Arabic Name/ }), 'قسم فرعي')
-    await user.type(screen.getByRole('textbox', { name: /^English Name/ }), 'Child Category')
+    await user.type(await englishName(user), 'Child Category')
     expect(screen.queryByLabelText('Browse images')).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Arabic Description' })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'English Description' })).not.toBeInTheDocument()
@@ -384,7 +396,7 @@ describe('CategoriesPage', () => {
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'Rings', 'Edit')
-    expect(await screen.findByRole('textbox', { name: /^English Name/ })).toHaveValue('Rings')
+    expect(await englishName(user)).toHaveValue('Rings')
     expect(screen.getByRole('combobox', { name: 'Parent Category' })).toHaveTextContent('Jewelry')
     expect(screen.queryByLabelText('Browse images')).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Description/ })).not.toBeInTheDocument()
@@ -405,7 +417,7 @@ describe('CategoriesPage', () => {
     await user.click(screen.getByRole('option', { name: 'Jewelry' }))
     await user.click(screen.getByRole('button', { name: 'Create & Create Another' }))
     await waitFor(() => expect(screen.getByRole('textbox', { name: /^Arabic Name/ })).toHaveValue(''))
-    expect(screen.getByRole('textbox', { name: /^English Name/ })).toHaveValue('')
+    expect(await englishName(user)).toHaveValue('')
     expect(screen.getByRole('spinbutton', { name: /^Sort Order/ })).toHaveValue(0)
     expect(screen.getByRole('combobox', { name: 'Parent Category' })).toHaveTextContent('No parent / Root category')
     expect(screen.getByText('0 images selected')).toBeInTheDocument()
@@ -418,7 +430,7 @@ describe('CategoriesPage', () => {
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'Rings', 'Edit')
-    expect(await screen.findByRole('textbox', { name: /^English Name/ })).toHaveValue('Rings')
+    expect(await englishName(user)).toHaveValue('Rings')
     expect(show).toHaveBeenCalledWith(2, expect.any(AbortSignal))
     expect(screen.getByRole('combobox', { name: 'Parent Category' })).toHaveTextContent('Jewelry')
     await user.click(screen.getByRole('combobox', { name: 'Parent Category' }))
@@ -441,7 +453,7 @@ describe('CategoriesPage', () => {
     )
     expect(within(dialog).queryByRole('button', { name: 'Remove Jewelry' })).not.toBeInTheDocument()
     expect(within(dialog).getByText('1 image selected')).toBeInTheDocument()
-    const name = await screen.findByRole('textbox', { name: /^English Name/ })
+    const name = await englishName(user)
     await user.clear(name)
     await user.type(name, 'Fine Jewelry')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled())
@@ -479,7 +491,7 @@ describe('CategoriesPage', () => {
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'Jewelry', 'Edit')
-    const name = await screen.findByRole('textbox', { name: /^English Name/ })
+    const name = await englishName(user)
     await user.clear(name)
     await user.type(name, 'Preserved Jewelry')
     await user.click(screen.getByRole('button', { name: 'Update' }))
@@ -497,7 +509,7 @@ describe('CategoriesPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByTestId('query-state-loading-error')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: /try again/i }))
-    expect(await within(dialog).findByRole('textbox', { name: /^English Name/ })).toHaveValue('Jewelry')
+    expect(await englishName(user)).toHaveValue('Jewelry')
   })
 
   it('requires delete confirmation and prevents duplicate deletion', async () => {
@@ -520,6 +532,7 @@ describe('CategoriesPage', () => {
     expect(await screen.findAllByText('مجوهرات')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'إنشاء قسم' }))
     expect(screen.getByRole('textbox', { name: /^الاسم بالعربية/ })).toHaveAttribute('dir', 'rtl')
+    await user.click(screen.getAllByRole('tab', { name: i18n.t('dashboard.content.en') })[0])
     expect(screen.getByRole('textbox', { name: /^الاسم بالإنجليزية/ })).toHaveAttribute('dir', 'ltr')
     expect(screen.getByRole('textbox', { name: /^الوصف بالعربية/ })).toHaveAttribute('dir', 'rtl')
     expect(screen.getByRole('spinbutton', { name: /^ترتيب العرض/ })).toHaveAttribute('dir', 'ltr')

@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '@/utils/error/api-error.helpers'
 import { useDeleteContactMessage } from '../hooks/useContactMessages'
 import type { ContactMessage } from '../types/contact-message.types'
 import { hasTrustworthyContactMessage } from '../utils/contact-message-freshness'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 export function ContactMessageDeleteDialog({
   target,
@@ -23,18 +24,25 @@ export function ContactMessageDeleteDialog({
   const { t } = useTranslation()
   const alert = useRef<DeleteAlertRef>(null)
   const lock = useRef(false)
+  const mounted = useRef(true)
   const mutation = useDeleteContactMessage(target.id)
   const client = useQueryClient()
+  const code = useDashboardCountry()?.code
   useEffect(() => {
+    mounted.current = true
     alert.current?.handleOpen(true)
+    return () => {
+      mounted.current = false
+    }
   }, [])
   const remove = async () => {
     if (lock.current || mutation.isPending || disabled) return
     // Index deletion uses its list record; Detail requires a trustworthy Show cache.
-    if (requireDetail && !hasTrustworthyContactMessage(client, target.id)) return
+    if (requireDetail && !hasTrustworthyContactMessage(client, target.id, code)) return
     lock.current = true
     try {
-      await mutation.mutateAsync()
+      await mutation.mutateAsync(undefined)
+      if (!mounted.current) return
       alert.current?.close()
       onDeleted()
     } catch {

@@ -1,6 +1,8 @@
 import { useMemo, type BaseSyntheticEvent } from 'react'
 import { useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
+import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormInput, FormSelect, FormTextArea } from '@/components/form'
@@ -184,22 +186,31 @@ export function CouponForm({
           {t('coupons.sections.basic')}
         </h2>
         <FormInput name="code" label={t('coupons.fields.code')} dir="ltr" required autoFocus disabled={isSubmitting} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FormInput name="name.ar" label={t('coupons.fields.nameAr')} dir="rtl" required disabled={isSubmitting} />
-          <FormInput name="name.en" label={t('coupons.fields.nameEn')} dir="ltr" required disabled={isSubmitting} />
-          <FormTextArea
-            name="description.ar"
-            label={t('coupons.fields.descriptionAr')}
-            dir="rtl"
-            disabled={isSubmitting}
-          />
-          <FormTextArea
-            name="description.en"
-            label={t('coupons.fields.descriptionEn')}
-            dir="ltr"
-            disabled={isSubmitting}
-          />
-        </div>
+        <ContentCountryLabel />
+        <ContentLanguageFields
+          arabic={
+            <>
+              <FormInput name="name.ar" label={t('coupons.fields.nameAr')} dir="rtl" required disabled={isSubmitting} />
+              <FormTextArea
+                name="description.ar"
+                label={t('coupons.fields.descriptionAr')}
+                dir="rtl"
+                disabled={isSubmitting}
+              />
+            </>
+          }
+          english={
+            <>
+              <FormInput name="name.en" label={t('coupons.fields.nameEn')} dir="ltr" disabled={isSubmitting} />
+              <FormTextArea
+                name="description.en"
+                label={t('coupons.fields.descriptionEn')}
+                dir="ltr"
+                disabled={isSubmitting}
+              />
+            </>
+          }
+        />
       </section>
 
       <section

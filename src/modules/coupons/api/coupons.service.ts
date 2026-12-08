@@ -12,6 +12,7 @@ import type {
 import { emptyCouponsFilters, serializeCouponsFilters } from '@/modules/coupons/utils/coupon-filters'
 import { toApiBoolean } from '@/utils/api/serialize-api-boolean'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 
 function normalizeNumber(value: number | string, field: string): number {
   const normalized = Number(value)
@@ -91,14 +92,27 @@ function normalizeResponse(response: RawCouponResponse): CouponResponse {
 }
 
 export const couponsService = {
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
+    const response = await $http.get<RawCouponResponse>({
+      url: `/dashboard/coupons/${id}`,
+      signal,
+      ...countryRequest(countryCode),
+      suppressErrorNotification: true,
+    })
+    const result = normalizeResponse(response.data)
+    if (result.data.id !== id) throw new Error('Coupon identity mismatch')
+    return result.data
+  },
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: CouponsFilters = emptyCouponsFilters
+    filters: CouponsFilters = emptyCouponsFilters,
+    countryCode?: string
   ): Promise<PaginatedData<Coupon>> {
     const response = (
       await $http.get<CouponsIndexResponse>({
         url: '/dashboard/coupons',
+        ...countryRequest(countryCode),
         query: { ...serializeCouponsFilters(filters), page },
         signal,
         suppressErrorNotification: true,
@@ -120,28 +134,31 @@ export const couponsService = {
       extra: null,
     }
   },
-  async create(payload: CouponCreatePayload) {
+  async create(payload: CouponCreatePayload, countryCode?: string) {
     const response = await $http.post<RawCouponResponse>({
       url: '/dashboard/coupons',
+      ...countryRequest(countryCode),
       data: serializeCouponCreate(payload),
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
     })
     return normalizeResponse(response.data)
   },
-  async update(id: number, payload: CouponUpdatePayload) {
+  async update(id: number, payload: CouponUpdatePayload, countryCode?: string) {
     const response = await $http.put<RawCouponResponse>({
       url: `/dashboard/coupons/${id}`,
+      ...countryRequest(countryCode),
       data: serializeCouponUpdate(payload),
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
     })
     return normalizeResponse(response.data)
   },
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     return (
       await $http.delete<DeleteCouponResponse>({
         url: `/dashboard/coupons/${id}`,
+        ...countryRequest(countryCode),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })

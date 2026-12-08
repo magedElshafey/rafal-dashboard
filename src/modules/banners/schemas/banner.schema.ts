@@ -1,7 +1,13 @@
 import * as yup from 'yup'
 
 import type { ImageUploadValue } from '@/components/form/image-upload'
-import { bannerPositions, type BannerDestinationType, type BannerFormValues, type BannerPlatform, type BannerPosition } from '@/modules/banners/types/banner.types'
+import {
+  bannerPositions,
+  type BannerDestinationType,
+  type BannerFormValues,
+  type BannerPlatform,
+  type BannerPosition,
+} from '@/modules/banners/types/banner.types'
 
 type Messages = {
   titleArRequired: string
@@ -27,17 +33,37 @@ export function createBannerSchema(mode: 'create' | 'edit', hasExistingImage: bo
   return yup.object<BannerFormValues>({
     title: yup.object({
       ar: yup.string().trim().required(messages.titleArRequired),
-      en: yup.string().trim().required(messages.titleEnRequired),
+      en: yup.string().trim().defined(),
     }),
     platform: yup.mixed<BannerPlatform>().oneOf(['web', 'mobile', 'both']).required(messages.platformRequired),
-    position: yup.mixed<BannerPosition>().oneOf([...bannerPositions], messages.positionRequired).required(messages.positionRequired),
-    destination_type: yup.mixed<BannerDestinationType>().oneOf(['product', 'category'], messages.destinationRequired).required(messages.destinationRequired),
-    product_id: yup.number().nullable().defined().typeError(messages.destinationRequired).test('product-destination', messages.destinationRequired, function (value) {
-      return this.parent.destination_type === 'product' ? Number.isSafeInteger(value) && Number(value) > 0 && this.parent.category_id === null : value === null
-    }),
-    category_id: yup.number().nullable().defined().typeError(messages.destinationRequired).test('category-destination', messages.destinationRequired, function (value) {
-      return this.parent.destination_type === 'category' ? Number.isSafeInteger(value) && Number(value) > 0 && this.parent.product_id === null : value === null
-    }),
+    position: yup
+      .mixed<BannerPosition>()
+      .oneOf([...bannerPositions], messages.positionRequired)
+      .required(messages.positionRequired),
+    destination_type: yup
+      .mixed<BannerDestinationType>()
+      .oneOf(['product', 'category'], messages.destinationRequired)
+      .required(messages.destinationRequired),
+    product_id: yup
+      .number()
+      .nullable()
+      .defined()
+      .typeError(messages.destinationRequired)
+      .test('product-destination', messages.destinationRequired, function (value) {
+        return this.parent.destination_type === 'product'
+          ? Number.isSafeInteger(value) && Number(value) > 0 && this.parent.category_id === null
+          : value === null
+      }),
+    category_id: yup
+      .number()
+      .nullable()
+      .defined()
+      .typeError(messages.destinationRequired)
+      .test('category-destination', messages.destinationRequired, function (value) {
+        return this.parent.destination_type === 'category'
+          ? Number.isSafeInteger(value) && Number(value) > 0 && this.parent.product_id === null
+          : value === null
+      }),
     starts_at: optionalDate(messages.dateInvalid),
     ends_at: optionalDate(messages.dateInvalid).test('after-start', messages.endBeforeStart, function (value) {
       const start = this.parent.starts_at as string

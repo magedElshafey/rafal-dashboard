@@ -39,6 +39,8 @@ export type DashboardNavigationItem = {
 }
 
 export const dashboardNavigation: readonly DashboardNavigationItem[] = [
+  { to: Routes.translations, labelKey: 'dashboard.content.report', icon: FileText, match: 'exact' },
+  { to: Routes.announcement, labelKey: 'dashboard.content.types.announcements', icon: FileText, match: 'exact' },
   {
     to: Routes.dashboard,
     labelKey: 'dashboard.sidebar.dashboard',

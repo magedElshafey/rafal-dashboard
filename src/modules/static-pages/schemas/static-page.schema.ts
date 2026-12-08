@@ -4,6 +4,7 @@ import { normalizeStaticPageSlug } from '@/modules/static-pages/utils/static-pag
 
 type Messages = {
   slugRequired: string
+  arabicRequired?: string
 }
 
 export function createStaticPageSchema(messages: Messages) {
@@ -13,8 +14,22 @@ export function createStaticPageSchema(messages: Messages) {
       .string()
       .defined()
       .test('normalized-slug-required', messages.slugRequired, (value) => normalizeStaticPageSlug(value).length > 0),
-    title: yup.object({ ar: optionalText, en: optionalText }),
-    content: yup.object({ ar: optionalText, en: optionalText }),
+    title: yup.object({ ar: yup.string().trim().required(messages.arabicRequired), en: optionalText }),
+    content: yup.object({
+      ar: yup
+        .string()
+        .trim()
+        .required(messages.arabicRequired)
+        .test('arabic-content', messages.arabicRequired ?? '', (value) =>
+          Boolean(
+            value
+              ?.replace(/<[^>]*>/g, '')
+              .replace(/&nbsp;/g, ' ')
+              .trim()
+          )
+        ),
+      en: optionalText,
+    }),
     isPublished: yup.boolean().required(),
   })
 }

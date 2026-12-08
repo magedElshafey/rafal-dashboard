@@ -34,6 +34,8 @@ export const Routes = {
   cities: '/dashboard/cities',
   settings: '/dashboard/settings',
   countries: '/dashboard/settings/countries',
+  translations: '/dashboard/content/translations',
+  announcement: '/dashboard/content/announcement',
   countryDetail: '/dashboard/settings/countries/:code',
   countryDetailPath: (code: string) => `/dashboard/settings/countries/${code.toLowerCase()}`,
   loyaltySettings: '/dashboard/loyalty/settings',

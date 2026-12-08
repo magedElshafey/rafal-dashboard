@@ -11,6 +11,8 @@ import { useDecideReturnRequest } from '../hooks/useReturnRequests'
 import { returnRequestsKeys } from '../queries/return-requests.keys'
 import type { ReturnRequest, ReturnRequestDecisionAction } from '../types/return-request.types'
 import { returnRequestDecisionFeedback } from '../utils/return-request-errors'
+import { scopedKey } from '@/modules/countries/country-operation'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 type DecisionFormValues = { decisionNote: string }
 
@@ -23,6 +25,7 @@ export function ReturnRequestDecisionActions({
 }) {
   const { t } = useTranslation()
   const client = useQueryClient()
+  const code = useDashboardCountry()?.code
   const mutation = useDecideReturnRequest(request.id)
   const [action, setAction] = useState<ReturnRequestDecisionAction | null>(null)
   const lock = useRef(false)
@@ -57,7 +60,7 @@ export function ReturnRequestDecisionActions({
   }
 
   const submit = async (values: DecisionFormValues, methods: UseFormReturn<DecisionFormValues>) => {
-    const state = client.getQueryState<ReturnRequest>(returnRequestsKeys.detail(request.id))
+    const state = client.getQueryState<ReturnRequest>(scopedKey(returnRequestsKeys.detail(request.id), code))
     if (
       !action ||
       pending ||

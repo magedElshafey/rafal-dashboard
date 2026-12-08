@@ -13,6 +13,8 @@ import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 
 import { BannerDestinationFields } from './BannerDestinationFields'
 import { bannerPositions } from '../types/banner.types'
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
+import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
 
 export type BannerSubmitIntent = 'create' | 'create-another' | 'edit'
 
@@ -41,6 +43,7 @@ export const EMPTY_BANNER_FORM_VALUES: BannerFormValues = {
   is_active: true,
   sort_order: 0,
   image: EMPTY_IMAGE_UPLOAD_VALUE,
+  englishImage: EMPTY_IMAGE_UPLOAD_VALUE,
 }
 
 const platformOptions = [
@@ -83,6 +86,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
             is_active: banner.is_active,
             sort_order: banner.sort_order,
             image: { files: [], removedExistingIds: [] },
+            englishImage: { files: [], removedExistingIds: [] },
           }
         : EMPTY_BANNER_FORM_VALUES,
     [banner]
@@ -129,10 +133,28 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
       onFormStateChange={({ isDirty }) => onDirtyChange(isDirty)}
       onSubmit={handleSubmit}
     >
-      <div className="grid gap-5 grid-cols-1">
-        <FormInput name="title.ar" label={t('banners.fields.titleAr')} dir="rtl" required autoFocus />
-        <FormInput name="title.en" label={t('banners.fields.titleEn')} dir="ltr" required />
-      </div>
+      <ContentCountryLabel />
+      <ContentLanguageFields
+        arabic={<FormInput name="title.ar" label={t('banners.fields.titleAr')} dir="rtl" required autoFocus />}
+        english={
+          <>
+            <FormInput name="title.en" label={t('banners.fields.titleEn')} dir="ltr" />
+            <FormImageUploader<BannerFormValues>
+              name="englishImage"
+              label={t('dashboard.content.imageEn')}
+              mode="single"
+              accept="image/*"
+              maxFileSize={5 * 1024 * 1024}
+              existingImages={
+                banner?.image_en_url ? [{ id: banner.id, url: banner.image_en_url, alt: banner.title.en }] : []
+              }
+              previewFit="contain"
+              disabled={isSubmitting}
+            />
+            <p className="text-sm text-muted-foreground">{t('dashboard.content.artwork')}</p>
+          </>
+        }
+      />
       <div className="grid gap-5 sm:grid-cols-2">
         <FormSelect
           name="platform"
@@ -144,9 +166,15 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
           required
         />
       </div>
-      <FormSelect name="position" label={t('banners.fields.position')}
-        data={bannerPositions.map(value => ({ value, label: t(`banners.positions.${value}`) }))}
-        valueKey="value" labelKey="label" disabled={isSubmitting} required />
+      <FormSelect
+        name="position"
+        label={t('banners.fields.position')}
+        data={bannerPositions.map((value) => ({ value, label: t(`banners.positions.${value}`) }))}
+        valueKey="value"
+        labelKey="label"
+        disabled={isSubmitting}
+        required
+      />
       <BannerDestinationFields disabled={isSubmitting} />
       <div className="grid gap-5 grid-cols-1">
         <FormInput name="starts_at" label={t('banners.fields.startsAt')} type="datetime-local" dir="ltr" />

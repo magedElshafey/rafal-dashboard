@@ -13,6 +13,7 @@ import {
 import { DashboardCardActions } from '@/components/shared/dashboard/molecules/DashboardCardAction/DashboardCardAction'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Routes } from '@/routes/routes'
+import { useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 import { formatDateTime } from '@/utils/date/date.helpers'
 import type { ReturnRequest } from '../types/return-request.types'
 import { returnRequestIdentityLabel, returnRequestReasonLabel } from '../utils/return-request-presentation'
@@ -33,6 +34,7 @@ function Comment({ value }: { value: string | null }) {
 export function ReturnRequestsList({ requests }: { requests: ReturnRequest[] }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const code = useDashboardCountry()?.code
   const unavailable = t('returnRequests.unavailable')
   const date = (value: string) =>
     formatDateTime(value, { locale: i18n.language.startsWith('ar') ? 'ar' : 'en' }) || unavailable
@@ -54,7 +56,7 @@ export function ReturnRequestsList({ requests }: { requests: ReturnRequest[] }) 
           label: t('returnRequests.view'),
           accessibleLabel: t('returnRequests.viewNamed', { id: request.id }),
           icon: Eye,
-          onClick: () => navigate(Routes.returnRequestDetailPath(request.id)),
+          onClick: () => navigate(Routes.returnRequestDetailPath(request.id) + (code ? withCountry('', code) : '')),
         },
       ]}
     />

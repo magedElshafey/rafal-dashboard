@@ -12,6 +12,7 @@ import type {
 } from '@/modules/customers/types/customer.types'
 import { emptyCustomersFilters, serializeCustomersFilters } from '@/modules/customers/utils/customer-filters'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 
 function normalizeId(value: number, entity: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${entity} ID is unavailable`)
@@ -134,10 +135,16 @@ export const customersService = {
     return normalizeCustomerDetail(response.data.data)
   },
 
-  async orders(id: number, page: number, signal?: AbortSignal): Promise<PaginatedData<CustomerOrderListItem>> {
+  async orders(
+    id: number,
+    page: number,
+    signal?: AbortSignal,
+    countryCode?: string
+  ): Promise<PaginatedData<CustomerOrderListItem>> {
     const response = (
       await $http.get<CustomerOrdersIndexResponse>({
         url: `/dashboard/customers/${id}/orders`,
+        ...countryRequest(countryCode),
         query: { page },
         signal,
         suppressErrorNotification: true,

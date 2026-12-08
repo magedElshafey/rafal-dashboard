@@ -13,16 +13,30 @@ import type { Banner, BannerPayload } from '@/modules/banners/types/banner.types
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
 
-vi.mock('@/modules/products/hooks/useProducts', () => ({ useProducts: () => ({
-  data: { pages: [{ items: [{ id: 37, name: { en: 'Selected product', ar: 'المنتج المحدد' } }] }] },
-  isLoading: false, isFetching: false, hasNextPage: false, isError: false,
-}) }))
-vi.mock('@/modules/products/hooks/useProduct', () => ({ useProduct: () => ({ isLoading: false, isFetching: false, isError: false }) }))
-vi.mock('@/modules/categories/hooks/useCategories', () => ({ useCategories: () => ({
-  data: { pages: [{ items: [{ id: 12, name: { en: 'Selected category', ar: 'التصنيف المحدد' } }] }] },
-  isLoading: false, isFetching: false, hasNextPage: false, isError: false,
-}) }))
-vi.mock('@/modules/categories/hooks/useCategory', () => ({ useCategory: () => ({ isLoading: false, isFetching: false, isError: false }) }))
+vi.mock('@/modules/products/hooks/useProducts', () => ({
+  useProducts: () => ({
+    data: { pages: [{ items: [{ id: 37, name: { en: 'Selected product', ar: 'المنتج المحدد' } }] }] },
+    isLoading: false,
+    isFetching: false,
+    hasNextPage: false,
+    isError: false,
+  }),
+}))
+vi.mock('@/modules/products/hooks/useProduct', () => ({
+  useProduct: () => ({ isLoading: false, isFetching: false, isError: false }),
+}))
+vi.mock('@/modules/categories/hooks/useCategories', () => ({
+  useCategories: () => ({
+    data: { pages: [{ items: [{ id: 12, name: { en: 'Selected category', ar: 'التصنيف المحدد' } }] }] },
+    isLoading: false,
+    isFetching: false,
+    hasNextPage: false,
+    isError: false,
+  }),
+}))
+vi.mock('@/modules/categories/hooks/useCategory', () => ({
+  useCategory: () => ({ isLoading: false, isFetching: false, isError: false }),
+}))
 
 class ResizeObserverMock {
   observe() {}
@@ -139,8 +153,13 @@ async function fillRequiredCreate(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: /^Product/ }))
   await user.click(await screen.findByRole('option', { name: 'Selected product' }))
   await user.type(screen.getByRole('textbox', { name: /^Arabic Title/ }), 'عنوان جديد')
+  await user.click(screen.getByRole('tab', { name: 'English' }))
   await user.type(screen.getByRole('textbox', { name: /^English Title/ }), 'New banner')
-  await user.upload(screen.getByLabelText('Browse images'), new File(['image'], 'banner.png', { type: 'image/png' }))
+  await user.click(screen.getByRole('tab', { name: 'Arabic' }))
+  await user.upload(
+    within(screen.getByRole('group', { name: 'Image' })).getByLabelText('Browse images'),
+    new File(['image'], 'banner.png', { type: 'image/png' })
+  )
 }
 
 describe('BannersPage', () => {
@@ -260,7 +279,7 @@ describe('BannersPage', () => {
     await user.type(screen.getByRole('spinbutton', { name: /^Sort Order/ }), '-1')
     await user.click(screen.getByRole('button', { name: /^Create$/ }))
     expect(await screen.findByText('Arabic title is required.')).toBeInTheDocument()
-    expect(screen.getByText('English title is required.')).toBeInTheDocument()
+    expect(screen.queryByText('English title is required.')).not.toBeInTheDocument()
     expect(screen.getByText('Sort order cannot be negative.')).toBeInTheDocument()
     expect(screen.getByText(/An image is required/)).toBeInTheDocument()
 
@@ -292,7 +311,9 @@ describe('BannersPage', () => {
       expect.objectContaining({
         title: { ar: 'عنوان جديد', en: 'New banner' },
         platform: 'web',
-        position: 'hero', product_id: 37, category_id: null,
+        position: 'hero',
+        product_id: 37,
+        category_id: null,
         sort_order: 3,
         image: expect.objectContaining({ name: 'banner.png' }),
       })
@@ -310,6 +331,7 @@ describe('BannersPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create & Create Another' }))
 
     await waitFor(() => expect(screen.getByRole('textbox', { name: /^Arabic Title/ })).toHaveValue(''))
+    await user.click(screen.getByRole('tab', { name: 'English' }))
     expect(screen.getByRole('textbox', { name: /^English Title/ })).toHaveValue('')
     expect(screen.queryByRole('img', { name: 'banner.png' })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -322,7 +344,8 @@ describe('BannersPage', () => {
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'New collection arrived', 'Edit')
-    expect(await screen.findByRole('textbox', { name: /^English Title/ })).toHaveValue('New collection arrived')
+    await user.click(await screen.findByRole('tab', { name: 'English' }))
+    expect(screen.getByRole('textbox', { name: /^English Title/ })).toHaveValue('New collection arrived')
     expect(show).toHaveBeenCalledWith(42, expect.any(AbortSignal))
     expect(screen.getByRole('img', { name: 'New collection arrived' })).toHaveAttribute(
       'src',
@@ -341,7 +364,8 @@ describe('BannersPage', () => {
     const user = userEvent.setup()
     renderPage()
     await openAction(user, 'New collection arrived', 'Edit')
-    const englishTitle = await screen.findByRole('textbox', { name: /^English Title/ })
+    await user.click(await screen.findByRole('tab', { name: 'English' }))
+    const englishTitle = screen.getByRole('textbox', { name: /^English Title/ })
     await user.clear(englishTitle)
     await user.type(englishTitle, 'Updated banner')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled())
@@ -352,7 +376,7 @@ describe('BannersPage', () => {
     await openAction(user, 'Updated banner', 'Edit')
     await screen.findByRole('img', { name: 'Updated banner' })
     await user.upload(
-      screen.getByLabelText('Browse images'),
+      within(screen.getByRole('group', { name: 'Image' })).getByLabelText('Browse images'),
       new File(['replacement'], 'replacement.png', { type: 'image/png' })
     )
     await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled())
@@ -383,7 +407,8 @@ describe('BannersPage', () => {
     expect(await within(dialog).findByTestId('query-state-loading-error')).toBeInTheDocument()
     expect(within(dialog).queryByText('unsafe detail')).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: /try again/i }))
-    expect(await within(dialog).findByRole('textbox', { name: /^English Title/ })).toHaveValue('New collection arrived')
+    await user.click(await within(dialog).findByRole('tab', { name: 'English' }))
+    expect(within(dialog).getByRole('textbox', { name: /^English Title/ })).toHaveValue('New collection arrived')
   })
 
   it('requires delete confirmation and removes the banner', async () => {
@@ -406,6 +431,7 @@ describe('BannersPage', () => {
     expect(await screen.findAllByText('مجموعة جديدة وصلت')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'إنشاء لافتة' }))
     expect(screen.getByRole('textbox', { name: /^العنوان بالعربية/ })).toHaveAttribute('dir', 'rtl')
+    await user.click(screen.getByRole('tab', { name: i18n.t('dashboard.content.en') }))
     expect(screen.getByRole('textbox', { name: /^العنوان بالإنجليزية/ })).toHaveAttribute('dir', 'ltr')
     expect(screen.getByRole('spinbutton', { name: /^ترتيب العرض/ })).toHaveAttribute('dir', 'ltr')
     expect(screen.getByRole('group', { name: 'الصورة' })).toBeInTheDocument()

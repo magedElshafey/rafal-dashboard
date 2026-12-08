@@ -28,11 +28,11 @@ const valid: CouponFormValues = {
 }
 
 describe('Coupon validation', () => {
-  it.each(['name.ar', 'name.en'])('requires %s', async (path) => {
+  it.each(['name.ar', 'name.en'])('validates required Arabic and optional English: %s', async (path) => {
     const next = structuredClone(valid)
     const [, language] = path.split('.')
     next.name[language as 'ar' | 'en'] = '   '
-    await expect(schema.isValid(next)).resolves.toBe(false)
+    await expect(schema.isValid(next)).resolves.toBe(language === 'en')
   })
 
   it.each([

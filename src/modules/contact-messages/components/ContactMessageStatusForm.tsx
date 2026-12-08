@@ -10,8 +10,10 @@ import { useUpdateContactMessageStatus } from '../hooks/useContactMessages'
 import { contactMessageWritableStatusSchema } from '../schemas/contact-message.schema'
 import type { ContactMessage } from '../types/contact-message.types'
 import { hasTrustworthyContactMessage } from '../utils/contact-message-freshness'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 export function ContactMessageStatusForm({ message, disabled }: { message: ContactMessage; disabled: boolean }) {
+  const code = useDashboardCountry()?.code
   const { t } = useTranslation()
   const mutation = useUpdateContactMessageStatus(message.id)
   const client = useQueryClient()
@@ -38,7 +40,7 @@ export function ContactMessageStatusForm({ message, disabled }: { message: Conta
         submissionDisabled={pending}
         onSubmit={async ({ status }) => {
           if (lock.current || pending || status === message.status) return
-          if (!hasTrustworthyContactMessage(client, message.id)) return
+          if (!hasTrustworthyContactMessage(client, message.id, code)) return
           const parsed = contactMessageWritableStatusSchema.safeParse(status)
           if (!parsed.success) return
           lock.current = true

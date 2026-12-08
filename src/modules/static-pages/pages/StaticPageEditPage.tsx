@@ -11,9 +11,11 @@ import { StaticPageFormSkeleton } from '@/modules/static-pages/components/Static
 import { useStaticPage } from '@/modules/static-pages/hooks/useStaticPage'
 import { useUpdateStaticPage } from '@/modules/static-pages/hooks/useUpdateStaticPage'
 import { Routes } from '@/routes/routes'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 
 function StaticPageEditPage() {
   const { t } = useTranslation()
+  const back = useCountryLink(Routes.staticPages)
   const params = useParams<{ id: string }>()
   const parsedId = Number(params.id)
   const id = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null
@@ -30,7 +32,7 @@ function StaticPageEditPage() {
           description={t('staticPages.invalid.description')}
           primaryAction={
             <Button asChild>
-              <Link to={Routes.staticPages}>{t('staticPages.actions.backToPages')}</Link>
+              <Link to={back}>{t('staticPages.actions.backToPages')}</Link>
             </Button>
           }
         />

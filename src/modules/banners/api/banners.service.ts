@@ -8,6 +8,7 @@ import type {
 } from '@/modules/banners/types/banner.types'
 import { emptyBannersFilters, serializeBannersFilters } from '@/modules/banners/utils/banner-filters'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 
 import { bannerPositions } from '../types/banner.types'
 import { normalizeBannerDestinationId } from '../utils/banner.utils'
@@ -27,7 +28,7 @@ export function normalizeBanner(banner: RawBanner): Banner {
     sort_order: Number(banner.sort_order),
     product_id: normalizeBannerDestinationId(banner.product_id),
     category_id: normalizeBannerDestinationId(banner.category_id),
-    position: bannerPositions.find(position => position === banner.position) ?? null,
+    position: bannerPositions.find((position) => position === banner.position) ?? null,
   }
 }
 
@@ -42,9 +43,13 @@ function appendOptional(body: FormData, key: string, value: string | null) {
 export function serializeBanner(payload: BannerPayload) {
   const product = normalizeBannerDestinationId(payload.product_id)
   const category = normalizeBannerDestinationId(payload.category_id)
-  if (!bannerPositions.includes(payload.position) ||
-    !((product !== null && Number.isSafeInteger(product) && category === null) ||
-      (category !== null && Number.isSafeInteger(category) && product === null))) {
+  if (
+    !bannerPositions.includes(payload.position) ||
+    !(
+      (product !== null && Number.isSafeInteger(product) && category === null) ||
+      (category !== null && Number.isSafeInteger(category) && product === null)
+    )
+  ) {
     throw new Error('Invalid banner destination or position')
   }
   const body = new FormData()
@@ -61,30 +66,35 @@ export function serializeBanner(payload: BannerPayload) {
   appendOptional(body, 'starts_at', payload.starts_at)
   appendOptional(body, 'ends_at', payload.ends_at)
   if (payload.image) body.set('image', payload.image)
+  if (payload.image_en) body.set('image_en', payload.image_en)
+  else if (payload.remove_image_en) body.set('remove_image_en', '1')
   return body
 }
 
 const bannersHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: BannersFilters = emptyBannersFilters) {
+  async list(page: number, signal?: AbortSignal, filters: BannersFilters = emptyBannersFilters, countryCode?: string) {
     const response = await $http.get<RawBannersIndexResponse>({
       url: '/dashboard/banners',
+      ...countryRequest(countryCode),
       query: { ...serializeBannersFilters(filters), page },
       signal,
       suppressErrorNotification: true,
     })
     return response.data
   },
-  async show(id: number, signal?: AbortSignal) {
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
     const response = await $http.get<RawBannerResponse>({
       url: `/dashboard/banners/${id}`,
+      ...countryRequest(countryCode),
       signal,
       suppressErrorNotification: true,
     })
     return response.data
   },
-  async create(payload: BannerPayload) {
+  async create(payload: BannerPayload, countryCode?: string) {
     const response = await $http.post<RawBannerResponse>({
       url: '/dashboard/banners',
+      ...countryRequest(countryCode),
       data: serializeBanner(payload),
       isFormData: true,
       suppressSuccessNotification: true,
@@ -92,9 +102,10 @@ const bannersHttpTransport = {
     })
     return response.data
   },
-  async update(id: number, payload: BannerPayload) {
+  async update(id: number, payload: BannerPayload, countryCode?: string) {
     const response = await $http.put<RawBannerResponse>({
       url: `/dashboard/banners/${id}`,
+      ...countryRequest(countryCode),
       data: serializeBanner(payload),
       isFormData: true,
       suppressSuccessNotification: true,
@@ -102,9 +113,10 @@ const bannersHttpTransport = {
     })
     return response.data
   },
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     const response = await $http.delete<DeleteBannerResponse>({
       url: `/dashboard/banners/${id}`,
+      ...countryRequest(countryCode),
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
     })
@@ -116,9 +128,10 @@ export const bannersService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: BannersFilters = emptyBannersFilters
+    filters: BannersFilters = emptyBannersFilters,
+    countryCode?: string
   ): Promise<PaginatedData<Banner>> {
-    const response = await bannersHttpTransport.list(page, signal, filters)
+    const response = await bannersHttpTransport.list(page, signal, filters, countryCode)
     const items = response.data.map(normalizeBanner)
     return {
       items,
@@ -135,14 +148,14 @@ export const bannersService = {
       extra: null,
     }
   },
-  async show(id: number, signal?: AbortSignal) {
-    return normalizeResponse(await bannersHttpTransport.show(id, signal))
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
+    return normalizeResponse(await bannersHttpTransport.show(id, signal, countryCode))
   },
-  async create(payload: BannerPayload) {
-    return normalizeResponse(await bannersHttpTransport.create(payload))
+  async create(payload: BannerPayload, countryCode?: string) {
+    return normalizeResponse(await bannersHttpTransport.create(payload, countryCode))
   },
-  async update(id: number, payload: BannerPayload) {
-    return normalizeResponse(await bannersHttpTransport.update(id, payload))
+  async update(id: number, payload: BannerPayload, countryCode?: string) {
+    return normalizeResponse(await bannersHttpTransport.update(id, payload, countryCode))
   },
-  delete: (id: number) => bannersHttpTransport.delete(id),
+  delete: (id: number, countryCode?: string) => bannersHttpTransport.delete(id, countryCode),
 }

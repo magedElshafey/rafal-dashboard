@@ -4,8 +4,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 import { useAuth } from '@/store/auth'
 import { authorizedCountries, type Country } from './country-contract'
 import { withCountry } from './dashboard-country'
-
-const flag = (code: string) => String.fromCodePoint(...Array.from(code, (letter) => letter.charCodeAt(0) + 127397))
+import { CircleFlag } from 'react-circle-flags'
+import { Routes } from '@/routes/routes'
 
 export function DashboardCountrySwitcher() {
   const profile = useAuth((state) => state.countryProfile)
@@ -17,17 +17,21 @@ export function DashboardCountrySwitcher() {
   const selected = new URLSearchParams(location.search).get('country')?.toUpperCase()
   const country = countries.find(({ code }) => code === selected)
   const label = (item: Country) => (
-    <>
-      <span aria-hidden="true">{flag(item.code)}</span> {item.name.ar}
-    </>
+    <span className="inline-flex items-center gap-1">
+      <CircleFlag countryCode={item.code.toLowerCase()} width={18} height={18} aria-hidden="true" /> {item.name.ar}
+    </span>
   )
   return (
     <Select
       dir="rtl"
       value={country?.code ?? ''}
       onValueChange={(code) => {
-        if (countries.some((item) => item.code === code))
-          navigate({ pathname: location.pathname, search: withCountry(location.search, code), hash: location.hash })
+        if (countries.some((item) => item.code === code)) {
+          const search = new URLSearchParams(location.search)
+          if ([Routes.banners, Routes.coupons, Routes.shippingMethods].some((path) => path === location.pathname))
+            search.delete('edit')
+          navigate({ pathname: location.pathname, search: withCountry(search.toString(), code), hash: location.hash })
+        }
       }}
     >
       <SelectTrigger

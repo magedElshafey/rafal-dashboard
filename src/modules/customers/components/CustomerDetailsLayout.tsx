@@ -75,11 +75,13 @@ export function CustomerDetailsLayout({
         {isOverview ? (
           <>
             {/* Keep this independent observer mounted across core loading/success to avoid a second Orders GET. */}
-            {isSaudi && (
-              <div hidden={initialFailure}>
-                <CustomerOrdersSection customerId={customerId} profileReady={Boolean(customer)} />
-              </div>
-            )}
+            <div hidden={initialFailure}>
+              <CustomerOrdersSection
+                key={country?.code ?? 'legacy'}
+                customerId={customerId}
+                profileReady={Boolean(customer)}
+              />
+            </div>
             {!initialFailure ? (
               customer ? (
                 <CustomerMetadataSection customer={customer} />

@@ -9,21 +9,31 @@ describe('Static Page schema', () => {
     await expect(
       schema.validate({
         slug: '?! / --',
-        title: { ar: '', en: '' },
-        content: { ar: '', en: '' },
+        title: { ar: 'Privacy', en: '' },
+        content: { ar: '<p>Privacy content</p>', en: '' },
         isPublished: false,
       })
     ).rejects.toThrow('Slug required')
   })
 
-  it('does not invent localized-field requiredness', async () => {
+  it('requires Arabic while allowing missing English', async () => {
     await expect(
       schema.validate({
         slug: 'صفحة',
-        title: { ar: '', en: '' },
-        content: { ar: '', en: '' },
+        title: { ar: 'Privacy', en: '' },
+        content: { ar: '<p>Privacy content</p>', en: '' },
         isPublished: false,
       })
     ).resolves.toMatchObject({ slug: 'صفحة' })
+  })
+  it.each(['', '<p><br></p>', '<p>&nbsp;</p>'])('rejects visually empty Arabic content: %s', async (content) => {
+    expect(
+      await schema.isValid({
+        slug: 'privacy',
+        title: { ar: 'Privacy', en: '' },
+        content: { ar: content, en: '' },
+        isPublished: false,
+      })
+    ).toBe(false)
   })
 })

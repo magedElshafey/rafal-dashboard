@@ -106,7 +106,7 @@ it('shows read-only VAT and launches despite a feed warning, then refreshes coun
   mount()
   expect(await screen.findByText('TEST-123')).toBeVisible()
   expect(screen.getByText('5% · VAT-inclusive')).toBeVisible()
-  expect(screen.getByText('Feed pending')).toBeVisible()
+  expect(screen.getByText('Product feed')).toBeVisible()
   expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
   const button = screen.getByRole('button', { name: 'Launch store' })
   expect(button).toBeEnabled()
@@ -115,6 +115,18 @@ it('shows read-only VAT and launches despite a feed warning, then refreshes coun
   await waitFor(() => expect(service.transition).toHaveBeenCalledWith('AE', 'launch', ''))
   await waitFor(() => expect(service.detail).toHaveBeenCalledTimes(2))
   expect(service.checklist).toHaveBeenCalledTimes(2)
+})
+
+it('uses asset flags and the shared View action to open country details', async () => {
+  vi.spyOn(service, 'list').mockResolvedValue([ae])
+  mount('/dashboard/settings/countries?country=sa')
+  const flag = await screen.findByRole('img', { name: ae.name.ar })
+  expect(flag).toHaveAttribute('src', expect.stringContaining('ae.svg'))
+  fireEvent.click(
+    screen.getByRole('button', { name: i18n.t('dashboard.countryManagement.viewNamed', { name: ae.name.ar }) })
+  )
+  expect(await screen.findByText('TEST-123')).toBeVisible()
+  expect(service.detail).toHaveBeenCalledWith('AE', expect.any(AbortSignal))
 })
 
 it('blocks unmapped Odoo and leaves both VAT values unavailable', async () => {

@@ -24,7 +24,7 @@ import { bannerPositions } from '../types/banner.types'
 const FORM_ID = 'banner-form'
 
 function toPayload(values: BannerFormValues): BannerPayload {
-  const position = bannerPositions.find(position => position === values.position)
+  const position = bannerPositions.find((position) => position === values.position)
   if (!position || !getBannerDestinationType(values)) throw new Error('Invalid banner destination or position')
   const replacementImage = values.image.files[0]
   return {
@@ -38,6 +38,8 @@ function toPayload(values: BannerFormValues): BannerPayload {
     is_active: values.is_active,
     sort_order: values.sort_order,
     ...(replacementImage ? { image: replacementImage } : {}),
+    ...(values.englishImage?.files[0] ? { image_en: values.englishImage.files[0] } : {}),
+    ...(values.englishImage?.removedExistingIds.length ? { remove_image_en: true } : {}),
   }
 }
 
@@ -86,6 +88,7 @@ export function BannerDrawer({ open, mode, bannerId, onOpenChange }: BannerDrawe
         is_active: response.data.is_active,
         sort_order: response.data.sort_order,
         image: { files: [], removedExistingIds: [] },
+        englishImage: { files: [], removedExistingIds: [] },
       })
       onOpenChange(false)
     } finally {

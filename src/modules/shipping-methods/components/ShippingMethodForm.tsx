@@ -1,6 +1,7 @@
 import { useMemo, type BaseSyntheticEvent } from 'react'
 import { useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormCheckbox, FormInput, FormSortOrder } from '@/components/form'
@@ -153,19 +154,19 @@ export function ShippingMethodForm({
           disabled={isSubmitting}
         />
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormInput
-            name="name.ar"
-            label={t('shippingMethods.fields.nameAr')}
-            dir="rtl"
-            required
-            disabled={isSubmitting}
-          />
-          <FormInput
-            name="name.en"
-            label={t('shippingMethods.fields.nameEn')}
-            dir="ltr"
-            required
-            disabled={isSubmitting}
+          <ContentLanguageFields
+            arabic={
+              <FormInput
+                name="name.ar"
+                label={t('shippingMethods.fields.nameAr')}
+                dir="rtl"
+                required
+                disabled={isSubmitting}
+              />
+            }
+            english={
+              <FormInput name="name.en" label={t('shippingMethods.fields.nameEn')} dir="ltr" disabled={isSubmitting} />
+            }
           />
         </div>
       </section>
@@ -178,19 +179,24 @@ export function ShippingMethodForm({
           {t('shippingMethods.sections.duration')}
         </h2>
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormInput
-            name="etaLabel.ar"
-            label={t('shippingMethods.fields.etaLabelAr')}
-            dir="rtl"
-            required
-            disabled={isSubmitting}
-          />
-          <FormInput
-            name="etaLabel.en"
-            label={t('shippingMethods.fields.etaLabelEn')}
-            dir="ltr"
-            required
-            disabled={isSubmitting}
+          <ContentLanguageFields
+            arabic={
+              <FormInput
+                name="etaLabel.ar"
+                label={t('shippingMethods.fields.etaLabelAr')}
+                dir="rtl"
+                required
+                disabled={isSubmitting}
+              />
+            }
+            english={
+              <FormInput
+                name="etaLabel.en"
+                label={t('shippingMethods.fields.etaLabelEn')}
+                dir="ltr"
+                disabled={isSubmitting}
+              />
+            }
           />
         </div>
       </section>

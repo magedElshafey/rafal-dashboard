@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Routes } from '@/routes/routes'
+import { useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 import type { ContactMessage } from '../types/contact-message.types'
 import {
   ContactMessageAccount,
@@ -33,6 +34,7 @@ export function ContactMessagesList({
   disabled: boolean
 }) {
   const { t } = useTranslation()
+  const code = useDashboardCountry()?.code
   const values = (message: ContactMessage) => [
     <ContactMessageText value={message.name} />,
     <div className="space-y-1 break-all">
@@ -66,7 +68,7 @@ export function ContactMessagesList({
     <div className="flex gap-1">
       <Button asChild variant="ghost" size="icon">
         <Link
-          to={Routes.contactMessageDetailPath(message.id)}
+          to={Routes.contactMessageDetailPath(message.id) + (code ? withCountry('', code) : '')}
           aria-label={t('contactMessages.viewNamed', { id: message.id })}
         >
           <Eye aria-hidden="true" />

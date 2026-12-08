@@ -1,19 +1,21 @@
 import { useState, useRef, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
+import { CircleFlag } from 'react-circle-flags'
+import { Eye } from 'lucide-react'
+import { DashboardCardActions } from '@/components/shared/dashboard/molecules/DashboardCardAction/DashboardCardAction'
+import { DashboardCard } from '@/components/shared/dashboard/atoms/DashboardCard'
+import {
+  ResponsiveDataFact,
+  ResponsiveDataTable,
+  ResponsiveDataTableRow,
+} from '@/components/shared/data-display/ResponsiveDataLayout'
 import { useTranslation } from 'react-i18next'
 import { isAxiosError } from 'axios'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import {
-  Table,
-  ShadcnTableBody as TableBody,
-  TableCell,
-  TableHead,
-  ShadcnTableHeader as TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
 import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
 import { RouteLoadingFallback } from '@/components/shared/RouteLoadingFallback'
@@ -55,11 +57,11 @@ function CountryStatus({ status }: { status: ManagedCountry['status'] }) {
 }
 
 function CountryName({ country }: { country: ManagedCountry }) {
-  const flag = String.fromCodePoint(...Array.from(country.code, (letter) => letter.charCodeAt(0) + 127397))
   return (
-    <>
-      <span aria-hidden="true">{flag}</span> {country.name.ar}
-    </>
+    <span className="inline-flex items-center gap-2">
+      <CircleFlag countryCode={country.code.toLowerCase()} height={24} width={24} aria-label={country.name.ar} />
+      {country.name.ar}
+    </span>
   )
 }
 
@@ -158,6 +160,7 @@ function CreateCountry({ countries }: { countries: ManagedCountry[] }) {
 
 function CountryList() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const link = useCountryLink(Routes.countries)
   const query = useQuery({ queryKey: ['country-management', 'list'], queryFn: ({ signal }) => service.list(signal) })
   return (
@@ -171,53 +174,57 @@ function CountryList() {
       ) : query.isError ? (
         <QueryStateNotice kind="loading-error" isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
       ) : (
-        <Table aria-label={t('dashboard.countryManagement.title')}>
-          <TableHeader>
+        <ResponsiveDataTable
+          aria-label={t('dashboard.countryManagement.title')}
+          columns={['name', 'code', 'currency', 'status', 'main', 'odoo', 'details'].map((field) => ({
+            id: field,
+            header: t(`dashboard.countryManagement.${field}`),
+          }))}
+        >
+          {!query.data.length && (
             <TableRow>
-              {['name', 'code', 'currency', 'status', 'main', 'odoo', 'details'].map((field) => (
-                <TableHead key={field}>{t(`dashboard.countryManagement.${field}`)}</TableHead>
-              ))}
+              <TableCell colSpan={7}>{t('dashboard.countryManagement.empty')}</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {!query.data.length && (
-              <TableRow>
-                <TableCell colSpan={7}>{t('dashboard.countryManagement.empty')}</TableCell>
-              </TableRow>
-            )}
-            {query.data.map((country) => (
-              <TableRow key={country.code}>
-                <TableCell>
-                  <CountryName country={country} />
-                </TableCell>
-                <TableCell>
-                  <bdi>{country.code}</bdi>
-                </TableCell>
-                <TableCell>
-                  <bdi>{country.currency}</bdi>
-                </TableCell>
-                <TableCell>
-                  <CountryStatus status={country.status} />
-                </TableCell>
-                <TableCell>{country.is_main ? t('dashboard.countryManagement.main') : '—'}</TableCell>
-                <TableCell>
-                  {t(
-                    country.odoo.mapping_complete && country.odoo.has_company
-                      ? 'dashboard.countryManagement.complete'
-                      : 'dashboard.countryManagement.incomplete'
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Button asChild variant="outline">
-                    <Link to={link.replace(Routes.countries, Routes.countryDetailPath(country.code))}>
-                      {t('dashboard.countryManagement.details')}
-                    </Link>
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+          )}
+          {query.data.map((country) => (
+            <ResponsiveDataTableRow key={country.code} className="[&>td]:text-start [&>td]:px-5 [&>td]:py-4">
+              <TableCell>
+                <CountryName country={country} />
+              </TableCell>
+              <TableCell>
+                <bdi>{country.code}</bdi>
+              </TableCell>
+              <TableCell>
+                <bdi>{country.currency}</bdi>
+              </TableCell>
+              <TableCell>
+                <CountryStatus status={country.status} />
+              </TableCell>
+              <TableCell>{country.is_main ? t('dashboard.countryManagement.main') : '—'}</TableCell>
+              <TableCell>
+                {t(
+                  country.odoo.mapping_complete && country.odoo.has_company
+                    ? 'dashboard.countryManagement.complete'
+                    : 'dashboard.countryManagement.incomplete'
+                )}
+              </TableCell>
+              <TableCell>
+                <DashboardCardActions
+                  triggerLabel={t('dashboard.countryManagement.details')}
+                  actions={[
+                    {
+                      id: 'view',
+                      label: t('dashboard.countryManagement.details'),
+                      accessibleLabel: t('dashboard.countryManagement.viewNamed', { name: country.name.ar }),
+                      icon: Eye,
+                      onClick: () => navigate(link.replace(Routes.countries, Routes.countryDetailPath(country.code))),
+                    },
+                  ]}
+                />
+              </TableCell>
+            </ResponsiveDataTableRow>
+          ))}
+        </ResponsiveDataTable>
       )}
     </main>
   )
@@ -366,14 +373,15 @@ function CountryDetail({ code }: { code: string }) {
           </Button>
         }
       />
-      <dl className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-4">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-muted-foreground">{t(`dashboard.countryManagement.${label}`)}</dt>
-            <dd className="break-words">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <DashboardCard padding="lg">
+        <dl className="grid gap-x-8 gap-y-6 text-start sm:grid-cols-2 lg:grid-cols-4">
+          {facts.map(([label, value]) => (
+            <ResponsiveDataFact key={label} label={t(`dashboard.countryManagement.${label}`)}>
+              {value}
+            </ResponsiveDataFact>
+          ))}
+        </dl>
+      </DashboardCard>
       {!mapped && <p>{t('dashboard.countryManagement.integrationPending')}</p>}
       {country.odoo.warning && <p role="status">{country.odoo.warning}</p>}
       <section className="space-y-3 rounded-xl border bg-card p-5">
@@ -395,11 +403,16 @@ function CountryDetail({ code }: { code: string }) {
                   : 'dashboard.countryManagement.notReady'
               )}
             </p>
-            <ul className="divide-y">
+            <ul className="divide-y divide-border">
               {checklist.data.items.map((item) => (
-                <li key={item.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>{item.description}</span>
-                  <div className="flex flex-wrap items-center gap-2">
+                <li
+                  key={item.code}
+                  className="grid gap-3 py-4 text-start sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-center"
+                >
+                  <span>
+                    {t(`dashboard.countryManagement.checks.${item.code}`, { defaultValue: item.description })}
+                  </span>
+                  <div className="grid grid-cols-3 items-center gap-2">
                     <Badge variant={item.state === 'pass' ? 'success' : 'outline'}>
                       {t(`dashboard.countryManagement.${item.state}`)}
                     </Badge>

@@ -24,11 +24,21 @@ import type { Banner } from '@/modules/banners/types/banner.types'
 import { bannerFilterNames, readBannersFilters } from '@/modules/banners/utils/banner-filters'
 import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
+import { useSearchParams } from 'react-router-dom'
 
 function BannersContent() {
   const { t, i18n } = useTranslation()
   const { forwardQuery } = useQuery()
   const drawer = useEntityFormDrawer<number>()
+  const [search] = useSearchParams()
+  const editId = Number(search.get('edit'))
+  const openedEdit = useRef<number | null>(null)
+  useEffect(() => {
+    if (Number.isSafeInteger(editId) && editId > 0 && openedEdit.current !== editId) {
+      openedEdit.current = editId
+      drawer.openEdit(editId)
+    }
+  }, [editId, drawer])
   const filters = readBannersFilters(forwardQuery)
   const bannersQuery = useBanners(filters)
   const deleteBanner = useDeleteBanner()

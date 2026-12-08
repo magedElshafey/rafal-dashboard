@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { OrderStatusBadge } from '@/modules/orders/components/OrderStatusBadge'
 import { Routes } from '@/routes/routes'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { ReturnRequest } from '../types/return-request.types'
 import { ReturnRequestAudit } from './ReturnRequestAudit'
@@ -14,9 +15,10 @@ import { ReturnRequestStatusBadge } from './ReturnRequestStatusBadge'
 
 export function ReturnRequestBackLink() {
   const { t } = useTranslation()
+  const back = useCountryLink(Routes.returnRequests)
   return (
     <Button variant="outline" asChild>
-      <Link to={Routes.returnRequests}>{t('returnRequests.back')}</Link>
+      <Link to={back}>{t('returnRequests.back')}</Link>
     </Button>
   )
 }

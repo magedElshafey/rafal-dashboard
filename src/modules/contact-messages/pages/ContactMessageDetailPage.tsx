@@ -7,6 +7,8 @@ import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/Dashboa
 import { QueryStateBoundary } from '@/components/shared/query-state'
 import { Button } from '@/components/ui/button'
 import { Routes } from '@/routes/routes'
+import { useDashboardCountry, useCountryLink } from '@/modules/countries/dashboard-country'
+import { scopedKey } from '@/modules/countries/country-operation'
 import { ContactMessageDeleteDialog } from '../components/ContactMessageDeleteDialog'
 import { ContactMessageDetailsLayout } from '../components/ContactMessageDetailsLayout'
 import { ContactMessageStatusForm } from '../components/ContactMessageStatusForm'
@@ -17,8 +19,10 @@ import type { ContactMessage } from '../types/contact-message.types'
 function Content({ message, uncertain }: { message: ContactMessage; uncertain: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const code = useDashboardCountry()?.code
+  const back = useCountryLink(Routes.contactMessages)
   const [deleting, setDeleting] = useState(false)
-  const pending = useIsMutating({ mutationKey: contactMessagesKeys.mutation(message.id) }) > 0
+  const pending = useIsMutating({ mutationKey: scopedKey(contactMessagesKeys.mutation(message.id), code) }) > 0
   return (
     <>
       <ContactMessageDetailsLayout
@@ -41,7 +45,7 @@ function Content({ message, uncertain }: { message: ContactMessage; uncertain: b
           disabled={uncertain}
           requireDetail
           onClose={() => setDeleting(false)}
-          onDeleted={() => navigate(Routes.contactMessages, { replace: true })}
+          onDeleted={() => navigate(back, { replace: true })}
         />
       ) : null}
     </>
@@ -87,13 +91,14 @@ function Detail({ id }: { id: number }) {
   )
 }
 export default function ContactMessageDetailPage() {
+  const back = useCountryLink(Routes.contactMessages)
   const { id: rawId } = useParams()
   const id = rawId && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : NaN
   const { t } = useTranslation()
   return (
     <main className="min-w-0 space-y-4">
       <Button variant="outline" asChild>
-        <Link to={Routes.contactMessages}>{t('contactMessages.back')}</Link>
+        <Link to={back}>{t('contactMessages.back')}</Link>
       </Button>
       {Number.isSafeInteger(id) ? <Detail id={id} /> : <NotFound />}
     </main>

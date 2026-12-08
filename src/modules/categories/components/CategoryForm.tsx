@@ -2,6 +2,7 @@ import type { BaseSyntheticEvent, ReactNode } from 'react'
 import { useMemo } from 'react'
 import { type UseFormReturn, useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormCheckbox } from '@/components/form/FormCheckbox'
@@ -132,10 +133,11 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
       onFormStateChange={({ isDirty }) => onDirtyChange(isDirty)}
       onSubmit={handleSubmit}
     >
-      <div className="grid gap-5">
-        <FormInput name="name.ar" label={t('categories.fields.nameAr')} dir="rtl" required autoFocus />
-        <FormInput name="name.en" label={t('categories.fields.nameEn')} dir="ltr" required />
-      </div>
+      <ContentLanguageFields
+        shared
+        arabic={<FormInput name="name.ar" label={t('categories.fields.nameAr')} dir="rtl" required autoFocus />}
+        english={<FormInput name="name.en" label={t('categories.fields.nameEn')} dir="ltr" />}
+      />
       <FormSelect
         name="parent_id"
         label={t('categories.fields.parent')}
@@ -175,10 +177,11 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
       </MainCategoryOnly>
 
       <MainCategoryOnly>
-        <div className="grid gap-5">
-          <FormTextArea name="description.ar" label={t('categories.fields.descriptionAr')} dir="rtl" />
-          <FormTextArea name="description.en" label={t('categories.fields.descriptionEn')} dir="ltr" />
-        </div>
+        <ContentLanguageFields
+          shared
+          arabic={<FormTextArea name="description.ar" label={t('categories.fields.descriptionAr')} dir="rtl" />}
+          english={<FormTextArea name="description.en" label={t('categories.fields.descriptionEn')} dir="ltr" />}
+        />
       </MainCategoryOnly>
 
       <div className="grid items-start gap-5">

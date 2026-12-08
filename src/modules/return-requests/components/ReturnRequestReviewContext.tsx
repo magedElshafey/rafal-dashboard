@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { OrderStatusBadge } from '@/modules/orders/components/OrderStatusBadge'
 import { Routes } from '@/routes/routes'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 import type { ReturnRequest } from '../types/return-request.types'
 import { returnRequestIdentityLabel, returnRequestReasonLabel } from '../utils/return-request-presentation'
 import { ReturnRequestDetailsFacts, ReturnRequestDetailsSection } from './ReturnRequestDetailsSection'
@@ -40,6 +41,8 @@ export function ReturnRequestReason({ request }: { request?: ReturnRequest }) {
 
 export function ReturnRequestRelationships({ request }: { request?: ReturnRequest }) {
   const { t } = useTranslation()
+  const orderLink = useCountryLink(Routes.orderDetailPath(request?.order.id ?? 0))
+  const customerLink = useCountryLink(Routes.customerDetailPath(request?.user.id ?? 0))
   const customerName = request?.user.name.trim()
   const customerIdentity = request
     ? returnRequestIdentityLabel(
@@ -69,7 +72,7 @@ export function ReturnRequestRelationships({ request }: { request?: ReturnReques
           <Button variant="outline" asChild>
             <Link
               className="max-w-full whitespace-normal"
-              to={Routes.orderDetailPath(request.order.id)}
+              to={orderLink}
               aria-label={t('returnRequests.workspace.viewOrderNamed', { number: request.order.orderNumber })}
             >
               {t('returnRequests.workspace.viewOrder')}
@@ -85,7 +88,7 @@ export function ReturnRequestRelationships({ request }: { request?: ReturnReques
           <Button variant="outline" asChild>
             <Link
               className="max-w-full whitespace-normal"
-              to={Routes.customerDetailPath(request.user.id)}
+              to={customerLink}
               aria-label={t('returnRequests.workspace.viewCustomerNamed', { name: customerIdentity })}
             >
               {t('returnRequests.workspace.viewCustomer')}

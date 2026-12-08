@@ -15,6 +15,7 @@ import type { Settings } from '@/modules/settings/types/settings.types'
 import { DashboardCountry } from './dashboard-country'
 import type { Country } from './country-contract'
 import { useCountryOperationMutation } from './country-operation'
+import { useIsMutating } from '@tanstack/react-query'
 
 const http = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/utils/http', () => ({ $http: http }))
@@ -34,6 +35,35 @@ const ae: Country = { ...sa, code: 'AE', currency: 'AED' }
 afterEach(() => {
   vi.restoreAllMocks()
   useAuth.setState({ countryProfile: null, isAuthenticated: false })
+})
+
+it('preserves scoped mutation keys used by contact pending-action locks', async () => {
+  let finish!: () => void
+  const key = ['contact-messages', 'country', 'AE', 'mutation', 3]
+  function Editor() {
+    const count = useIsMutating({ mutationKey: key })
+    const mutation = useCountryOperationMutation(undefined, {
+      mutationKey: key,
+      mutationFn: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    })
+    return (
+      <button disabled={count > 0} onClick={() => mutation.mutate(undefined)}>
+        Write
+      </button>
+    )
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Editor />
+    </QueryClientProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Write' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Write' })).toBeDisabled())
+  await act(async () => finish())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Write' })).toBeEnabled())
 })
 
 it('scopes existing operational requests and keeps legacy requests free of a country', async () => {

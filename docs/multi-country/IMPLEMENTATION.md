@@ -1,5 +1,49 @@
 # Multi-country dashboard implementation
 
+## Sprint 03 continuation (2026-12-08)
+
+Continued on existing `dev` at `01b40bce20c35913243f9ebdd1b8eee0d859e57e`, verified against remote `dev`. This section supersedes the historical route inventory below. No commits, pushes, merges or deployments were made.
+
+### Implemented behavior
+
+- Country Management reuses `ResponsiveDataTable`, `DashboardCardActions` View, `DashboardCard`/`ResponsiveDataFact`, badges and `CircleFlag`. Local logical table alignment fixes RTL. Known checklist codes are localized; arbitrary backend descriptions remain backend text. All five polish items (table, action, details, flags, checklist) are implemented; desktop/mobile and theme visual acceptance remains deferred.
+- Banners, static/legal pages and coupons use `countryRequest`, scoped query identities and `useCountryOperationMutation`. Existing home positions/order and publication flags remain. Banner product options use country offer reads; category identities remain shared. Backend publishing/copy must reject unavailable product destinations.
+- `ContentCopyDialog` composes Dialog, FormWrapper and FormMultiSelect. It displays source country, limits targets to assignments, rechecks access at submit/response, calls one atomic command and invalidates only destination domains. No multi-request cloning or silent overwrite.
+- `ContentLanguageFields` composes AppTabs and existing fields. Both locales stay mounted to preserve drafts; invalid hidden panels become visible after submit. Shared English fields require exact `translations.manage`. English banner artwork is independent. Missing translations come from backend counts/pages, not a client-wide download.
+- Minimal Announcement: country singleton text/link/visibility. Missing Translations: existing list/query-state conventions, counts, pagination and editor links. Products/categories/pages use routes; banners/coupons/shipping use `?edit=id`; announcement opens its singleton. Unsupported template editors show unavailable.
+- Returns and Contact Messages scope reads/writes/freshness/cache operations; contact mutation keys preserve pending locks. Customer identity stays shared, with a country-keyed Orders panel and original order currency. Product reviews stay shared.
+- Newly operational forms remount on country switches. Page-create/contact-delete navigation is suppressed after unmount. Reconciliation retains originating country/session. No reloads or unrelated-country invalidations.
+
+### Current gates and integration limits
+
+Newly open outside SA: Banners, Static Pages, Coupons, Returns, Contact Messages, shared Reviews, Missing Translations, Announcement and customer order history. Existing Sprint 02 routes remain open.
+
+Still gated outside SA: About Us, Store Ratings, Testimonials, Loyalty and Affiliates. Ratings link orders without confirmed origin-country projection. About Us/contact information and Testimonials need ownership contracts. Current Settings contain no contact-info fields. Separate home sections, SEO fields, payment display/configuration, notification templates, financial reporting/exports and Odoo/payment/analytics configuration have no adequate frontend workflow. No invented CMS, feed generator or consolidated totals.
+
+The storefront repository owns the only `scripts/storefront-mock.mjs` on port 3111. Synthetic service/RTL tests do not prove Laravel authorization, atomic copying, publication or storefront propagation. Operational mock omissions remain approved deferrals. See BACKEND_HANDOFF.md for exact contracts and a minimal integrated scenario.
+
+### Sprint 03 automated validation
+
+- Final acceptance run: **188 passed, zero failed across 24 files**. Command: `yarn vitest run src/modules/countries src/modules/translations src/modules/announcements src/modules/banners src/modules/categories/pages/CategoriesPage.test.tsx src/modules/coupons/pages src/modules/coupons/schemas src/modules/shipping-methods/pages src/modules/shipping-methods/schemas --maxWorkers=2 --reporter=dot`.
+- Final review added three country-switch cases clearing drawer `edit` selections while preserving filters. The focused `DashboardCountryBoundary.test.tsx` rerun passed **8/8**, including those three additions. Country switcher also uses CircleFlag.
+- Copy/operation regression run passed **6/6**, including explicit item permission, confirmation, target revocation and contact pending locks. These tests are included in the acceptance set; counts are not additive.
+- The operational-module run had **383 passes / 11 failures**. Eight failures were outdated required-English/tab/Show assertions, corrected and included in the passing acceptance run. The remaining three Shipping Method mutation failures expect raw backend error messages. Returns, Contact Messages and Customers passed their suites in that run.
+- Shared product/category regression run had **90 passes / 6 failures**. The category RTL assertion was corrected and the entire category page suite subsequently passed in acceptance. Five Product Create/Edit failures expect server validation text. One Static Page form test similarly expects raw slug validation text. These **nine remaining message-expectation failures** are suspected baseline issues: the shared error/validation helpers and product error-handling paths are unchanged, but a pristine baseline replay was not completed. They are not hidden by weakened assertions, and no full-suite pass is claimed.
+- TypeScript and the production build passed; Vite retains its large-chunk advisory. Affected-file ESLint and formatting checks passed. No dependencies were added.
+- Browser E2E, visual review and storefront propagation were not executed: no Playwright/Puppeteer runner is installed and no browser automation tool is connected. Existing Vitest/RTL mocks exercise the proposed contracts. Shared mock/Laravel integration remains pending, not a verified production result.
+
+### Deferred manual QA checklist
+
+Developer reports all eight lifecycle integration checks passed. Remaining checks stay deferred until after working hours:
+
+1. Arabic RTL list/detail, Windows flags, keyboard View, checklist alignment, narrow viewport and light/dark themes.
+2. Edit one SA/AE banner/page/announcement; refresh matching storefront and prove the other country unchanged. Check independent publish/unpublish and English artwork suppression.
+3. Copy to authorized destinations: draft records, distinct IDs, unchanged source, collision rejection, unavailable-product validation. Revoke a target while dialog/write is pending.
+4. Preserve Arabic when editing/clearing English; required errors reveal their tab. Check exact permission, report counts/pages/edit links and English feed exclusion.
+5. Switch countries with content/return/message drafts and writes pending; revoke assignments or replace session. Confirm source-only cache updates, no stale navigation and pending contact locks.
+6. Returns/customer history show correct country and original order currency. Shared reviews/profile remain shared; gated routes issue no feature requests.
+7. Retain Sprint 02 deferred checks: sale-price isolation, product availability, create country and permission enforcement. Do not repeat accepted lifecycle checks without evidence of regression.
+
 The private dashboard outlet resolves country context after profile verification. The selector preserves search parameters and writes a history entry. Canonicalization replaces the current history entry. Sidebar and Orders links carry the country. Links without a country use the tab's last authorized setting, then the last setting saved in local storage for that staff ID, then the profile default. A new sign-in clears the tab hint and keeps the long-lived preference. Changing the selection in another tab leaves existing URLs intact. Browser preferences are hints and the profile determines access.
 
 A non-secret per-staff marker records that a verified profile has previously supplied country claims. If a later profile omits all country fields, the dashboard blocks the workspace and offers a retry. A managed staff edit requires a valid assignment in the detail response before it enables the form.

@@ -14,7 +14,8 @@ export function useDeleteShippingMethod() {
   const { t } = useTranslation()
   return useCountryOperationMutation(code, {
     mutationFn: (id: number) => (code ? shippingMethodsService.delete(id, code) : shippingMethodsService.delete(id)),
-    onSuccess: async () => {
+    onSuccess: async (_data, id) => {
+      queryClient.removeQueries({ queryKey: scopedKey(['shipping-methods', 'detail', id], code), exact: true })
       await queryClient.invalidateQueries({ queryKey: scopedKey(shippingMethodsKeys.lists(), code) })
       toast.success(t('shippingMethods.feedback.deleted'))
     },

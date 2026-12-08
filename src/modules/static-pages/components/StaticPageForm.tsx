@@ -24,6 +24,9 @@ import {
 } from '@/modules/static-pages/utils/static-page.utils'
 import { Routes } from '@/routes/routes'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
+import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 
 export const EMPTY_STATIC_PAGE_FORM_VALUES: StaticPageFormValues = {
   slug: '',
@@ -90,13 +93,21 @@ function SlugField({ disabled }: { disabled: boolean }) {
 
 export function StaticPageForm(props: Props) {
   const { t } = useTranslation()
+  const back = useCountryLink(Routes.staticPages)
   const submissionLockRef = useRef(false)
   const [formState, setFormState] = useState({ isDirty: false, isValid: false })
   const initialValues = useMemo(
     () => (props.mode === 'edit' ? toStaticPageFormValues(props.page) : EMPTY_STATIC_PAGE_FORM_VALUES),
     [props]
   )
-  const schema = useMemo(() => createStaticPageSchema({ slugRequired: t('staticPages.validation.slugRequired') }), [t])
+  const schema = useMemo(
+    () =>
+      createStaticPageSchema({
+        slugRequired: t('staticPages.validation.slugRequired'),
+        arabicRequired: t('validations.required'),
+      }),
+    [t]
+  )
 
   const handleSubmit = async (values: StaticPageFormValues, methods: UseFormReturn<StaticPageFormValues>) => {
     if (submissionLockRef.current) return
@@ -136,36 +147,53 @@ export function StaticPageForm(props: Props) {
       className="space-y-5"
     >
       <DashboardCard className="space-y-5" padding="lg">
+        <ContentCountryLabel />
         <h2 className="text-lg font-semibold text-foreground">{t('staticPages.sections.basic')}</h2>
         <SlugField disabled={props.isSubmitting} />
         <FormSwitch name="isPublished" label={t('staticPages.fields.isPublished')} disabled={props.isSubmitting} />
       </DashboardCard>
 
-      <DashboardCard className="space-y-5" padding="lg">
-        <h2 className="text-lg font-semibold text-foreground">{t('staticPages.sections.arabic')}</h2>
-        <FormInput name="title.ar" label={t('staticPages.fields.titleAr')} dir="rtl" disabled={props.isSubmitting} />
-        <FormEditor
-          name="content.ar"
-          label={t('staticPages.fields.contentAr')}
-          dir="rtl"
-          disabled={props.isSubmitting}
-        />
-      </DashboardCard>
-
-      <DashboardCard className="space-y-5" padding="lg">
-        <h2 className="text-lg font-semibold text-foreground">{t('staticPages.sections.english')}</h2>
-        <FormInput name="title.en" label={t('staticPages.fields.titleEn')} dir="ltr" disabled={props.isSubmitting} />
-        <FormEditor
-          name="content.en"
-          label={t('staticPages.fields.contentEn')}
-          dir="ltr"
-          disabled={props.isSubmitting}
-        />
-      </DashboardCard>
+      <ContentLanguageFields
+        arabic={
+          <DashboardCard className="space-y-5" padding="lg">
+            <h2 className="text-lg font-semibold text-foreground">{t('staticPages.sections.arabic')}</h2>
+            <FormInput
+              name="title.ar"
+              label={t('staticPages.fields.titleAr')}
+              dir="rtl"
+              disabled={props.isSubmitting}
+              required
+            />
+            <FormEditor
+              name="content.ar"
+              label={t('staticPages.fields.contentAr')}
+              dir="rtl"
+              disabled={props.isSubmitting}
+            />
+          </DashboardCard>
+        }
+        english={
+          <DashboardCard className="space-y-5" padding="lg">
+            <h2 className="text-lg font-semibold text-foreground">{t('staticPages.sections.english')}</h2>
+            <FormInput
+              name="title.en"
+              label={t('staticPages.fields.titleEn')}
+              dir="ltr"
+              disabled={props.isSubmitting}
+            />
+            <FormEditor
+              name="content.en"
+              label={t('staticPages.fields.contentEn')}
+              dir="ltr"
+              disabled={props.isSubmitting}
+            />
+          </DashboardCard>
+        }
+      />
 
       <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
         <Button asChild variant="outline" size="lg">
-          <Link to={Routes.staticPages}>{t('staticPages.actions.cancel')}</Link>
+          <Link to={back}>{t('staticPages.actions.cancel')}</Link>
         </Button>
         <Button
           type="submit"

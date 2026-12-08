@@ -13,10 +13,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { OrderStatusBadge } from '@/modules/orders/components/OrderStatusBadge'
 import { orderMoneyLabel } from '@/modules/orders/utils/order-presentation'
 import { Routes } from '@/routes/routes'
+import { useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { CustomerOrderListItem } from '../types/customer.types'
 
 export function CustomerOrdersList({ orders }: { orders?: CustomerOrderListItem[] }) {
+  const code = useDashboardCountry()?.code
   const { t, i18n } = useTranslation()
   const locale = resolveAppLocale(i18n.language)
   const fields = ['number', 'status', 'items', 'total', 'payment', 'gift', 'placedAt']
@@ -24,7 +26,7 @@ export function CustomerOrdersList({ orders }: { orders?: CustomerOrderListItem[
   const identity = (order?: CustomerOrderListItem) =>
     order ? (
       <Link
-        to={Routes.orderDetailPath(order.id)}
+        to={Routes.orderDetailPath(order.id) + (code ? withCountry('', code) : '')}
         className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
         aria-label={t('orders.viewNamed', {
           number:

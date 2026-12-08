@@ -25,6 +25,11 @@ import { getLocalizedCouponValue } from '@/modules/coupons/utils/coupon.utils'
 import { couponFilterNames, readCouponsFilters, validCouponsDateRange } from '@/modules/coupons/utils/coupon-filters'
 import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
+import { useSearchParams } from 'react-router-dom'
+import { useQuery as useServerQuery } from '@tanstack/react-query'
+import { couponsService } from '../api/coupons.service'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey } from '@/modules/countries/country-operation'
 
 function CouponsContent() {
   const { t, i18n } = useTranslation()
@@ -36,6 +41,23 @@ function CouponsContent() {
   const alertRef = useRef<DeleteAlertRef>(null)
   const deleteLockRef = useRef(false)
   const [couponToEdit, setCouponToEdit] = useState<Coupon | null>(null)
+  const country = useDashboardCountry()
+  const [search] = useSearchParams()
+  const editId = Number(search.get('edit'))
+  const openedEdit = useRef<number | null>(null)
+  const editQuery = useServerQuery({
+    queryKey: scopedKey(['coupons', 'detail', editId], country?.code),
+    queryFn: ({ signal }) => couponsService.show(editId, signal, country?.code),
+    enabled: Number.isSafeInteger(editId) && editId > 0,
+    retry: false,
+  })
+  useEffect(() => {
+    if (editQuery.data && openedEdit.current !== editId) {
+      openedEdit.current = editId
+      setCouponToEdit(editQuery.data)
+      drawer.openEdit(editId)
+    }
+  }, [editId, editQuery.data, drawer])
   const [couponToDelete, setCouponToDelete] = useState<Coupon | null>(null)
   const [showFilterValidation, setShowFilterValidation] = useState(false)
   const coupons = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
@@ -99,6 +121,13 @@ function CouponsContent() {
   return (
     <main className="min-w-0 space-y-4">
       <DashboardPageHeader title={t('coupons.title')} actions={createButton} />
+      {editQuery.isError && (
+        <QueryStateNotice
+          kind="loading-error"
+          isRetrying={editQuery.isFetching}
+          onRetry={() => void editQuery.refetch()}
+        />
+      )}
       <FiltersWrapper
         showSearch={false}
         filterNames={couponFilterNames}

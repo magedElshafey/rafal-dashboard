@@ -1,5 +1,97 @@
 # Multi-country provisional API handoff
 
+## Sprint 03 additions (2026-12-08)
+
+These are provisional frontend contracts requiring Laravel/storefront agreement. Managed reads/writes use `X-Country-Code: AE`. Legacy Saudi calls without managed claims remain header-free. The header selects scope, not authorization: enforce assignment, item permission and record ownership, including by-ID requests; reject wrong-country records with 403/404.
+
+| Resource           | Paths/methods                                                                         | Extension                                                                                                                                                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Banners            | GET/POST `/dashboard/banners`; GET/PUT/DELETE `/dashboard/banners/:id`                | Existing multipart/envelopes, scoped. `title[ar]` required, `title[en]` optional. Add optional `image_en` file or `remove_image_en=1`; omission preserves EN image, replacement wins. Response adds nullable `image_en_url`. Arabic `image`, home placement/position, destinations, schedule, ordering and `is_active` retain existing behavior. |
+| Static/legal pages | GET/POST `/dashboard/pages`; GET/PUT `/dashboard/pages/:id`                           | Existing JSON/envelopes, scoped. Arabic title/content required; EN optional. `is_published` affects only this country. Preserve system flags.                                                                                                                                                                                                    |
+| Coupons            | GET/POST `/dashboard/coupons`; GET/PUT/DELETE `/dashboard/coupons/:id`                | Existing fields/envelopes, scoped. Provisional Show returns the same record as Index for report links. Arabic name required, EN optional. Server owns currency/eligibility.                                                                                                                                                                      |
+| Shipping           | GET `/dashboard/shipping-methods/:id`                                                 | Provisional Show for report links, same record/envelope as Index. Existing CRUD already scoped. EN name/ETA optional; AR required.                                                                                                                                                                                                               |
+| Returns            | GET `/dashboard/return-requests`, GET `/:id`, POST `/:id/approve`, POST `/:id/reject` | Existing filters/envelopes/decision body, scoped. Validate return/order ownership, preserve original currency and historical amounts.                                                                                                                                                                                                            |
+| Customer orders    | GET `/dashboard/customers/:id/orders?page=1`                                          | Existing pagination/order rows filtered by header country. Identity/detail/block/unblock remain shared.                                                                                                                                                                                                                                          |
+| Contact messages   | GET `/dashboard/contact-messages`, GET `/:id`, PATCH `/:id/status`, DELETE `/:id`     | Existing envelopes/filters, scoped counts and ownership. Status body example: `{ "status": "read" }`.                                                                                                                                                                                                                                            |
+
+Shared: product/category core, product reviews, staff/roles, customer identity and Blog. Settings keep Sprint 02 scope/read-only VAT and have no contact fields. Current Coupons have no product selector contract; none was invented.
+
+### Atomic copy
+
+POST `/dashboard/{banners|pages|coupons|announcements}/:id/copy`, source-country header. Proposed grants: `banners.create`, `pages.create`, `coupons.create`, or `announcements.manage`, plus source-read permission and every target assignment. Confirm exact existing Laravel action names before integration. Neither display roles nor `translations.manage` alone grant copying.
+
+Request:
+
+```json
+{ "target_country_codes": ["AE", "KW"], "conflict_policy": "reject" }
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "copies": [
+      { "id": 201, "country_code": "AE", "is_published": false },
+      { "id": 202, "country_code": "KW", "is_published": false }
+    ]
+  }
+}
+```
+
+Backend executes one transaction, validates all grants/product destinations, rejects duplicate/source targets and collisions (409, no partial writes), and creates independent globally distinct IDs/content. For active-flag resources, result `is_published:false` also means actual `is_active:false`. Source stays unchanged. Existing singleton announcement collisions must be rejected. Use 422 validation and 403 access errors. Country creation's legal copies remain a separate backend transaction.
+
+### Announcement singleton
+
+GET/PUT `/dashboard/announcement`, country header and exact proposed `announcements.manage` plus assignment. GET returns `{ "success": true, "data": null }` when no singleton exists. The frontend then starts an empty inactive draft; PUT creates or updates the country's singleton and returns its positive ID. Copy into a country with no singleton creates an independent inactive record; an existing singleton is a collision. PUT saves required AR text, optional EN text, optional relative/HTTPS link and visibility.
+
+```json
+{ "text": { "ar": "عرض جديد", "en": "" }, "link_url": "/products", "is_active": false }
+```
+
+```json
+{
+  "success": true,
+  "data": { "id": 12, "text": { "ar": "عرض جديد", "en": "" }, "link_url": "/products", "is_active": false }
+}
+```
+
+Storefront resolves its country/locale. Confirm singleton provisioning and copy collision semantics before production usage; no builder or multi-country frontend writes.
+
+### Missing translations
+
+GET `/dashboard/translations/missing?page=1`, exact `translations.manage`, managed-country header. Include shared (`country_code:null`) and selected-country owned records only. Counts cover all authorized matching records independently of current page.
+
+```json
+{
+  "success": true,
+  "data": {
+    "counts": [
+      { "type": "products", "count": 34 },
+      { "type": "banners", "count": 1 }
+    ],
+    "records": [
+      { "id": 7, "type": "products", "title": "منتج", "country_code": null, "missing_fields": ["name.en"] },
+      { "id": 9, "type": "banners", "title": "عرض", "country_code": "AE", "missing_fields": ["image_en_url"] }
+    ]
+  },
+  "meta": { "current_page": 1, "last_page": 3, "total": 35 }
+}
+```
+
+Types: `products`, `categories`, `banners`, `pages`, `coupons`, `shipping-methods`, `announcements`, `templates`. Positive integer IDs. No template editor exists; links show unavailable. Backend defines which optional fields count as missing and excludes unauthorized records/counts. Frontend rejects wrong-country rows or mismatched pages.
+
+Shared English edits require `translations.manage` plus existing item update authorization. Country content retains item action grants. Preserve manual English during Arabic-only/Odoo synchronization. Storefront owns Arabic text fallback. English feeds exclude missing `name.en`; English banners without artwork stay hidden. Reject publishing unavailable product links per country.
+
+### Shared mock and backend dependencies
+
+Storefront owns the only mock (`scripts/storefront-mock.mjs`, port 3111). No second server, MSW or dependencies added. Lifecycle integration is developer-confirmed; operational omissions remain approved deferrals. These contracts are the coordination handoff; no external agent message or live content mutation is claimed.
+
+Minimal proposed scenario: independent SA banner 9/AE banner 19, one product available in both, synthetic assigned staff with item grants and `translations.manage`, optional EN artwork and one report page. Support banner GET/PUT and copy only as needed. Edit AE, refresh AE storefront, prove SA unchanged; copy to an empty target and confirm inactive state. Use service mocks for collision/permission/artwork cases until endpoints exist. Browser/storefront propagation is still deferred.
+
+Pending contracts: contact information/About Us, rating-linked order country, Testimonials, separate home sections, SEO, payment display/configuration, notification templates, reports/exports and integrations. Loyalty/Affiliates stay SA-only. Laravel must enforce assignments/actions, atomic copy, provisioning, destination eligibility, publication/audit, Odoo English preservation and feed exclusion before production acceptance.
+
 Run the storefront repository's `scripts/storefront-mock.mjs`. Set `VITE_API_BASE_URL=http://127.0.0.1:3111` for dashboard development and restart Vite. Configure CORS for the dashboard origin and allow `Authorization`, `Content-Type`, `Default-Language`, `Accept-Language`, `X-Locale`, and `X-Country-Code`. Use synthetic accounts and tokens exclusively.
 
 | Endpoint                                                                                                                     | Provisional contract                                                                                                                                                                                                                                                                                                  |

@@ -1,4 +1,5 @@
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 import {
   contactMessageDeleteEnvelopeSchema,
   contactMessageIdSchema,
@@ -32,11 +33,13 @@ export const contactMessagesService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: ContactMessagesFilters = emptyContactMessagesFilters
+    filters: ContactMessagesFilters = emptyContactMessagesFilters,
+    countryCode?: string
   ): Promise<PaginatedData<ContactMessage, ContactMessagesMeta>> {
     contactMessageIdSchema.parse(page)
     const response = await $http.get({
       url: baseUrl,
+      ...countryRequest(countryCode),
       query: { ...serializeContactMessagesFilters(filters), page },
       signal,
       suppressErrorNotification: true,
@@ -63,22 +66,33 @@ export const contactMessagesService = {
       },
     }
   },
-  async show(id: number, signal?: AbortSignal) {
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
     contactMessageIdSchema.parse(id)
-    const response = await $http.get({ url: `${baseUrl}/${id}`, signal, suppressErrorNotification: true })
+    const response = await $http.get({
+      url: `${baseUrl}/${id}`,
+      signal,
+      ...countryRequest(countryCode),
+      suppressErrorNotification: true,
+    })
     return assertIdentity(normalizeContactMessage(contactMessageShowEnvelopeSchema.parse(response.data).data), id)
   },
-  async updateStatus(id: number, status: ContactMessageWritableStatus) {
+  async updateStatus(id: number, status: ContactMessageWritableStatus, countryCode?: string) {
     contactMessageIdSchema.parse(id)
     const value = contactMessageWritableStatusSchema.parse(status)
-    const response = await $http.patch({ url: `${baseUrl}/${id}/status`, data: { status: value }, ...mutationOptions })
+    const response = await $http.patch({
+      url: `${baseUrl}/${id}/status`,
+      data: { status: value },
+      ...mutationOptions,
+      ...countryRequest(countryCode),
+    })
     const envelope = contactMessageStatusEnvelopeSchema.parse(response.data)
     return { detail: assertIdentity(normalizeContactMessage(envelope.data), id), message: envelope.message?.trim() }
   },
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     contactMessageIdSchema.parse(id)
     const response = await $http.delete({
       url: `${baseUrl}/${id}`,
+      ...countryRequest(countryCode),
       suppressErrorNotification: true,
       suppressForbiddenRedirect: true,
     })

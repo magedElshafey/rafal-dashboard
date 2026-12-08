@@ -21,10 +21,13 @@ import { readPagesFilters, staticPageFilterNames } from '@/modules/static-pages/
 import { Routes } from '@/routes/routes'
 import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
+import { useCountryLink, useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 
 function StaticPagesContent() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const country = useDashboardCountry()
+  const createLink = useCountryLink(Routes.staticPageNew)
   const { forwardQuery } = useQuery()
   const filters = readPagesFilters(forwardQuery)
   const query = useStaticPages(filters)
@@ -43,7 +46,7 @@ function StaticPagesContent() {
   )
   const createAction = (
     <Button asChild>
-      <Link to={Routes.staticPageNew}>
+      <Link to={createLink}>
         <Plus aria-hidden="true" />
         {t('staticPages.actions.createPage')}
       </Link>
@@ -100,7 +103,12 @@ function StaticPagesContent() {
               />
             }
           >
-            <StaticPagesList pages={pages} onEdit={(page) => navigate(Routes.staticPageEditPath(page.id))} />
+            <StaticPagesList
+              pages={pages}
+              onEdit={(page) =>
+                navigate(Routes.staticPageEditPath(page.id) + (country ? withCountry('', country.code) : ''))
+              }
+            />
             {query.isFetchNextPageError ? (
               <div className="p-4">
                 <QueryStateNotice

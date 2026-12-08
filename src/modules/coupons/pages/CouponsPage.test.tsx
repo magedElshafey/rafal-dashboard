@@ -258,12 +258,13 @@ describe('CouponsPage', () => {
   })
 
   it('uses an Index row snapshot for Edit and preserves dirty values through refetch and failure', async () => {
+    const show = vi.spyOn(couponsService, 'show')
     const update = vi.spyOn(couponsService, 'update').mockRejectedValueOnce(new Error('raw backend detail'))
     const client = renderPage()
     const user = userEvent.setup()
     await screen.findAllByText('Welcome')
     await openAction(user, 'Edit')
-    expect(couponsService).not.toHaveProperty('show')
+    expect(show).not.toHaveBeenCalled()
     const code = screen.getByRole('textbox', { name: /^Code/ })
     expect(code).toHaveValue('WELCOME')
     await user.clear(code)

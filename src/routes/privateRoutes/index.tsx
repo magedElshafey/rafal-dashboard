@@ -33,6 +33,8 @@ const RegionsPage = lazy(() => import('@/modules/regions/pages/RegionsPage'))
 const CitiesPage = lazy(() => import('@/modules/cities/pages/CitiesPage'))
 const SettingsPage = lazy(() => import('@/modules/settings/pages/SettingsPage'))
 const CountryManagementPage = lazy(() => import('@/modules/countries/CountryManagementPage'))
+const TranslationsPage = lazy(() => import('@/modules/translations/TranslationsPage'))
+const AnnouncementPage = lazy(() => import('@/modules/announcements/AnnouncementPage'))
 const LoyaltySettingsPage = lazy(() => import('@/modules/loyalty/pages/LoyaltySettingsPage'))
 const ShippingMethodsPage = lazy(() => import('@/modules/shipping-methods/pages/ShippingMethodsPage'))
 const ProductsPage = lazy(() => import('@/modules/products/pages/ProductsPage'))
@@ -99,6 +101,8 @@ export const PrivateRoutes: RouteObject[] = [
       { path: Routes.cities, Component: CitiesPage },
       { path: Routes.settings, Component: SettingsPage },
       { path: Routes.countries, Component: CountryManagementPage },
+      { path: Routes.translations, Component: TranslationsPage },
+      { path: Routes.announcement, Component: AnnouncementPage },
       { path: Routes.countryDetail, Component: CountryManagementPage },
       { path: Routes.loyaltySettings, Component: LoyaltySettingsPage },
       { path: Routes.shippingMethods, Component: ShippingMethodsPage },

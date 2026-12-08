@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -8,12 +10,14 @@ import type { StaticPageCreatePayload } from '@/modules/static-pages/types/stati
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
 
 export function useCreateStaticPage() {
+  const code = useDashboardCountry()?.code
   const queryClient = useQueryClient()
   const { t } = useTranslation()
-  return useMutation({
-    mutationFn: (payload: StaticPageCreatePayload) => staticPagesService.create(payload),
+  return useCountryOperationMutation(code, {
+    mutationFn: (payload: StaticPageCreatePayload) =>
+      code ? staticPagesService.create(payload, code) : staticPagesService.create(payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: staticPagesKeys.lists() })
+      await queryClient.invalidateQueries({ queryKey: scopedKey(staticPagesKeys.lists(), code) })
       toast.success(t('staticPages.feedback.created'))
     },
     onError: (error) => toastApiError(error, t('staticPages.feedback.createError')),

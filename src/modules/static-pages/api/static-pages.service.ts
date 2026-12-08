@@ -11,6 +11,7 @@ import type {
 import { emptyPagesFilters, serializePagesFilters } from '@/modules/static-pages/utils/static-page-filters'
 import { normalizeStaticPageSlug } from '@/modules/static-pages/utils/static-page.utils'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 
 function normalizeId(value: number): number {
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error('Static Page ID is unavailable')
@@ -77,11 +78,13 @@ export const staticPagesService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: PagesFilters = emptyPagesFilters
+    filters: PagesFilters = emptyPagesFilters,
+    countryCode?: string
   ): Promise<PaginatedData<StaticPage>> {
     const response = (
       await $http.get<StaticPagesIndexResponse>({
         url: '/dashboard/pages',
+        ...countryRequest(countryCode),
         query: { ...serializePagesFilters(filters), page },
         signal,
         suppressErrorNotification: true,
@@ -104,18 +107,20 @@ export const staticPagesService = {
     }
   },
 
-  async show(id: number, signal?: AbortSignal): Promise<StaticPage> {
+  async show(id: number, signal?: AbortSignal, countryCode?: string): Promise<StaticPage> {
     const response = await $http.get<RawStaticPageResponse>({
       url: `/dashboard/pages/${id}`,
+      ...countryRequest(countryCode),
       signal,
       suppressErrorNotification: true,
     })
     return normalizeStaticPage(response.data.data)
   },
 
-  async create(payload: StaticPageCreatePayload): Promise<StaticPage> {
+  async create(payload: StaticPageCreatePayload, countryCode?: string): Promise<StaticPage> {
     const response = await $http.post<RawStaticPageResponse>({
       url: '/dashboard/pages',
+      ...countryRequest(countryCode),
       data: serializeStaticPageCreate(payload),
       isFormData: true,
       suppressSuccessNotification: true,
@@ -124,9 +129,10 @@ export const staticPagesService = {
     return normalizeStaticPage(response.data.data)
   },
 
-  async update(id: number, payload: StaticPageUpdatePayload): Promise<StaticPage | null> {
+  async update(id: number, payload: StaticPageUpdatePayload, countryCode?: string): Promise<StaticPage | null> {
     const response = await $http.put<RawStaticPageUpdateResponse>({
       url: `/dashboard/pages/${id}`,
+      ...countryRequest(countryCode),
       data: serializeStaticPageUpdate(payload),
       isFormData: true,
       suppressSuccessNotification: true,

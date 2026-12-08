@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
 
 import { FormCheckbox, FormEditor, FormImageUploader, FormInput, FormSelect, FormSortOrder } from '@/components/form'
 import { FormSwitch } from '@/components/form/FormSwitch'
@@ -118,20 +119,27 @@ export function ProductFormSections({
             disabled={isSubmitting}
             required
           />
-          <FormInput
-            name="name.ar"
-            label={t('products.create.fields.nameAr')}
-            dir="rtl"
-            maxLength={255}
-            disabled={isSubmitting}
-            required
-          />
-          <FormInput
-            name="name.en"
-            label={t('products.create.fields.nameEn')}
-            dir="ltr"
-            maxLength={255}
-            disabled={isSubmitting}
+          <ContentLanguageFields
+            shared
+            arabic={
+              <FormInput
+                name="name.ar"
+                label={t('products.create.fields.nameAr')}
+                dir="rtl"
+                maxLength={255}
+                disabled={isSubmitting}
+                required
+              />
+            }
+            english={
+              <FormInput
+                name="name.en"
+                label={t('products.create.fields.nameEn')}
+                dir="ltr"
+                maxLength={255}
+                disabled={isSubmitting}
+              />
+            }
           />
         </div>
       </ProductFormSection>
@@ -141,57 +149,66 @@ export function ProductFormSections({
         description={t('products.create.sections.description.description')}
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormEditor
-            name="description.ar"
-            label={t('products.create.fields.descriptionAr')}
-            dir="rtl"
-            disabled={isSubmitting}
-          />
-          <FormEditor
-            name="description.en"
-            label={t('products.create.fields.descriptionEn')}
-            dir="ltr"
-            disabled={isSubmitting}
+          <ContentLanguageFields
+            shared
+            arabic={
+              <FormEditor
+                name="description.ar"
+                label={t('products.create.fields.descriptionAr')}
+                dir="rtl"
+                disabled={isSubmitting}
+              />
+            }
+            english={
+              <FormEditor
+                name="description.en"
+                label={t('products.create.fields.descriptionEn')}
+                dir="ltr"
+                disabled={isSubmitting}
+              />
+            }
           />
         </div>
       </ProductFormSection>
 
-      {!managed && <ProductFormSection
-        title={t('products.create.sections.pricing.title')}
-        description={t('products.create.sections.pricing.description')}
-      >
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          <FormInput
-            name="basePrice"
-            label={t('products.create.fields.basePrice')}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            dir="ltr"
-            disabled={isSubmitting}
-            required
-          />
-          <FormInput
-            name="discountPercentage"
-            label={t('products.create.fields.discountPercentage')}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={100}
-            step={1}
-            dir="ltr"
-            disabled={isSubmitting}
-          />
-          <FormInput
-            name="discountEndAt"
-            label={t('products.create.fields.discountEndAt')}
-            type="datetime-local"
-            dir="ltr"
-            disabled={isSubmitting}
-          />
-        </div>
-      </ProductFormSection>}
+      {!managed && (
+        <ProductFormSection
+          title={t('products.create.sections.pricing.title')}
+          description={t('products.create.sections.pricing.description')}
+        >
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <FormInput
+              name="basePrice"
+              label={t('products.create.fields.basePrice')}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              dir="ltr"
+              disabled={isSubmitting}
+              required
+            />
+            <FormInput
+              name="discountPercentage"
+              label={t('products.create.fields.discountPercentage')}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100}
+              step={1}
+              dir="ltr"
+              disabled={isSubmitting}
+            />
+            <FormInput
+              name="discountEndAt"
+              label={t('products.create.fields.discountEndAt')}
+              type="datetime-local"
+              dir="ltr"
+              disabled={isSubmitting}
+            />
+          </div>
+        </ProductFormSection>
+      )}
 
       <ProductFormSection
         title={t('products.create.sections.personalization.title')}
