@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -87,6 +88,31 @@ afterEach(() => {
 })
 
 describe('dashboard country selection', () => {
+  it('resets operational form values and resource selections on a country switch', () => {
+    useAuth.setState({ countryProfile: profile })
+    function Form() {
+      const [value, setValue] = useState('')
+      const navigate = useNavigate()
+      return (
+        <>
+          <input aria-label="Selected warehouse" value={value} onChange={(event) => setValue(event.target.value)} />
+          <button onClick={() => navigate('/dashboard/settings?country=ae')}>Switch country</button>
+        </>
+      )
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/dashboard/settings?country=sa']}>
+          <DashboardCountryBoundary>
+            <Form />
+          </DashboardCountryBoundary>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'SA warehouse 7' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Switch country' }))
+    expect(screen.getByRole('textbox')).toHaveValue('')
+  })
   it('restores the saved preference in a new tab and keeps explicit tab URLs independent', async () => {
     rememberCountry(1, 'AE')
     sessionStorage.clear()

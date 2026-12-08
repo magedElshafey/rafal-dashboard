@@ -1,4 +1,4 @@
-# Sprint 01 provisional API handoff
+# Multi-country provisional API handoff
 
 Run the storefront repository's `scripts/storefront-mock.mjs`. Set `VITE_API_BASE_URL=http://127.0.0.1:3111` for dashboard development and restart Vite. Configure CORS for the dashboard origin and allow `Authorization`, `Content-Type`, `Default-Language`, `Accept-Language`, `X-Locale`, and `X-Country-Code`. Use synthetic accounts and tokens exclusively.
 
@@ -235,4 +235,144 @@ For the following five requests, send `X-Country-Code: AE` along with the existi
 }
 ```
 
-Confirm envelope shapes and backend authorization before live QA. Pending contracts include sales reporting, country lifecycle commands, Odoo mapping and read-only price and VAT projections, and country enablement for the remaining legacy modules.
+Confirm envelope shapes and backend authorization before live QA. Sprint 02 frontend contracts follow below; real backend implementation remains pending.
+
+## Sprint 02 contracts
+
+Country management is global and sends no operational country header. Require exact `countries.manage`. Existing staff assignment reads may use the same country list without granting lifecycle permission. Extra managed fields are ignored by the basic assignable-country parser.
+
+`GET /dashboard/countries` returns `{ "success": true, "data": [<managed country>] }`; `GET /dashboard/countries/AE` returns the same envelope with a single record:
+
+```json
+{
+  "success": true,
+  "data": {
+    "code": "AE",
+    "name": { "ar": "الإمارات", "en": "UAE" },
+    "currency": "AED",
+    "currency_decimals": 2,
+    "dial_code": "+971",
+    "status": "draft",
+    "is_main": false,
+    "vat_rate": 5,
+    "languages": ["ar", "en"],
+    "odoo": {
+      "has_company": true,
+      "mapping_complete": true,
+      "vat_registration_number": "TEST-123",
+      "vat_inclusive": true,
+      "warning": null
+    }
+  }
+}
+```
+
+Use nullable VAT/registration/inclusion values when unavailable, never fabricated prices or mapping. `GET /dashboard/countries/supported`:
+
+```json
+{ "success": true, "data": [{ "code": "AE", "name": { "ar": "الإمارات", "en": "UAE" }, "currency": "AED" }] }
+```
+
+`POST /dashboard/countries` accepts `{"code":"AE"}` and returns the single managed-country envelope with matching code and draft status. Reject duplicates atomically. The backend creates independent unpublished legal-page copies; the frontend makes no extra legal-page mutations. Refresh verified all-country claims to grant newly created stores.
+
+`GET /dashboard/countries/AE/launch-checklist`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "eligible_to_launch": false,
+    "items": [
+      {
+        "code": "coverage",
+        "description": "An active covered city needs a valid warehouse",
+        "state": "fail",
+        "severity": "blocking"
+      },
+      { "code": "feed", "description": "Product feed is not configured", "state": "fail", "severity": "warning" }
+    ]
+  }
+}
+```
+
+This shortened example illustrates the schema, not a complete readiness checklist. Backend items must cover Odoo mapping, covered city/warehouse, active mapped shipping and payment methods, enabled priced product, published Arabic privacy/terms/returns/shipping pages and contact information. Analytics/integrations, feed, missing prices and English translations are warnings. `coverage`, `warehouse`, `shipping`, `products` link to existing setup screens with the target country; other codes render without invented links.
+
+`POST /dashboard/countries/AE/launch` and `/resume` accept `{}`. `/pause` accepts `{"reason":"Planned maintenance"}` (10–250 trimmed characters). All return `{"success":true}`. Enforce status transitions, main-store protection, authorization and readiness server-side. Pause preserves existing order workflows while blocking new orders. Broken Odoo mapping must not automatically pause a live store; retain last valid backend prices. Audit events are backend-owned.
+
+### Product core and projected lists
+
+`GET /dashboard/products?missing_price=1` with `X-Country-Code: AE` returns the existing paginated envelope. Each row must add a matching `country_offer`. Minimal list example:
+
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": [
+    {
+      "id": 55,
+      "category_id": null,
+      "sku": "TEST-55",
+      "name": { "ar": "منتج", "en": "Product" },
+      "slug": "test-55",
+      "earns_loyalty_points": false,
+      "is_personalizable": false,
+      "is_new_arrival": false,
+      "is_active": true,
+      "sort_order": 0,
+      "simulated_viewers_count": 0,
+      "simulated_orders_count": 0,
+      "variants": [],
+      "images": [],
+      "created_at": "2026-12-08T10:00:00Z",
+      "updated_at": "2026-12-08T10:00:00Z",
+      "country_offer": { "country_code": "AE", "state": "missing_price", "regular_price": null, "sale_price": null }
+    }
+  ],
+  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 1 }
+}
+```
+
+`GET /dashboard/products/55` shared core returns `{"success":true,"data":<product>}`. Use the row fields above, omit `country_offer`, and add `description:{"ar":"","en":""}`, `category:null`, `personalization_max_length:null`, `personalization_fee:null`, `personalization_languages:[]`, `max_cart_item_quantity:1`. Empty variants/images are accepted for this minimal read example. Core responses must not contain country-dependent stock under shared keys. Inventory explicitly reads this endpoint with the country header under a separate stock-detail key; populate variant warehouse stock for that request.
+
+Managed product creation uses the existing multipart endpoint with `availability[mode]=all` or `availability[mode]=specific` plus repeated `availability[country_codes][]=AE`. Omit legacy base price, discounts, variant price overrides and unscoped stock. Managed core edits likewise omit legacy price fields. Legacy Saudi create/edit contracts remain supported without the managed availability fields.
+
+### Availability and country offers
+
+`GET` and `PUT /dashboard/products/55/country-availability` use no operational header. PUT body is `{"mode":"all"}` or `{"mode":"specific","country_codes":["SA","AE"]}`. Return `{"success":true,"data":{"mode":"all"}}` or the specific mode object in `data`. All includes future countries; specific requires at least one code. Failed reads do not enable an empty replacement form.
+
+`GET /dashboard/products/55/country-prices` returns `{ "success": true, "data": [<offer>] }`. An offer is:
+
+```json
+{
+  "country": {
+    "code": "AE",
+    "name": { "ar": "الإمارات", "en": "UAE" },
+    "currency": "AED",
+    "currency_decimals": 2,
+    "dial_code": "+971",
+    "status": "live",
+    "is_main": false,
+    "vat_rate": 5,
+    "languages": ["ar", "en"]
+  },
+  "variant_id": 7,
+  "variant_sku": "TEST-AE",
+  "state": "available",
+  "odoo_net_price": "150.00",
+  "regular_price": "157.50",
+  "sale_price": null,
+  "sale_expires_at": null,
+  "synced_at": "2026-12-08T10:00:00Z",
+  "warning": null
+}
+```
+
+`variant_id`/`variant_sku` may be null for a product-level offer. Each country/variant pair must be unique. States are `available`, `disabled`, `missing_price`, `unsupported_rule`. Monetary values are nullable decimal strings, never frontend tax calculations. Return only authorized country offers; the UI additionally filters against verified assignments.
+
+`PUT /dashboard/products/55/variants/7/country-sale-price` (or `/dashboard/products/55/country-sale-price` for a null variant) sends `X-Country-Code: AE`, body `{"sale_price":"150.00","sale_expires_at":null}`, and expects `{"success":true}`. Clear using `{"sale_price":null,"sale_expires_at":null}`. Nonempty prices must be nonnegative, below regular price and within currency precision; optional expiry must be a future valid date. Enforce these rules and country/action permissions server-side. Only the exact country/variant offer changes.
+
+### Shared mock integration status
+
+Port 3111 was unreachable on 2026-12-08; no integrated browser smoke was completed. Required compatibility checks: exact `countries.manage` fixture claim, managed country metadata, supported options, full checklist, lifecycle persistence, product list `country_offer`, availability persistence, price rows and country-specific sale persistence. Validate pause/resume against storefront visibility, AE sale isolation from SA, and eligibility against storefront catalogue visibility. No second mock server was created; operational CRUD simulation is optional.
+
+Regions, Cities, Warehouses, Inventory, Shipping Methods and Settings retain existing envelopes with `X-Country-Code` and scoped keys. Shared product/variant core, categories and staff remain header-free. Backend must reject VAT writes in managed mode and enforce assignments on all operational requests. Remaining non-Saudi gates are listed in IMPLEMENTATION.md.

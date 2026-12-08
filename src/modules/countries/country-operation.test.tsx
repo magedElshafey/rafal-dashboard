@@ -14,12 +14,20 @@ import { useUpdateSettings } from '@/modules/settings/hooks/useUpdateSettings'
 import type { Settings } from '@/modules/settings/types/settings.types'
 import { DashboardCountry } from './dashboard-country'
 import type { Country } from './country-contract'
+import { useCountryOperationMutation } from './country-operation'
 
 const http = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/utils/http', () => ({ $http: http }))
 const sa: Country = {
-  code: 'SA', name: { ar: 'السعودية', en: 'Saudi Arabia' }, currency: 'SAR', currency_decimals: 2,
-  dial_code: '+966', status: 'live', is_main: true, vat_rate: null, languages: ['ar', 'en'],
+  code: 'SA',
+  name: { ar: 'السعودية', en: 'Saudi Arabia' },
+  currency: 'SAR',
+  currency_decimals: 2,
+  dial_code: '+966',
+  status: 'live',
+  is_main: true,
+  vat_rate: null,
+  languages: ['ar', 'en'],
 }
 const ae: Country = { ...sa, code: 'AE', currency: 'AED' }
 
@@ -39,8 +47,12 @@ it('scopes existing operational requests and keeps legacy requests free of a cou
     settingsService.get(undefined, 'AE'),
   ])
   expect(http.get.mock.calls.map(([request]) => [request.url, request.countryCode])).toEqual([
-    ['/dashboard/regions', 'AE'], ['/dashboard/cities', 'AE'], ['/dashboard/warehouses', 'AE'],
-    ['/dashboard/shipping-methods', 'AE'], ['/dashboard/warehouse-stocks', 'AE'], ['/dashboard/settings', 'AE'],
+    ['/dashboard/regions', 'AE'],
+    ['/dashboard/cities', 'AE'],
+    ['/dashboard/warehouses', 'AE'],
+    ['/dashboard/shipping-methods', 'AE'],
+    ['/dashboard/warehouse-stocks', 'AE'],
+    ['/dashboard/settings', 'AE'],
   ])
   await expect(settingsService.get()).rejects.toThrow('Stop after request capture')
   expect(http.get.mock.lastCall?.[0]).not.toHaveProperty('countryCode')
@@ -48,11 +60,21 @@ it('scopes existing operational requests and keeps legacy requests free of a cou
 })
 
 it('keeps a pending settings mutation in its starting country after a switch', async () => {
-  useAuth.setState({ isAuthenticated: true, countryProfile: {
-    country_access: { mode: 'all' }, assigned_countries: [sa, ae], default_country_code: 'SA',
-  } })
+  useAuth.setState({
+    isAuthenticated: true,
+    countryProfile: {
+      country_access: { mode: 'all' },
+      assigned_countries: [sa, ae],
+      default_country_code: 'SA',
+    },
+  })
   let finish!: (settings: Settings) => void
-  const update = vi.spyOn(settingsService, 'update').mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+  const update = vi.spyOn(settingsService, 'update').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+  )
   const client = new QueryClient()
   const aeSettings = { giftWrapFee: 88 }
   client.setQueryData(['settings', 'country', 'AE', 'detail'], aeSettings)
@@ -63,10 +85,20 @@ it('keeps a pending settings mutation in its starting country after a switch', a
   }
   function Workspace() {
     const [country, setCountry] = useState(sa)
-    return <><button onClick={() => setCountry(ae)}>Switch</button>
-      <DashboardCountry.Provider value={country}><Editor key={country.code} /></DashboardCountry.Provider></>
+    return (
+      <>
+        <button onClick={() => setCountry(ae)}>Switch</button>
+        <DashboardCountry.Provider value={country}>
+          <Editor key={country.code} />
+        </DashboardCountry.Provider>
+      </>
+    )
   }
-  render(<QueryClientProvider client={client}><Workspace /></QueryClientProvider>)
+  render(
+    <QueryClientProvider client={client}>
+      <Workspace />
+    </QueryClientProvider>
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(update).toHaveBeenCalledWith({ giftWrapFee: 4 }, 'SA'))
   fireEvent.click(screen.getByRole('button', { name: 'Switch' }))
@@ -74,4 +106,49 @@ it('keeps a pending settings mutation in its starting country after a switch', a
   await act(async () => finish(saSettings))
   await waitFor(() => expect(client.getQueryData(['settings', 'country', 'SA', 'detail'])).toEqual(saSettings))
   expect(client.getQueryData(['settings', 'country', 'AE', 'detail'])).toEqual(aeSettings)
+})
+
+it.each(['assignment', 'session'])('blocks new writes and stale reconciliation after %s changes', async (change) => {
+  useAuth.setState({
+    isAuthenticated: true,
+    countryProfile: {
+      country_access: { mode: 'all' },
+      assigned_countries: [sa, ae],
+      default_country_code: 'SA',
+    },
+  })
+  let finish!: () => void
+  const write = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve
+      })
+  )
+  const reconcile = vi.fn()
+  function Editor() {
+    const mutation = useCountryOperationMutation('AE', { mutationFn: write, onSuccess: reconcile })
+    return <button onClick={() => mutation.mutate(undefined)}>Save</button>
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Editor />
+    </QueryClientProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1))
+  await act(async () => {
+    if (change === 'session') useAuth.setState({ sessionVersion: useAuth.getState().sessionVersion + 1 })
+    else
+      useAuth.setState({
+        countryProfile: {
+          country_access: { mode: 'all' },
+          assigned_countries: [sa],
+          default_country_code: 'SA',
+        },
+      })
+    finish()
+  })
+  expect(reconcile).not.toHaveBeenCalled()
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })))
+  expect(write).toHaveBeenCalledTimes(1)
 })
