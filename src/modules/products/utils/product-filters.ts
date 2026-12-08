@@ -4,6 +4,7 @@ import type { ProductSortBy, ProductSortDir, ProductsFilters } from '../types/pr
 export const productSortValues: ProductSortBy[] = ['sort_order', 'name', 'base_price', 'created_at', 'rating_average']
 export const productSortDirections: ProductSortDir[] = ['asc', 'desc']
 export const productFilterNames = [
+  'missing_price',
   'is_personalizable',
   'is_new_arrival',
   'has_discount',
@@ -44,6 +45,7 @@ export function readProductsFilters(query: Record<string, string> | null): Produ
   const sortBy = query?.sort_by as ProductSortBy | undefined
   const sortDir = query?.sort_dir as ProductSortDir | undefined
   return {
+    ...(query?.missing_price === '1' ? { missingPrice: true } : {}),
     isPersonalizable: triState(query?.is_personalizable),
     isNewArrival: triState(query?.is_new_arrival),
     hasDiscount: triState(query?.has_discount),
@@ -79,6 +81,7 @@ export function validProductsRanges(filters: ProductsFilters) {
 export function serializeProductsFilters(filters: ProductsFilters) {
   if (!validProductsRanges(filters)) throw new Error('Invalid product filter range')
   return {
+    ...(filters.missingPrice ? { missing_price: 1 } : {}),
     ...(filters.isPersonalizable !== null ? { is_personalizable: toApiBoolean(filters.isPersonalizable) } : {}),
     ...(filters.isNewArrival !== null ? { is_new_arrival: toApiBoolean(filters.isNewArrival) } : {}),
     ...(filters.hasDiscount !== null ? { has_discount: toApiBoolean(filters.hasDiscount) } : {}),

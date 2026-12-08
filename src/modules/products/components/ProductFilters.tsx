@@ -3,6 +3,7 @@ import FilterSelect from '@/components/filters/FilterSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useQuery } from '@/store/queryContext/useQueryContext'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import {
   productSortDirections,
   productSortValues,
@@ -13,6 +14,7 @@ import {
 
 export function ProductFilters() {
   const { t } = useTranslation()
+  const country = useDashboardCountry()
   const { forwardQuery, forwardAddQuery } = useQuery()
   const filters = readProductsFilters(forwardQuery)
   const validPriceRange = validProductPriceRange(filters)
@@ -30,6 +32,8 @@ export function ProductFilters() {
 
   return (
     <div className="space-y-4">
+      {country && <FilterSelect name="missing_price" label={t('products.markets.missingIn', { country: country.name.ar })}
+        placeholder={all} data={booleanOptions.slice(0, 1)} valueKey="value" labelKey="label" />}
       {(['is_personalizable', 'is_new_arrival', 'has_discount'] as const).map((name) => (
         <FilterSelect
           key={name}

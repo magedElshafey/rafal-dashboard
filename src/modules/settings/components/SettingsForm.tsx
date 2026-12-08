@@ -12,6 +12,7 @@ import { createSettingsSchema } from '@/modules/settings/schemas/settings.schema
 import type { Settings, SettingsFormValues, SettingsUpdatePayload } from '@/modules/settings/types/settings.types'
 import { buildSettingsUpdatePayload } from '@/modules/settings/utils/settings.utils'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 type SettingsFormProps = {
   settings: Settings
@@ -39,13 +40,15 @@ function SettingsSection({ title, description, children }: SettingsSectionProps)
 
 function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
   const { t } = useTranslation()
+  const country = useDashboardCountry()
+  const currency = country?.currency ?? t('settings.units.currency')
   const { control, setValue } = useFormContext<SettingsFormValues>()
   const freeShippingEnabled = useWatch({ control, name: 'freeShippingEnabled' })
   const giftWrapEnabled = useWatch({ control, name: 'giftWrapEnabled' })
 
   return (
     <div className="space-y-5">
-      <SettingsSection title={t('settings.sections.tax.title')} description={t('settings.sections.tax.description')}>
+      {!country && <SettingsSection title={t('settings.sections.tax.title')} description={t('settings.sections.tax.description')}>
         <FormInput
           name="vatRate"
           label={t('settings.fields.vatRate')}
@@ -58,7 +61,7 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
           disabled={isSubmitting}
           required
         />
-      </SettingsSection>
+      </SettingsSection>}
 
       <SettingsSection
         title={t('settings.sections.shipping.title')}
@@ -81,7 +84,7 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
           inputMode="decimal"
           min={0}
           step="any"
-          suffix={<span className="text-xs text-muted-foreground">{t('settings.units.currency')}</span>}
+          suffix={<span className="text-xs text-muted-foreground">{currency}</span>}
           disabled={isSubmitting || !freeShippingEnabled}
         />
       </SettingsSection>
@@ -105,7 +108,7 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
           inputMode="decimal"
           min={0}
           step="any"
-          suffix={<span className="text-xs text-muted-foreground">{t('settings.units.currency')}</span>}
+          suffix={<span className="text-xs text-muted-foreground">{currency}</span>}
           disabled={isSubmitting || !giftWrapEnabled}
         />
       </SettingsSection>
@@ -183,6 +186,7 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
 
 export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormProps) {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const [formState, setFormState] = useState({ isDirty: false, isValid: false })
   const submissionLockRef = useRef(false)
   const schema = useMemo(
@@ -194,8 +198,8 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
         integer: t('settings.validation.integer'),
         minimumOne: t('settings.validation.minimumOne'),
         vatRange: t('settings.validation.vatRange'),
-      }),
-    [t]
+      }, managed),
+    [t, managed]
   )
 
   const handleSubmit = async (values: SettingsFormValues, methods: UseFormReturn<SettingsFormValues>) => {
@@ -203,6 +207,7 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
     submissionLockRef.current = true
     try {
       const payload = buildSettingsUpdatePayload(values, methods.formState.dirtyFields)
+      if (managed) delete payload.vatRate
       const updated = await onSubmit(payload)
       methods.reset(updated)
     } catch (error) {

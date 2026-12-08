@@ -1,5 +1,5 @@
 export type Settings = {
-  vatRate: number
+  vatRate: number | null
   freeShippingEnabled: boolean
   freeShippingThreshold: number | null
   giftWrapEnabled: boolean
@@ -13,12 +13,12 @@ export type Settings = {
 
 export type SettingsFormValues = Omit<Settings, 'giftWrapFee'> & { giftWrapFee: number | null }
 
-export type SettingsUpdatePayload = Partial<Omit<Settings, 'giftWrapFee'>> & { giftWrapFee?: number }
+export type SettingsUpdatePayload = Partial<Omit<Settings, 'giftWrapFee' | 'vatRate'>> & { giftWrapFee?: number; vatRate?: number }
 
 export type ApiBoolean = boolean | 0 | 1
 
 export type RawSettings = {
-  vat_rate: number
+  vat_rate: number | null
   free_shipping_enabled: ApiBoolean
   free_shipping_threshold: number | null
   gift_wrap_enabled: ApiBoolean

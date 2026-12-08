@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -16,15 +18,20 @@ export function usePutProductVariantStock(
 ) {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
-  return useMutation({
+  const code = useDashboardCountry()?.code
+  const detailKey = code ? ['products', 'country', code, 'stock-detail', productId] : productsKeys.detail(productId)
+  const inventoryKey = scopedKey(inventoryKeys.all, code)
+  return useCountryOperationMutation(code, {
     mutationFn: ({ variantId, warehouseId, quantity }: PutProductVariantStockVariables) =>
-      options
+      code
+        ? productVariantStocksService.put(productId, variantId, warehouseId, quantity, { ...options, countryCode: code, suppressForbiddenRedirect: true })
+        : options
         ? productVariantStocksService.put(productId, variantId, warehouseId, quantity, options)
         : productVariantStocksService.put(productId, variantId, warehouseId, quantity),
     onSuccess: async (stock, variables) => {
       if (options?.revalidateProduct)
-        await queryClient.cancelQueries({ queryKey: productsKeys.detail(productId), exact: true })
-      queryClient.setQueryData<ProductDetail>(productsKeys.detail(productId), (product) =>
+        await queryClient.cancelQueries({ queryKey: detailKey, exact: true })
+      queryClient.setQueryData<ProductDetail>(detailKey, (product) =>
         product
           ? {
               ...product,
@@ -42,10 +49,10 @@ export function usePutProductVariantStock(
           : product
       )
       // Status and update time are backend-owned; never infer them from the submitted quantity.
-      await queryClient.cancelQueries({ queryKey: inventoryKeys.all })
-      await queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
+      await queryClient.cancelQueries({ queryKey: inventoryKey })
+      await queryClient.invalidateQueries({ queryKey: inventoryKey })
       if (options?.revalidateProduct)
-        await queryClient.invalidateQueries({ queryKey: productsKeys.detail(productId), exact: true })
+        await queryClient.invalidateQueries({ queryKey: detailKey, exact: true })
       toast.success(t('products.variants.stock.feedback.saved'))
     },
     onError: (error) => toastApiError(error, t('products.variants.stock.feedback.saveError')),

@@ -22,6 +22,19 @@ export function allowsDashboardRoute(pathname: string, code: string) {
   if (code === 'SA') return true
   return [
     Routes.dashboard,
+    Routes.countries,
+    Routes.countryDetail,
+    Routes.products,
+    Routes.productDetail,
+    Routes.productNew,
+    Routes.productEdit,
+    Routes.settings,
+    Routes.regions,
+    Routes.cities,
+    Routes.warehouses,
+    Routes.inventory,
+    Routes.warehouseInventory,
+    Routes.shippingMethods,
     Routes.orders,
     Routes.orderDetail,
     Routes.admins,
@@ -38,4 +51,10 @@ export function allowsDashboardRoute(pathname: string, code: string) {
     Routes.legacyBlogCategories,
     Routes.legacyBlogPosts,
   ].some((path) => matchPath(path, pathname))
+}
+
+export function isOperationalCountryRoute(pathname: string) {
+  return [Routes.settings, Routes.regions, Routes.cities, Routes.warehouses, Routes.inventory,
+    Routes.warehouseInventory, Routes.shippingMethods, Routes.products, Routes.productDetail,
+    Routes.productNew, Routes.productEdit].some((pattern) => matchPath(pattern, pathname))
 }

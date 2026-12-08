@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   DeleteWarehouseResponse,
   RawWarehouseCreatePayload,
@@ -80,7 +81,7 @@ export const warehousesService = {
     const response = (
       await $http.get<WarehousesIndexResponse>({
         url: '/dashboard/warehouses',
-        ...(countryCode ? { countryCode, suppressForbiddenRedirect: true } : {}),
+        ...countryRequest(countryCode),
         query: { ...serializeWarehousesFilters(filters), page },
         signal,
         suppressErrorNotification: true,
@@ -103,18 +104,20 @@ export const warehousesService = {
     }
   },
 
-  async show(id: number, signal?: AbortSignal) {
+  async show(id: number, signal?: AbortSignal, countryCode?: string) {
     const response = await $http.get<RawWarehouseResponse>({
       url: `/dashboard/warehouses/${assertId(id, 'Warehouse ID')}`,
+      ...countryRequest(countryCode),
       signal,
       suppressErrorNotification: true,
     })
     return normalizeResponse(response.data)
   },
 
-  async create(payload: WarehouseCreatePayload) {
+  async create(payload: WarehouseCreatePayload, countryCode?: string) {
     const response = await $http.post<RawWarehouseResponse>({
       url: '/dashboard/warehouses',
+      ...countryRequest(countryCode),
       data: serializeWarehouseCreate(payload),
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
@@ -122,9 +125,10 @@ export const warehousesService = {
     return normalizeResponse(response.data)
   },
 
-  async update(id: number, payload: WarehouseUpdatePayload) {
+  async update(id: number, payload: WarehouseUpdatePayload, countryCode?: string) {
     const response = await $http.put<RawWarehouseResponse>({
       url: `/dashboard/warehouses/${assertId(id, 'Warehouse ID')}`,
+      ...countryRequest(countryCode),
       data: serializeWarehouseUpdate(payload),
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
@@ -132,10 +136,11 @@ export const warehousesService = {
     return normalizeResponse(response.data)
   },
 
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     return (
       await $http.delete<DeleteWarehouseResponse>({
         url: `/dashboard/warehouses/${assertId(id, 'Warehouse ID')}`,
+        ...countryRequest(countryCode),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })

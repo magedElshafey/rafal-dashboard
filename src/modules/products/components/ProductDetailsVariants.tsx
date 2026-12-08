@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Routes } from '@/routes/routes'
@@ -22,6 +23,7 @@ import { humanizeVariantAttributeKey } from '@/modules/products/utils/product-va
 import { resolveAppLocale } from '@/utils/date/date.helpers'
 
 export function ProductDetailsVariants({ product }: { product?: ProductDetail }) {
+  const managed = Boolean(useDashboardCountry())
   const { t, i18n } = useTranslation()
   const [search] = useSearchParams()
   const selectedVariant = product?.variants.find((variant) => String(variant.id) === search.get('variant'))
@@ -47,7 +49,7 @@ export function ProductDetailsVariants({ product }: { product?: ProductDetail })
 
   return (
     <>
-      {selectedStock ? (
+      {!managed && selectedStock ? (
         <Button asChild variant="outline">
           <Link to={Routes.warehouseInventoryPath(selectedStock.warehouseId)}>{t('inventory.warehouseAction')}</Link>
         </Button>
@@ -87,7 +89,7 @@ export function ProductDetailsVariants({ product }: { product?: ProductDetail })
                     </div>
                   </div>
                   <dl className="grid gap-4 sm:grid-cols-2">
-                    <ResponsiveDataFact label={t('products.variants.fields.priceOverride')}>
+                    {!managed && <ResponsiveDataFact label={t('products.variants.fields.priceOverride')}>
                       {variant ? (
                         variant.priceOverride === null ? (
                           t('products.variants.usesBasePrice')
@@ -97,7 +99,7 @@ export function ProductDetailsVariants({ product }: { product?: ProductDetail })
                       ) : (
                         <Skeleton className="h-5 w-24" />
                       )}
-                    </ResponsiveDataFact>
+                    </ResponsiveDataFact>}
                     <ResponsiveDataFact label={t('products.variants.fields.attributes')}>
                       {variant ? (
                         Object.keys(variant.attributes).length ? (
@@ -135,7 +137,7 @@ export function ProductDetailsVariants({ product }: { product?: ProductDetail })
           )}
         </div>
       </ProductDetailsSection>
-      <ProductDetailsSection title={t('products.details.inventory')}>
+      {!managed && <ProductDetailsSection title={t('products.details.inventory')}>
         <div className="min-h-44">
           {stocks.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('products.variants.stock.empty')}</p>
@@ -209,7 +211,7 @@ export function ProductDetailsVariants({ product }: { product?: ProductDetail })
             </>
           )}
         </div>
-      </ProductDetailsSection>
+      </ProductDetailsSection>}
     </>
   )
 }

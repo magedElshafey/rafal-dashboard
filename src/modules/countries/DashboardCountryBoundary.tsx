@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
 import { authorizedCountries } from './country-contract'
 import { readCountryPreferences, rememberCountry } from './country-preference'
-import { allowsDashboardRoute, DashboardCountry, withCountry } from './dashboard-country'
+import { allowsDashboardRoute, DashboardCountry, isOperationalCountryRoute, withCountry } from './dashboard-country'
 
 export function DashboardCountryBoundary({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
@@ -70,7 +70,7 @@ export function DashboardCountryBoundary({ children }: { children: ReactNode }) 
   return (
     <DashboardCountry.Provider value={selected}>
       {allowsDashboardRoute(location.pathname, selected.code) ? (
-        children
+        <Fragment key={isOperationalCountryRoute(location.pathname) ? selected.code : undefined}>{children}</Fragment>
       ) : (
         <p role="status">{t('dashboard.country.unavailable')}</p>
       )}

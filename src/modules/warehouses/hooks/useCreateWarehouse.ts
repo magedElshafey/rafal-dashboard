@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -9,13 +11,14 @@ import { isWarehouseCityConflict } from '@/modules/warehouses/utils/warehouse-er
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
 
 export function useCreateWarehouse() {
+  const code = useDashboardCountry()?.code
   const queryClient = useQueryClient()
   const { t } = useTranslation()
-  return useMutation({
-    mutationFn: (payload: WarehouseCreatePayload) => warehousesService.create(payload),
+  return useCountryOperationMutation(code, {
+    mutationFn: (payload: WarehouseCreatePayload) => (code ? warehousesService.create(payload, code) : warehousesService.create(payload)),
     onSuccess: async (response) => {
-      queryClient.setQueryData(warehousesKeys.detail(response.data.id), response)
-      await queryClient.invalidateQueries({ queryKey: warehousesKeys.lists() })
+      queryClient.setQueryData(scopedKey(warehousesKeys.detail(response.data.id), code), response)
+      await queryClient.invalidateQueries({ queryKey: scopedKey(warehousesKeys.lists(), code) })
       toast.success(t('warehouses.feedback.created'))
     },
     onError: (error) =>

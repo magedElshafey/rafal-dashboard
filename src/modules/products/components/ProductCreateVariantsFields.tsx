@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { memo, useMemo } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useFieldArray, useFormContext, useFormState, useWatch } from 'react-hook-form'
@@ -221,6 +222,7 @@ const VariantEditor = memo(function VariantEditor({
   warehouseQuery: WarehouseQueryProps
 }) {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const { control } = useFormContext<ProductCreateFormValues>()
   const sku = useWatch({ control, name: `variants.${variantIndex}.sku` })
 
@@ -250,7 +252,7 @@ const VariantEditor = memo(function VariantEditor({
           maxLength={255}
           required
         />
-        <FormInput
+        {!managed && <FormInput
           name={`variants.${variantIndex}.priceOverride`}
           label={t('products.variants.fields.priceOverride')}
           type="number"
@@ -259,13 +261,13 @@ const VariantEditor = memo(function VariantEditor({
           step="any"
           dir="ltr"
           placeholder={t('products.variants.usesBasePrice')}
-        />
+        />}
         <div className="pt-8">
           <FormCheckbox name={`variants.${variantIndex}.isActive`} label={t('products.variants.fields.active')} />
         </div>
       </div>
       <VariantAttributesEditor variantIndex={variantIndex} />
-      <VariantStocksEditor variantIndex={variantIndex} warehouseQuery={warehouseQuery} />
+      {!managed && <VariantStocksEditor variantIndex={variantIndex} warehouseQuery={warehouseQuery} />}
     </DashboardCard>
   )
 })
@@ -276,7 +278,8 @@ export function ProductCreateVariantsFields() {
   const { fields, append, remove } = useFieldArray({ control, name: 'variants' })
   const { errors } = useFormState({ control, name: 'variants' })
   const variantsError = errors.variants as { message?: string } | undefined
-  const query = useWarehouses()
+  const managed = Boolean(useDashboardCountry())
+  const query = useWarehouses(undefined, undefined, !managed)
   const warehouses = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
   const warehouseQuery = useMemo<WarehouseQueryProps>(
     () => ({

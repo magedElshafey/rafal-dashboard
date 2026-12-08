@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { Plus, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useFieldArray, useFormContext, useFormState, useWatch, type UseFormReturn } from 'react-hook-form'
@@ -108,6 +109,7 @@ export function ProductVariantForm({
   onSubmit,
 }: Props) {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const schema = useMemo(
     () =>
       createProductVariantSchema({
@@ -158,7 +160,7 @@ export function ProductVariantForm({
         autoFocus
       />
       <VariantAttributesEditor disabled={isSubmitting} />
-      <FormInput
+      {!managed && <><FormInput
         name="priceOverride"
         label={t('products.variants.fields.priceOverride')}
         type="number"
@@ -169,7 +171,7 @@ export function ProductVariantForm({
         disabled={isSubmitting}
         placeholder={t('products.variants.usesBasePrice')}
       />
-      <p className="-mt-4 text-xs text-muted-foreground">{t('products.variants.priceHelp')}</p>
+      <p className="-mt-4 text-xs text-muted-foreground">{t('products.variants.priceHelp')}</p></>}
       <FormCheckbox name="isActive" label={t('products.variants.fields.active')} disabled={isSubmitting} />
       <FormImageUploader<ProductVariantFormValues>
         name="images"

@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { useFormContext, useWatch } from 'react-hook-form'
@@ -53,6 +54,7 @@ export function ProductFormSections({
   loyaltyEligibilityAvailable = true,
 }: ProductFormSectionsProps) {
   const { t, i18n } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const { control, setValue } = useFormContext<ProductFormValues>()
   const loyaltyDescriptionId = useId()
   const isPersonalizable = useWatch({ control, name: 'isPersonalizable' })
@@ -154,7 +156,7 @@ export function ProductFormSections({
         </div>
       </ProductFormSection>
 
-      <ProductFormSection
+      {!managed && <ProductFormSection
         title={t('products.create.sections.pricing.title')}
         description={t('products.create.sections.pricing.description')}
       >
@@ -189,7 +191,7 @@ export function ProductFormSections({
             disabled={isSubmitting}
           />
         </div>
-      </ProductFormSection>
+      </ProductFormSection>}
 
       <ProductFormSection
         title={t('products.create.sections.personalization.title')}

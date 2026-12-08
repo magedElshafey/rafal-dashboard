@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useMemo, useRef } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +20,7 @@ type Props = { productId: number; open: boolean; variant: ProductVariant | null;
 
 export function ProductVariantDrawer({ productId, open, variant, onOpenChange }: Props) {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const createVariant = useCreateProductVariant(productId)
   const updateVariant = useUpdateProductVariant(productId, variant?.id ?? 0)
   const lockRef = useRef(false)
@@ -32,8 +34,15 @@ export function ProductVariantDrawer({ productId, open, variant, onOpenChange }:
     if (lockRef.current) return
     lockRef.current = true
     try {
-      if (variant) await updateVariant.mutateAsync(buildProductVariantUpdatePayload(values, variant))
-      else await createVariant.mutateAsync(buildProductVariantCreatePayload(values))
+      if (variant) {
+        const payload = buildProductVariantUpdatePayload(values, variant)
+        if (managed) delete payload.priceOverride
+        await updateVariant.mutateAsync(payload)
+      } else {
+        const payload = buildProductVariantCreatePayload(values)
+        if (managed) delete payload.priceOverride
+        await createVariant.mutateAsync(payload)
+      }
       methods.reset(initialValues)
       onOpenChange(false)
     } finally {

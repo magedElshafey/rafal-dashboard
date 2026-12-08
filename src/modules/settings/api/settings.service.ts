@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   RawSettings,
   RawSettingsResponse,
@@ -16,10 +17,9 @@ function normalizeApiBoolean(value: RawSettings['free_shipping_enabled']): boole
   return value === true || value === 1
 }
 
-export function normalizeSettings(settings: RawSettings): Settings {
+export function normalizeSettings(settings: RawSettings, managed = false): Settings {
   if (!settings || typeof settings !== 'object') throw new Error('Settings data is unavailable')
   const numericValues = [
-    settings.vat_rate,
     settings.gift_wrap_fee,
     settings.max_addresses_per_user,
     settings.otp_resend_cooldown_seconds,
@@ -27,6 +27,8 @@ export function normalizeSettings(settings: RawSettings): Settings {
     settings.low_stock_threshold,
     settings.return_window_days,
   ]
+  if ((!managed || settings.vat_rate !== null) && !Number.isFinite(settings.vat_rate))
+    throw new Error('Settings VAT data is unavailable')
   if (settings.free_shipping_threshold !== null && !Number.isFinite(settings.free_shipping_threshold)) {
     throw new Error('Settings data is unavailable')
   }
@@ -66,26 +68,29 @@ export function serializeSettingsUpdate(payload: SettingsUpdatePayload): RawSett
   }
 }
 
-function normalizeResponse(response: RawSettingsResponse): SettingsResponse {
-  return { ...response, data: normalizeSettings(response.data) }
+function normalizeResponse(response: RawSettingsResponse, managed: boolean): SettingsResponse {
+  return { ...response, data: normalizeSettings(response.data, managed) }
 }
 
 export const settingsService = {
-  async get(signal?: AbortSignal): Promise<Settings> {
+  async get(signal?: AbortSignal, countryCode?: string): Promise<Settings> {
     const response = await $http.get<RawSettingsResponse>({
       url: '/dashboard/settings',
+      ...countryRequest(countryCode),
       signal,
       suppressErrorNotification: true,
     })
-    return normalizeResponse(response.data).data
+    return normalizeResponse(response.data, Boolean(countryCode)).data
   },
-  async update(payload: SettingsUpdatePayload): Promise<Settings> {
+  async update(payload: SettingsUpdatePayload, countryCode?: string): Promise<Settings> {
+    if (countryCode && payload.vatRate !== undefined) throw new Error('Country VAT is read-only')
     const response = await $http.put<RawSettingsResponse>({
       url: '/dashboard/settings',
+      ...countryRequest(countryCode),
       data: serializeSettingsUpdate(payload),
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
     })
-    return normalizeResponse(response.data).data
+    return normalizeResponse(response.data, Boolean(countryCode)).data
   },
 }

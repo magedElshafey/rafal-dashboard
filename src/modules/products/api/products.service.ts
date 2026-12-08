@@ -1,3 +1,4 @@
+import { availabilitySchema, offerSchema } from './product-markets.service'
 import { normalizeDashboardProductVariant } from '@/modules/products/api/product-variants.service'
 import type {
   PersonalizationLanguage,
@@ -52,9 +53,17 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
   appendOptional(body, 'name[en]', payload.name.en.trim())
   appendOptional(body, 'description[ar]', payload.description.ar.trim())
   appendOptional(body, 'description[en]', payload.description.en.trim())
-  body.set('base_price', String(payload.basePrice))
-  appendOptional(body, 'discount_percentage', payload.discountPercentage)
-  appendOptional(body, 'discount_end_at', formatProductDateTime(payload.discountEndAt))
+  if (payload.availability) {
+    const availability = availabilitySchema.parse(payload.availability)
+    body.set('availability[mode]', availability.mode)
+    if (availability.mode === 'specific')
+      for (const code of new Set(availability.country_codes)) body.append('availability[country_codes][]', code)
+  } else {
+    if (payload.basePrice === null) throw new Error('Product Create requires a base price')
+    body.set('base_price', String(payload.basePrice))
+    appendOptional(body, 'discount_percentage', payload.discountPercentage)
+    appendOptional(body, 'discount_end_at', formatProductDateTime(payload.discountEndAt))
+  }
   body.set('is_personalizable', String(toApiBoolean(payload.isPersonalizable)))
   if (payload.isPersonalizable) {
     appendOptional(body, 'personalization_max_length', payload.personalizationMaxLength)
@@ -72,9 +81,9 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
     Object.entries(variant.attributes).forEach(([key, value]) => {
       body.set(`${prefix}[attributes][${key}]`, value)
     })
-    appendOptional(body, `${prefix}[price_override]`, variant.priceOverride)
+    if (!payload.availability) appendOptional(body, `${prefix}[price_override]`, variant.priceOverride)
     body.set(`${prefix}[is_active]`, String(toApiBoolean(variant.isActive)))
-    variant.stocks.forEach((stock, stockIndex) => {
+    if (!payload.availability) variant.stocks.forEach((stock, stockIndex) => {
       const stockPrefix = `${prefix}[stocks][${stockIndex}]`
       body.set(`${stockPrefix}[warehouse_id]`, String(stock.warehouseId))
       body.set(`${stockPrefix}[quantity]`, String(stock.quantity))
@@ -133,11 +142,10 @@ export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
     name: { ar: raw.name.ar ?? '', en: raw.name.en ?? '' },
     description: { ar: description.ar ?? '', en: description.en ?? '' },
     slug: raw.slug,
-    basePrice: finiteNumber(raw.base_price, 'base price'),
-    basePriceInclVat:
-      raw.base_price_incl_vat === undefined ? null : finiteNumber(raw.base_price_incl_vat, 'base price including VAT'),
-    discountPercentage: nullableFiniteNumber(raw.discount_percentage, 'discount percentage'),
-    discountEndAt: raw.discount_end_at,
+    basePrice: nullableFiniteNumber(raw.base_price ?? null, 'base price'),
+    basePriceInclVat: nullableFiniteNumber(raw.base_price_incl_vat ?? null, 'base price including VAT'),
+    discountPercentage: nullableFiniteNumber(raw.discount_percentage ?? null, 'discount percentage'),
+    discountEndAt: raw.discount_end_at ?? null,
     earnsLoyaltyPoints: productLoyaltyEligibility(raw.earns_loyalty_points),
     isPersonalizable: apiBoolean(raw.is_personalizable, 'personalizable flag'),
     personalizationMaxLength: nullableFiniteNumber(raw.personalization_max_length, 'personalization max length'),
@@ -253,11 +261,19 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
 }
 
 export function normalizeProductListItem(raw: RawProductListItem): ProductListItem {
-  const basePrice = raw.base_price.trim() === '' ? Number.NaN : Number(raw.base_price)
-  if (!Number.isFinite(basePrice)) throw new Error('Product base price is unavailable')
+  return normalizeProductIndexRow(raw)
+}
+
+function normalizeProductIndexRow(raw: RawProductListItem, code?: string): ProductListItem {
+  const countryOffer = code
+    ? offerSchema.pick({ state: true, regular_price: true, sale_price: true }).extend({ country_code: offerSchema.shape.country.shape.code }).parse(raw.country_offer)
+    : undefined
+  if (countryOffer && countryOffer.country_code !== code) throw new Error('Product offer country mismatch')
+  const basePrice = code || raw.base_price == null ? null : raw.base_price.trim() === '' ? Number.NaN : Number(raw.base_price)
+  if (basePrice !== null && !Number.isFinite(basePrice)) throw new Error('Product base price is unavailable')
 
   let discountPercentage: number | null = null
-  if (raw.discount_percentage !== null) {
+  if (!code && raw.discount_percentage != null) {
     discountPercentage =
       typeof raw.discount_percentage === 'string' && raw.discount_percentage.trim() === ''
         ? Number.NaN
@@ -279,8 +295,9 @@ export function normalizeProductListItem(raw: RawProductListItem): ProductListIt
     name: { ...raw.name },
     slug: raw.slug,
     basePrice,
+    ...(countryOffer ? { countryOffer } : {}),
     discountPercentage,
-    discountEndAt: raw.discount_end_at,
+    discountEndAt: code ? null : raw.discount_end_at ?? null,
     earnsLoyaltyPoints: productLoyaltyEligibility(raw.earns_loyalty_points),
     isPersonalizable: apiBoolean(raw.is_personalizable, 'personalizable flag'),
     isNewArrival: apiBoolean(raw.is_new_arrival, 'new arrival flag'),
@@ -296,10 +313,11 @@ export function normalizeProductListItem(raw: RawProductListItem): ProductListIt
 }
 
 export const productsHttpTransport = {
-  async list(filters: ProductsFilters, page: number, signal?: AbortSignal) {
+  async list(filters: ProductsFilters, page: number, signal?: AbortSignal, countryCode?: string) {
     return (
       await $http.get<ProductsIndexResponse>({
         url: '/dashboard/products',
+        ...(countryCode ? { countryCode, suppressForbiddenRedirect: true } : {}),
         query: { ...serializeProductsFilters(filters), page },
         signal,
         suppressErrorNotification: true,
@@ -318,10 +336,11 @@ export const productsHttpTransport = {
       })
     ).data
   },
-  async show(id: number, signal?: AbortSignal, options?: { suppressForbiddenRedirect?: boolean }) {
+  async show(id: number, signal?: AbortSignal, options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }) {
     return (
       await $http.get<RawProductDetailResponse>({
         url: `/dashboard/products/${id}`,
+        ...(options?.countryCode ? { countryCode: options.countryCode } : {}),
         signal,
         suppressErrorNotification: true,
         ...(options?.suppressForbiddenRedirect ? { suppressForbiddenRedirect: true } : {}),
@@ -352,9 +371,9 @@ export const productsHttpTransport = {
 }
 
 export const productsService = {
-  async list(filters: ProductsFilters, page: number, signal?: AbortSignal): Promise<PaginatedData<ProductListItem>> {
-    const response = await productsHttpTransport.list(filters, page, signal)
-    const items = response.data.map(normalizeProductListItem)
+  async list(filters: ProductsFilters, page: number, signal?: AbortSignal, code?: string): Promise<PaginatedData<ProductListItem>> {
+    const response = await productsHttpTransport.list(filters, page, signal, code)
+    const items = response.data.map((raw) => normalizeProductIndexRow(raw, code))
 
     return {
       items,
@@ -375,7 +394,7 @@ export const productsService = {
     const response = await productsHttpTransport.create(serializeProductCreate(payload))
     return response.data
   },
-  async show(id: number, signal?: AbortSignal, options?: { suppressForbiddenRedirect?: boolean }) {
+  async show(id: number, signal?: AbortSignal, options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }) {
     return normalizeProductDetail((await productsHttpTransport.show(id, signal, options)).data)
   },
   async update(id: number, payload: ProductUpdatePayload) {

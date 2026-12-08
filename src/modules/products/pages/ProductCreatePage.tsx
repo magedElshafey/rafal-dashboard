@@ -5,10 +5,12 @@ import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/Dashboa
 import { ProductCreateForm } from '@/modules/products/components/ProductCreateForm'
 import { useCreateProduct } from '@/modules/products/hooks/useCreateProduct'
 import { Routes } from '@/routes/routes'
+import { useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 
 function ProductCreatePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const country = useDashboardCountry()
   const create = useCreateProduct()
 
   return (
@@ -18,7 +20,7 @@ function ProductCreatePage() {
         isSubmitting={create.isPending}
         onSubmit={async (payload) => {
           const created = await create.mutateAsync(payload)
-          navigate(Routes.productEditPath(created.id))
+          navigate(Routes.productEditPath(created.id) + (country ? withCountry('', country.code) : ''))
         }}
       />
     </main>

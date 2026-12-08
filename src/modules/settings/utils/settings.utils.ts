@@ -7,7 +7,7 @@ export function buildSettingsUpdatePayload(
   dirtyFields: Partial<Readonly<FieldNamesMarkedBoolean<SettingsFormValues>>>
 ): SettingsUpdatePayload {
   const payload: SettingsUpdatePayload = {}
-  if (dirtyFields.vatRate) payload.vatRate = values.vatRate
+  if (dirtyFields.vatRate && values.vatRate !== null) payload.vatRate = values.vatRate
   if (dirtyFields.freeShippingEnabled) payload.freeShippingEnabled = values.freeShippingEnabled
   if (dirtyFields.freeShippingThreshold) payload.freeShippingThreshold = values.freeShippingThreshold
   if (dirtyFields.giftWrapEnabled) payload.giftWrapEnabled = values.giftWrapEnabled

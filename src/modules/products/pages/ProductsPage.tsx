@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Package, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 
 import FiltersWrapper from '@/components/filters/FiltersWrapper'
 import { ResponsiveDataLayout } from '@/components/shared/data-display/ResponsiveDataLayout'
@@ -30,8 +31,10 @@ function ProductsContent() {
   const { t, i18n } = useTranslation()
   const { forwardQuery } = useQuery()
   const navigate = useNavigate()
-  const filters = readProductsFilters(forwardQuery)
-  const query = useProducts(filters)
+  const { search } = useLocation()
+  const country = useDashboardCountry()
+  const filters = readProductsFilters(country ? forwardQuery : { ...forwardQuery, missing_price: '' })
+  const query = useProducts(filters, true)
   const deleteProduct = useDeleteProduct()
   const deleteAlertRef = useRef<DeleteAlertRef>(null)
   const deleteLockRef = useRef(false)
@@ -51,7 +54,7 @@ function ProductsContent() {
   )
   const createAction = (
     <Button asChild>
-      <Link to={Routes.productNew}>
+      <Link to={Routes.productNew + (country ? withCountry('', country.code) : '')}>
         <Plus aria-hidden="true" />
         {t('products.actions.create')}
       </Link>
@@ -119,7 +122,7 @@ function ProductsContent() {
           >
             <ProductsList
               products={products}
-              onEdit={(product) => navigate(Routes.productEditPath(product.id))}
+              onEdit={(product) => navigate(Routes.productEditPath(product.id) + (country ? withCountry(search, country.code) : ''))}
               onDelete={setProductToDelete}
               actionsDisabled={deleteProduct.isPending}
             />

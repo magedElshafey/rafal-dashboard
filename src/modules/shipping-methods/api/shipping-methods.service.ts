@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   DeleteShippingMethodResponse,
   RawShippingMethod,
@@ -74,20 +75,22 @@ function normalizeResponse(response: RawShippingMethodResponse): ShippingMethodR
 }
 
 const shippingMethodsHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: ShippingMethodsFilters = emptyShippingMethodsFilters) {
+  async list(page: number, signal?: AbortSignal, filters: ShippingMethodsFilters = emptyShippingMethodsFilters, countryCode?: string) {
     return (
       await $http.get<ShippingMethodsIndexResponse>({
         url: '/dashboard/shipping-methods',
+        ...countryRequest(countryCode),
         query: { ...serializeShippingMethodsFilters(filters), page },
         signal,
         suppressErrorNotification: true,
       })
     ).data
   },
-  async create(body: FormData) {
+  async create(body: FormData, countryCode?: string) {
     return (
       await $http.post<RawShippingMethodResponse>({
         url: '/dashboard/shipping-methods',
+        ...countryRequest(countryCode),
         data: body,
         isFormData: true,
         suppressSuccessNotification: true,
@@ -95,10 +98,11 @@ const shippingMethodsHttpTransport = {
       })
     ).data
   },
-  async update(id: number, body: FormData) {
+  async update(id: number, body: FormData, countryCode?: string) {
     return (
       await $http.put<RawShippingMethodResponse>({
         url: `/dashboard/shipping-methods/${id}`,
+        ...countryRequest(countryCode),
         data: body,
         isFormData: true,
         suppressSuccessNotification: true,
@@ -106,10 +110,11 @@ const shippingMethodsHttpTransport = {
       })
     ).data
   },
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     return (
       await $http.delete<DeleteShippingMethodResponse>({
         url: `/dashboard/shipping-methods/${id}`,
+        ...countryRequest(countryCode),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })
@@ -121,9 +126,10 @@ export const shippingMethodsService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: ShippingMethodsFilters = emptyShippingMethodsFilters
+    filters: ShippingMethodsFilters = emptyShippingMethodsFilters,
+    countryCode?: string
   ): Promise<PaginatedData<ShippingMethod>> {
-    const response = await shippingMethodsHttpTransport.list(page, signal, filters)
+    const response = await shippingMethodsHttpTransport.list(page, signal, filters, countryCode)
     const items = response.data.map(normalizeShippingMethod)
     return {
       items,
@@ -140,11 +146,11 @@ export const shippingMethodsService = {
       extra: null,
     }
   },
-  async create(payload: ShippingMethodCreatePayload) {
-    return normalizeResponse(await shippingMethodsHttpTransport.create(serializeShippingMethodCreate(payload)))
+  async create(payload: ShippingMethodCreatePayload, countryCode?: string) {
+    return normalizeResponse(await shippingMethodsHttpTransport.create(serializeShippingMethodCreate(payload), countryCode))
   },
-  async update(id: number, payload: ShippingMethodUpdatePayload) {
-    return normalizeResponse(await shippingMethodsHttpTransport.update(id, serializeShippingMethodUpdate(payload)))
+  async update(id: number, payload: ShippingMethodUpdatePayload, countryCode?: string) {
+    return normalizeResponse(await shippingMethodsHttpTransport.update(id, serializeShippingMethodUpdate(payload), countryCode))
   },
-  delete: (id: number) => shippingMethodsHttpTransport.delete(id),
+  delete: (id: number, countryCode?: string) => shippingMethodsHttpTransport.delete(id, countryCode),
 }

@@ -29,9 +29,9 @@ function optionalNumberField(messages: SettingsValidationMessages) {
     .test('finite', messages.validNumber, (value) => value === null || value === undefined || Number.isFinite(value))
 }
 
-export function createSettingsSchema(messages: SettingsValidationMessages) {
+export function createSettingsSchema(messages: SettingsValidationMessages, managed = false) {
   return yup.object<SettingsFormValues>({
-    vatRate: numberField(messages).min(0, messages.vatRange).max(100, messages.vatRange),
+    vatRate: managed ? optionalNumberField(messages).min(0, messages.vatRange).max(100, messages.vatRange) : numberField(messages).min(0, messages.vatRange).max(100, messages.vatRange),
     freeShippingEnabled: yup.boolean().required(messages.required).defined(),
     freeShippingThreshold: optionalNumberField(messages).min(0, messages.nonNegative),
     giftWrapEnabled: yup.boolean().required(messages.required).defined(),

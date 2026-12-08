@@ -8,11 +8,14 @@ import { productsKeys } from '@/modules/products/queries/products.keys'
 import type { VariantWarehouseStockFormValues } from '@/modules/products/types/product-variant.types'
 import type { InventoryStock } from '@/modules/inventory/types/inventory.types'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 type Notice = 'changed' | 'missing' | 'readError' | 'forbidden' | 'saveError' | 'unchanged' | null
 
 export function useStocktakeReview(stock: InventoryStock, onComplete: () => void) {
   const client = useQueryClient()
+  const code = useDashboardCountry()?.code
+  const productId = stock.product.id
   const putStock = usePutProductVariantStock(stock.product.id, {
     suppressForbiddenRedirect: true,
     revalidateProduct: true,
@@ -31,19 +34,19 @@ export function useStocktakeReview(stock: InventoryStock, onComplete: () => void
     alive.current = true
     return () => {
       alive.current = false
-      if (reading.current) void client.cancelQueries({ queryKey: productsKeys.detail(stock.product.id), exact: true })
+      if (reading.current) void client.cancelQueries({ queryKey: stockDetailKey(productId, code), exact: true })
     }
-  }, [client, stock.product.id])
+  }, [client, productId, code])
 
   const checkBalance = async () => {
     reading.current = true
     try {
       if (!onlineManager.isOnline()) throw new Error('Offline')
-      await client.cancelQueries({ queryKey: productsKeys.detail(stock.product.id), exact: true })
+      await client.cancelQueries({ queryKey: stockDetailKey(productId, code), exact: true })
       if (!alive.current) return false
       const product = await client.fetchQuery({
-        queryKey: productsKeys.detail(stock.product.id),
-        queryFn: ({ signal }) => productsService.show(stock.product.id, signal, { suppressForbiddenRedirect: true }),
+        queryKey: stockDetailKey(productId, code),
+        queryFn: ({ signal }) => productsService.show(productId, signal, { suppressForbiddenRedirect: true, ...(code ? { countryCode: code } : {}) }),
         staleTime: 0,
         retry: false,
       })
@@ -147,4 +150,8 @@ export function useStocktakeReview(stock: InventoryStock, onComplete: () => void
       setNotice(null)
     },
   }
+}
+
+function stockDetailKey(productId: number, code?: string) {
+  return code ? ['products', 'country', code, 'stock-detail', productId] : productsKeys.detail(productId)
 }

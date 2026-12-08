@@ -9,9 +9,12 @@ import { ProductVariantsSection } from '@/modules/products/components/ProductVar
 import { useProduct } from '@/modules/products/hooks/useProduct'
 import { useUpdateProduct } from '@/modules/products/hooks/useUpdateProduct'
 import { useDeleteProductMedia } from '@/modules/products/hooks/useDeleteProductMedia'
+import { ProductCountryMarkets } from '@/modules/products/components/ProductCountryMarkets'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 function ProductEditPage() {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const params = useParams<{ id: string }>()
   const parsedId = Number(params.id)
   const id = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null
@@ -37,6 +40,7 @@ function ProductEditPage() {
             deletingImageId={deleteMedia.isPending ? (deleteMedia.variables ?? null) : null}
           />
           <ProductVariantsSection product={query.data} />
+          {managed && <ProductCountryMarkets key={query.data.id} id={query.data.id} editing />}
         </>
       )}
     </main>

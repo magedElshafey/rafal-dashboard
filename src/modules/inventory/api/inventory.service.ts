@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import { z } from 'zod'
 
 import { normalizeVariantAttributes } from '@/modules/products/api/product-variants.service'
@@ -72,11 +73,12 @@ export function parseInventoryResponse(value: unknown): InventoryPage {
 }
 
 export const inventoryService = {
-  async list(warehouseId: number, page: number, signal?: AbortSignal, filters: Partial<InventoryFilters> = {}): Promise<InventoryPage> {
+  async list(warehouseId: number, page: number, signal?: AbortSignal, filters: Partial<InventoryFilters> = {}, countryCode?: string): Promise<InventoryPage> {
     id.parse(warehouseId)
     id.parse(page)
     const response = await $http.get<unknown>({
       url: '/dashboard/warehouse-stocks',
+      ...countryRequest(countryCode),
       query: { ...serializeInventoryFilters(filters), warehouse_id: warehouseId, page },
       signal,
       suppressErrorNotification: true,

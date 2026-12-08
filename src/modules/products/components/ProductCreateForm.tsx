@@ -16,6 +16,8 @@ import {
 } from '@/modules/products/utils/product-create.utils'
 import { Routes } from '@/routes/routes'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { useDashboardCountry, useCountryLink } from '@/modules/countries/dashboard-country'
+import { AvailabilityControls, selectedAvailability, type AvailabilityFields } from './ProductCountryMarkets'
 
 type ProductCreateFormProps = {
   isSubmitting: boolean
@@ -70,6 +72,8 @@ function buildProductCreateApiFieldAliases(values: ProductCreateFormValues) {
 
 export function ProductCreateForm({ isSubmitting, onSubmit }: ProductCreateFormProps) {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
+  const back = useCountryLink(Routes.products)
   const submissionLockRef = useRef(false)
   const schema = useMemo(
     () =>
@@ -93,35 +97,44 @@ export function ProductCreateForm({ isSubmitting, onSubmit }: ProductCreateFormP
         attributeInvalidKey: t('products.variants.validation.attributeInvalidKey'),
         attributeInvalidColor: t('products.variants.validation.attributeInvalidColor'),
         duplicateWarehouse: t('products.validation.duplicateWarehouse'),
-      }),
-    [t]
+      }, managed),
+    [t, managed]
   )
 
-  const handleSubmit = async (values: ProductCreateFormValues, methods: UseFormReturn<ProductCreateFormValues>) => {
+  const handleSubmit = async (values: ProductCreateFormValues & AvailabilityFields, methods: UseFormReturn<ProductCreateFormValues & AvailabilityFields>) => {
     if (submissionLockRef.current) return
     submissionLockRef.current = true
     try {
-      await onSubmit(buildProductCreatePayload(values))
+      const availability = managed ? selectedAvailability(values) : undefined
+      if (availability === null) {
+        methods.setError('countryCodes', { message: t('products.markets.required') })
+        return
+      }
+      await onSubmit(buildProductCreatePayload(values, availability))
     } catch (error) {
-      applyApiValidationErrors(error, methods.setError, buildProductCreateApiFieldAliases(values))
+      applyApiValidationErrors(error, methods.setError, { ...buildProductCreateApiFieldAliases(values), 'availability.country_codes': 'countryCodes', 'availability.country_codes.*': 'countryCodes' })
     } finally {
       submissionLockRef.current = false
     }
   }
 
   return (
-    <FormWrapper<ProductCreateFormValues>
+    <FormWrapper<ProductCreateFormValues & AvailabilityFields>
       schema={schema}
-      defaultValues={EMPTY_PRODUCT_CREATE_FORM_VALUES}
+      defaultValues={{ ...EMPTY_PRODUCT_CREATE_FORM_VALUES, allCountries: true, countryCodes: [] }}
       submissionDisabled={isSubmitting}
       onSubmit={handleSubmit}
       className="space-y-5"
     >
       <ProductFormSections isSubmitting={isSubmitting} requireImages />
+      {managed && <section className="space-y-4 rounded-xl border bg-card p-5">
+        <h2 className="font-semibold">{t('products.markets.title')}</h2>
+        <AvailabilityControls disabled={isSubmitting} />
+      </section>}
       <ProductCreateVariantsFields />
       <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
         <Button asChild variant="outline" size="lg">
-          <Link to={Routes.products}>{t('products.actions.cancel')}</Link>
+          <Link to={back}>{t('products.actions.cancel')}</Link>
         </Button>
         <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}

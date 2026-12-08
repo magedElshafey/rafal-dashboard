@@ -20,11 +20,11 @@ export type RawDashboardProductVariant = {
   id: number | string
   sku: string
   attributes: unknown
-  price_override: number | string | null
+  price_override?: number | string | null
   is_active: boolean | 0 | 1 | '0' | '1'
   is_default?: boolean | 0 | 1 | '0' | '1' | null
   images: RawProductMedia[]
-  warehouse_stocks: RawVariantWarehouseStock[]
+  warehouse_stocks?: RawVariantWarehouseStock[]
 }
 
 export type ProductVariant = {
@@ -57,7 +57,7 @@ export type ProductVariantFormValues = {
 export type ProductVariantCreatePayload = {
   sku: string
   attributes: Record<string, string>
-  priceOverride: number | null
+  priceOverride?: number | null
   isActive: boolean
   images: File[]
 }

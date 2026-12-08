@@ -43,7 +43,7 @@ const nullableNumber = (messages: ProductCreateValidationMessages) =>
 
 export function createProductFormSchema(
   messages: ProductCreateValidationMessages,
-  { allowMissingCartItemQuantity = false }: { allowMissingCartItemQuantity?: boolean } = {}
+  { allowMissingCartItemQuantity = false, managed = false }: { allowMissingCartItemQuantity?: boolean; managed?: boolean } = {}
 ) {
   const cartItemQuantity = nullableNumber(messages).integer(messages.integer).min(1, messages.minimumOne)
   return yup.object<ProductFormValues>({
@@ -58,7 +58,7 @@ export function createProductFormSchema(
       ar: yup.string().trim().defined(),
       en: yup.string().trim().defined(),
     }),
-    basePrice: nullableNumber(messages).required(messages.required).min(0, messages.nonNegative),
+    basePrice: managed ? nullableNumber(messages) : nullableNumber(messages).required(messages.required).min(0, messages.nonNegative),
     discountPercentage: nullableNumber(messages)
       .integer(messages.integer)
       .min(0, messages.discountRange)
@@ -99,8 +99,8 @@ export function createProductFormSchema(
   })
 }
 
-export function createProductCreateSchema(messages: ProductCreateValidationMessages) {
-  const baseFields = createProductFormSchema(messages).fields
+export function createProductCreateSchema(messages: ProductCreateValidationMessages, managed = false) {
+  const baseFields = createProductFormSchema(messages, { managed }).fields
   const required = messages.required
   const nonNegative = messages.nonNegative
   const integer = messages.integer

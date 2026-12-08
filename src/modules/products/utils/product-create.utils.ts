@@ -6,6 +6,7 @@ import type {
   ProductCreateVariantFormValues,
 } from '@/modules/products/types/product.types'
 import { normalizeVariantAttributeRows } from '@/modules/products/utils/product-variant.utils'
+import type { ProductAvailability } from '../api/product-markets.service'
 
 export function createEmptyProductStock(): ProductCreateStockFormValues {
   return { warehouseId: null, quantity: null }
@@ -45,10 +46,10 @@ export function createEmptyProductCreateFormValues(): ProductCreateFormValues {
   }
 }
 
-export function buildProductCreatePayload(values: ProductCreateFormValues): ProductCreatePayload {
+export function buildProductCreatePayload(values: ProductCreateFormValues, availability?: ProductAvailability): ProductCreatePayload {
   if (
     values.categoryId === null ||
-    values.basePrice === null ||
+    (!availability && values.basePrice === null) ||
     values.maxCartItemQuantity === null ||
     values.sortOrder === null
   ) {
@@ -56,6 +57,7 @@ export function buildProductCreatePayload(values: ProductCreateFormValues): Prod
   }
 
   return {
+    ...(availability ? { availability } : {}),
     earnsLoyaltyPoints: values.earnsLoyaltyPoints,
     categoryId: values.categoryId,
     sku: values.sku.trim(),

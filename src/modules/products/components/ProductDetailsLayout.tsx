@@ -1,3 +1,5 @@
+import { ProductCountryMarkets } from './ProductCountryMarkets'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -76,12 +78,14 @@ export function ProductDetailsHeader({ product, loading = false }: { product?: P
 }
 
 export function ProductDetailsLayout({ product }: { product?: ProductDetail }) {
+  const managed = Boolean(useDashboardCountry())
   return (
     <>
       <ProductDetailsHeader product={product} loading={!product} />
       <div className="space-y-5">
         <ProductDetailsOverview product={product} />
         <ProductDetailsVariants product={product} />
+        {managed && product && <ProductCountryMarkets id={product.id} />}
       </div>
     </>
   )

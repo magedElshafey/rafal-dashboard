@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -8,13 +10,14 @@ import type { SettingsUpdatePayload } from '@/modules/settings/types/settings.ty
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
 
 export function useUpdateSettings() {
+  const code = useDashboardCountry()?.code
   const queryClient = useQueryClient()
   const { t } = useTranslation()
 
-  return useMutation({
-    mutationFn: (payload: SettingsUpdatePayload) => settingsService.update(payload),
+  return useCountryOperationMutation(code, {
+    mutationFn: (payload: SettingsUpdatePayload) => (code ? settingsService.update(payload, code) : settingsService.update(payload)),
     onSuccess: (settings) => {
-      queryClient.setQueryData(settingsKeys.detail(), settings)
+      queryClient.setQueryData(scopedKey(settingsKeys.detail(), code), settings)
       toast.success(t('settings.feedback.updated'))
     },
     onError: (error) => toastApiError(error, t('settings.feedback.updateError')),

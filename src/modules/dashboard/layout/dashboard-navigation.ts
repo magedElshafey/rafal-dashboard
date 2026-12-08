@@ -179,8 +179,9 @@ export const dashboardNavigation: readonly DashboardNavigationItem[] = [
     to: Routes.settings,
     labelKey: 'dashboard.sidebar.settings',
     icon: Settings,
-    match: 'prefix',
+    match: 'exact',
   },
+  { to: Routes.countries, labelKey: 'dashboard.countryManagement.navigation', icon: MapPinned, match: 'prefix' },
   {
     to: Routes.loyaltySettings,
     labelKey: 'dashboard.sidebar.loyaltySettings',

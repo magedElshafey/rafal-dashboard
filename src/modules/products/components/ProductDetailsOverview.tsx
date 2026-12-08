@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 import { ResponsiveDataFact } from '@/components/shared/data-display/ResponsiveDataLayout'
 import { SafeHtmlContent } from '@/components/shared/safe-html/SafeHtmlContent'
@@ -14,6 +15,7 @@ type Props = { product?: ProductDetail }
 
 export function ProductDetailsOverview({ product }: Props) {
   const { t, i18n } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
   const locale = resolveAppLocale(i18n.language)
   const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 })
   const number = (value: number | null | undefined) => (value == null ? '—' : numbers.format(value))
@@ -58,7 +60,7 @@ export function ProductDetailsOverview({ product }: Props) {
         [t('products.details.simulatedOrders'), number(product?.simulatedOrdersCount)],
       ],
     },
-  ]
+  ].slice(managed ? 1 : 0)
 
   return (
     <>

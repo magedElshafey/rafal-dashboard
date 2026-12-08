@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -8,15 +10,16 @@ import type { ShippingMethodUpdatePayload } from '@/modules/shipping-methods/typ
 import { toastApiError } from '@/utils/error/api-error-toast.helpers'
 
 export function useUpdateShippingMethod(id: number | null) {
+  const code = useDashboardCountry()?.code
   const queryClient = useQueryClient()
   const { t } = useTranslation()
-  return useMutation({
+  return useCountryOperationMutation(code, {
     mutationFn: (payload: ShippingMethodUpdatePayload) => {
       if (id === null) throw new Error('Cannot update a Shipping Method without an ID')
-      return shippingMethodsService.update(id, payload)
+      return (code ? shippingMethodsService.update(id, payload, code) : shippingMethodsService.update(id, payload))
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: shippingMethodsKeys.lists() })
+      await queryClient.invalidateQueries({ queryKey: scopedKey(shippingMethodsKeys.lists(), code) })
       toast.success(t('shippingMethods.feedback.updated'))
     },
     onError: (error) => toastApiError(error, t('shippingMethods.feedback.updateError')),

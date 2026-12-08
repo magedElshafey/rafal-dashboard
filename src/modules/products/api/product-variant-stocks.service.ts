@@ -18,11 +18,12 @@ export const productVariantStocksHttpTransport = {
     variantId: number,
     warehouseId: number,
     body: { quantity: number },
-    options?: { suppressForbiddenRedirect?: boolean }
+    options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }
   ) {
     return (
       await $http.put<VariantWarehouseStockResponse>({
         url: `/dashboard/products/${productId}/variants/${variantId}/stocks/${warehouseId}`,
+        ...(options?.countryCode ? { countryCode: options.countryCode } : {}),
         data: body,
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
@@ -47,7 +48,7 @@ export const productVariantStocksService = {
     variantId: number,
     warehouseId: number,
     quantity: number,
-    options?: { suppressForbiddenRedirect?: boolean }
+    options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }
   ) {
     const response = await productVariantStocksHttpTransport.putStock(
       productId,

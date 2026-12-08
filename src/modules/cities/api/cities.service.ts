@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   City,
   CityCreateRequest,
@@ -80,30 +81,33 @@ function normalizeCity(city: City): City {
 }
 
 const citiesHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: CitiesFilters = emptyCitiesFilters) {
+  async list(page: number, signal?: AbortSignal, filters: CitiesFilters = emptyCitiesFilters, countryCode?: string) {
     return (
       await $http.get<CitiesIndexResponse>({
         url: '/dashboard/cities',
+        ...countryRequest(countryCode),
         query: { ...serializeCitiesFilters(filters), page },
         signal,
         suppressErrorNotification: true,
       })
     ).data
   },
-  async create(payload: CityPayload) {
+  async create(payload: CityPayload, countryCode?: string) {
     return (
       await $http.post<CityResponse>({
         url: '/dashboard/cities',
+        ...countryRequest(countryCode),
         data: serializeCity(payload),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })
     ).data
   },
-  async update(id: number, payload: CityUpdatePayload) {
+  async update(id: number, payload: CityUpdatePayload, countryCode?: string) {
     return (
       await $http.put<CityResponse>({
         url: `/dashboard/cities/${id}`,
+        ...countryRequest(countryCode),
         data: serializeCityUpdate(payload),
         isFormData: true,
         suppressSuccessNotification: true,
@@ -111,10 +115,11 @@ const citiesHttpTransport = {
       })
     ).data
   },
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     return (
       await $http.delete<DeleteCityResponse>({
         url: `/dashboard/cities/${id}`,
+        ...countryRequest(countryCode),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })
@@ -126,9 +131,10 @@ export const citiesService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: CitiesFilters = emptyCitiesFilters
+    filters: CitiesFilters = emptyCitiesFilters,
+    countryCode?: string
   ): Promise<PaginatedData<City>> {
-    const response = await citiesHttpTransport.list(page, signal, filters)
+    const response = await citiesHttpTransport.list(page, signal, filters, countryCode)
     const items = response.data.map(normalizeCity)
     return {
       items,
@@ -145,14 +151,14 @@ export const citiesService = {
       extra: null,
     }
   },
-  async create(payload: CityPayload) {
+  async create(payload: CityPayload, countryCode?: string) {
     assertRequiredGeometry(payload)
-    const response = await citiesHttpTransport.create(payload)
+    const response = await citiesHttpTransport.create(payload, countryCode)
     return { ...response, data: normalizeCity(response.data) }
   },
-  async update(id: number, payload: CityUpdatePayload) {
-    const response = await citiesHttpTransport.update(id, payload)
+  async update(id: number, payload: CityUpdatePayload, countryCode?: string) {
+    const response = await citiesHttpTransport.update(id, payload, countryCode)
     return { ...response, data: normalizeCity(response.data) }
   },
-  delete: (id: number) => citiesHttpTransport.delete(id),
+  delete: (id: number, countryCode?: string) => citiesHttpTransport.delete(id, countryCode),
 }

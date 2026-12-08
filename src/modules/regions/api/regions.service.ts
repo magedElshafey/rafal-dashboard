@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   DeleteRegionResponse,
   RawRegion,
@@ -32,20 +33,22 @@ function normalizeResponse(response: RawRegionResponse): RegionResponse {
 }
 
 const regionsHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: RegionsFilters = emptyRegionsFilters) {
+  async list(page: number, signal?: AbortSignal, filters: RegionsFilters = emptyRegionsFilters, countryCode?: string) {
     return (
       await $http.get<RegionsIndexResponse>({
         url: '/dashboard/regions',
+        ...countryRequest(countryCode),
         query: { ...serializeRegionsFilters(filters), page },
         signal,
         suppressErrorNotification: true,
       })
     ).data
   },
-  async create(payload: RegionPayload) {
+  async create(payload: RegionPayload, countryCode?: string) {
     return (
       await $http.post<RawRegionResponse>({
         url: '/dashboard/regions',
+        ...countryRequest(countryCode),
         data: serializeRegion(payload),
         isFormData: true,
         suppressSuccessNotification: true,
@@ -53,10 +56,11 @@ const regionsHttpTransport = {
       })
     ).data
   },
-  async update(id: number, payload: RegionPayload) {
+  async update(id: number, payload: RegionPayload, countryCode?: string) {
     return (
       await $http.put<RawRegionResponse>({
         url: `/dashboard/regions/${id}`,
+        ...countryRequest(countryCode),
         data: serializeRegion(payload),
         isFormData: true,
         suppressSuccessNotification: true,
@@ -64,10 +68,11 @@ const regionsHttpTransport = {
       })
     ).data
   },
-  async delete(id: number) {
+  async delete(id: number, countryCode?: string) {
     return (
       await $http.delete<DeleteRegionResponse>({
         url: `/dashboard/regions/${id}`,
+        ...countryRequest(countryCode),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })
@@ -79,9 +84,10 @@ export const regionsService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: RegionsFilters = emptyRegionsFilters
+    filters: RegionsFilters = emptyRegionsFilters,
+    countryCode?: string
   ): Promise<PaginatedData<ReturnType<typeof normalizeRegion>>> {
-    const response = await regionsHttpTransport.list(page, signal, filters)
+    const response = await regionsHttpTransport.list(page, signal, filters, countryCode)
     const items = response.data.map(normalizeRegion)
     return {
       items,
@@ -98,11 +104,11 @@ export const regionsService = {
       extra: null,
     }
   },
-  async create(payload: RegionPayload) {
-    return normalizeResponse(await regionsHttpTransport.create(payload))
+  async create(payload: RegionPayload, countryCode?: string) {
+    return normalizeResponse(await regionsHttpTransport.create(payload, countryCode))
   },
-  async update(id: number, payload: RegionPayload) {
-    return normalizeResponse(await regionsHttpTransport.update(id, payload))
+  async update(id: number, payload: RegionPayload, countryCode?: string) {
+    return normalizeResponse(await regionsHttpTransport.update(id, payload, countryCode))
   },
-  delete: (id: number) => regionsHttpTransport.delete(id),
+  delete: (id: number, countryCode?: string) => regionsHttpTransport.delete(id, countryCode),
 }

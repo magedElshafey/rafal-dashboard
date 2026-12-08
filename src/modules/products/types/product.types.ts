@@ -1,4 +1,5 @@
 import type { PaginatedDashboardResponse } from '@/types/dashboard-api.types'
+import type { MarketOffer, ProductAvailability } from '../api/product-markets.service'
 import type { LocalizedName } from '@/types/localized-name.types'
 import type { ImageUploadValue } from '@/components/form/image-upload'
 import type {
@@ -10,13 +11,14 @@ import type {
 import type { ProductMedia, RawProductMedia } from '@/modules/products/types/product-media.types'
 
 export type ProductListItem = {
+  countryOffer?: Pick<MarketOffer, 'state' | 'regular_price' | 'sale_price'>
   earnsLoyaltyPoints?: boolean | null
   id: number
   categoryId: number | null
   sku: string
   name: LocalizedName
   slug: string
-  basePrice: number
+  basePrice: number | null
   discountPercentage: number | null
   discountEndAt: string | null
   isPersonalizable: boolean
@@ -32,15 +34,16 @@ export type ProductListItem = {
 }
 
 export type RawProductListItem = {
+  country_offer?: unknown
   earns_loyalty_points?: unknown
   id: number | string
   category_id: number | string | null
   sku: string
   name: LocalizedName
   slug: string
-  base_price: string
-  discount_percentage: string | number | null
-  discount_end_at: string | null
+  base_price?: string | null
+  discount_percentage?: string | number | null
+  discount_end_at?: string | null
   is_personalizable: boolean | 0 | 1 | '0' | '1'
   is_new_arrival: boolean | 0 | 1 | '0' | '1'
   is_active: boolean | 0 | 1 | '0' | '1'
@@ -59,6 +62,7 @@ export type ProductSortBy = 'sort_order' | 'name' | 'base_price' | 'created_at' 
 export type ProductSortDir = 'asc' | 'desc'
 
 export type ProductsFilters = {
+  missingPrice?: true
   isPersonalizable: boolean | null
   isNewArrival: boolean | null
   hasDiscount: boolean | null
@@ -117,10 +121,10 @@ export type RawProductDetail = {
   name: { ar?: string | null; en?: string | null }
   description: { ar?: string | null; en?: string | null } | [] | null
   slug: string
-  base_price: number | string
-  base_price_incl_vat?: number | string
-  discount_percentage: number | string | null
-  discount_end_at: string | null
+  base_price?: number | string | null
+  base_price_incl_vat?: number | string | null
+  discount_percentage?: number | string | null
+  discount_end_at?: string | null
   is_personalizable: boolean | 0 | 1 | '0' | '1'
   personalization_max_length: number | string | null
   personalization_fee: number | string | null
@@ -146,7 +150,7 @@ export type ProductDetail = {
   name: LocalizedName
   description: LocalizedName
   slug: string
-  basePrice: number
+  basePrice: number | null
   basePriceInclVat?: number | null
   discountPercentage: number | null
   discountEndAt: string | null
@@ -191,12 +195,13 @@ export type ProductUpdatePayload = Partial<{
 }>
 
 export type ProductCreatePayload = {
+  availability?: ProductAvailability
   earnsLoyaltyPoints: boolean
   categoryId: number
   sku: string
   name: LocalizedName
   description: LocalizedName
-  basePrice: number
+  basePrice: number | null
   discountPercentage: number | null
   discountEndAt: string | null
   isPersonalizable: boolean

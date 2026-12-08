@@ -14,6 +14,7 @@ import { buildProductUpdatePayload, productDetailToFormValues } from '@/modules/
 import { PRODUCT_CREATE_API_FIELD_ALIASES } from '@/modules/products/components/ProductCreateForm'
 import { Routes } from '@/routes/routes'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { useDashboardCountry, useCountryLink } from '@/modules/countries/dashboard-country'
 
 type Props = {
   product: ProductDetail
@@ -38,6 +39,8 @@ function ProductDirtyFieldsTracker({
 
 export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage, deletingImageId }: Props) {
   const { t } = useTranslation()
+  const managed = Boolean(useDashboardCountry())
+  const back = useCountryLink(Routes.products)
   const lock = useRef(false)
   const dirtyFieldsRef = useRef<Readonly<FieldNamesMarkedBoolean<ProductFormValues>>>({})
   const [state, setState] = useState({ isDirty: false, isValid: true })
@@ -58,16 +61,22 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
           imageType: t('products.validation.imageType'),
           imageSize: t('products.validation.imageSize'),
         },
-        { allowMissingCartItemQuantity: initialValues.maxCartItemQuantity === null }
+        { allowMissingCartItemQuantity: initialValues.maxCartItemQuantity === null, managed }
       ),
-    [t, initialValues.maxCartItemQuantity]
+    [t, initialValues.maxCartItemQuantity, managed]
   )
 
   const handleSubmit = async (values: ProductFormValues, methods: UseFormReturn<ProductFormValues>) => {
     if (lock.current) return
     lock.current = true
     try {
-      const updated = await onSubmit(buildProductUpdatePayload(values, dirtyFieldsRef.current))
+      const payload = buildProductUpdatePayload(values, dirtyFieldsRef.current)
+      if (managed) {
+        delete payload.basePrice
+        delete payload.discountPercentage
+        delete payload.discountEndAt
+      }
+      const updated = await onSubmit(payload)
       methods.reset(productDetailToFormValues(updated))
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, PRODUCT_CREATE_API_FIELD_ALIASES)
@@ -96,7 +105,7 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
       />
       <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
         <Button asChild variant="outline" size="lg">
-          <Link to={Routes.products}>{t('products.actions.cancel')}</Link>
+          <Link to={back}>{t('products.actions.cancel')}</Link>
         </Button>
         <Button type="submit" size="lg" disabled={isSubmitting || !state.isDirty || !state.isValid}>
           {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}

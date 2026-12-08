@@ -128,7 +128,7 @@ describe('dashboard country selection', () => {
   })
 
   it('blocks incomplete operational screens and revalidates on assignment updates', () => {
-    mount('/dashboard/products/new?country=ae', profile)
+    mount('/dashboard/coupons?country=ae', profile)
     expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument()
     act(() => useAuth.setState({ countryProfile: { ...profile, assigned_countries: [sa] } }))
     expect(screen.getByRole('alert')).toBeInTheDocument()

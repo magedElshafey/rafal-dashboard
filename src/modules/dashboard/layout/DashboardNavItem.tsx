@@ -8,6 +8,7 @@ import type { DashboardNavigationItem } from '@/modules/dashboard/layout/dashboa
 import { useAffiliateAccess } from '@/modules/affiliates/config/affiliate-access'
 import { Routes } from '@/routes/routes'
 import { useCountryLink } from '@/modules/countries/dashboard-country'
+import { useCanManageCountries } from '@/modules/countries/country-management-access'
 
 type DashboardNavItemProps = {
   item: DashboardNavigationItem
@@ -25,6 +26,8 @@ export function DashboardNavItem({ item, collapsed, onNavigate }: DashboardNavIt
   const action =
     item.to === Routes.affiliateSettings ? 'settingsRead' : item.to === Routes.affiliatePayouts ? 'payouts' : 'view'
   const affiliateAllowed = useAffiliateAccess(action)
+  const countryManagementAllowed = useCanManageCountries()
+  if (item.to === Routes.countries && !countryManagementAllowed) return null
   if (
     [Routes.affiliates, Routes.affiliateSettings, Routes.affiliateApplications, Routes.affiliatePayouts].some(
       (path) => path === item.to
