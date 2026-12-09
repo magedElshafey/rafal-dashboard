@@ -2,7 +2,9 @@
 
 ## Current phase
 
-- Phase 06 / US-159: **Refund management implemented for local simulation** (2026-12-09): condition exclusions, authoritative final quote, S6 confirmation/retry, S7 reconciliation, S8 closure, protected S10 COD reveal and O1 order summary. See the [Phase 06 checkpoint](implementation-status.md#phase-06--us-159-refund-management) for acceptance evidence and limitations. Phase 08 is not started; production readiness is not claimed.
+- Phase 09: **Backend handoff completed**; [Storefront-owned package](../../../../Rafal/docs/features/partial-returns/backend-handoff/README.md). Phase 08 accepted for local simulation. Production acceptance and owner decisions remain pending. See [implementation status](implementation-status.md).
+
+- Historical Phase 06 / US-159: **Refund management implemented for local simulation** (2026-12-09): condition exclusions, authoritative final quote, S6 confirmation/retry, S7 reconciliation, S8 closure, protected S10 COD reveal and O1 order summary. See the [Phase 06 checkpoint](implementation-status.md#phase-06--us-159-refund-management) for acceptance evidence and limitations. Production readiness is not claimed.
 
 - Dashboard Phase 00: **Completed** (2026-12-08).
 - Canonical requirements synchronization: **Completed**.
