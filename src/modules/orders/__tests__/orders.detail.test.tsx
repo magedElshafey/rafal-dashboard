@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
 import OrderDetailPage from '../pages/OrderDetailPage'
 import { VariantAttributes } from '../components/OrderItems'
+import { OrderMoneySummary } from '../components/OrderMoneySummary'
+import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { ordersKeys } from '../queries/orders.keys'
 import { emptyOrdersFilters } from '../utils/order-filters'
 import { normalizeOrderDetail } from '../utils/order-normalizers'
@@ -63,6 +65,37 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Order Show', () => {
+  it.each(['en', 'ar'])('localizes partial-return terminal order statuses in %s', async (language) => {
+    await i18n.changeLanguage(language)
+    renderOrders(
+      <>
+        <OrderStatusBadge value="refunded" />
+        <OrderStatusBadge value="completed" />
+      </>
+    )
+    expect(screen.getByText(i18n.t('orders.status.refunded'))).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('orders.status.completed'))).toBeInTheDocument()
+    expect(screen.queryByText('refunded', { exact: true })).not.toBeInTheDocument()
+  })
+  it.each([false, true])('renders 15 percent without changing money for O1=%s', (partial) => {
+    const order = normalizeOrderDetail(show.data)
+    order.money!.vat.rate = partial ? '0.15' : '15'
+    if (partial)
+      order.returnSummary = {
+        label: 'partial',
+        refunded_total: '162.00',
+        currency: 'SAR',
+        order_version: 6,
+        open_return_id: null,
+        can_request_return: true,
+        window_closes_at: '2026-12-16T00:00:00Z',
+      }
+    const original = structuredClone(order.money)
+    renderOrders(<OrderMoneySummary order={order} />)
+    expect(screen.getByText('15%', { exact: true })).toBeInTheDocument()
+    expect(screen.queryByText('0.15%', { exact: true })).not.toBeInTheDocument()
+    expect(order.money).toEqual(original)
+  })
   it.each([
     ['en', 'en'],
     ['ar', 'ar'],

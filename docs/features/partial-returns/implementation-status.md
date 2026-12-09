@@ -386,3 +386,56 @@ Production requires Laravel authorization/assignment authority, durable transact
 Ready to hand off the local Phase 06 checkpoint for separately authorized Phase 08 planning/QA; Phase 08 final QA and Phase 09 backend handoff have not begun. Suggested commit (not created): `feat(return-requests): add refund management workflow`.
 
 Final Phase 06 diff: 16 files (nine modified, seven new), limited to Returns, the O1 order section/layout, and three feature documents. Device-local browser scripts/logs/screenshots remain ignored. Canonical documents and Storefront are not part of the diff.
+
+## Phase 08 — cross-application verification and targeted stabilization (2026-12-09)
+
+Use the [authoritative Storefront Phase 08 QA matrix](../../../../Rafal/docs/features/partial-returns/phase-08-qa.md)
+for the final verdict, mandatory scenarios, six-story acceptance coverage,
+executed commands, manual boundaries and production decisions. This checkpoint
+does not duplicate that matrix.
+
+Dashboard started clean on `dev` at `526db6772b536a2349358b03ebbbfc056685ec30`;
+Storefront started clean on `dev` at `780f94c855af9df5ea082f3453d79740a001bf56`.
+Final tested revisions are those HEADs plus the uncommitted Phase 08 diffs.
+Shared native simulator fingerprint (seven files, LF-normalized SHA-256):
+`35558ac9518e1081f9447e3ffc9635a3e32c5b044b0d7c27387847866fab0028`.
+The helper now fingerprints the startup-only QA fixture module as well as the
+original six runtime files. Canonical requirements and RC.2 remain unchanged.
+
+The real four-actor journey, R1/R2/R3 totals 162/378/135 (675 refunded against
+700 paid), full-fault necklace/COD fees, payment outcomes/reconciliation,
+lost-response/frozen replay, competing tabs and protected COD passed at the
+matrix's stated browser/HTTP/component layers. Real warehouse browser checks
+passed receipt conditions, shortages, bound evidence/retry/removal/download,
+wrong/unassigned warehouse denial and mobile drawer focus. Finance browser
+exclusion and all-excluded closure passed, with one and zero successful attempts.
+
+Dashboard fixes are P08-02 (low): localize refunded/completed order statuses, and
+P08-03 (medium): display the O1 fractional VAT rate as 15%, preserving legacy
+percentage units and all server monetary facts. Tests cover bilingual labels,
+both VAT contracts, lost-response authoritative refresh and finance revocation
+of a frozen command. No schema/transport/financial policy or dependency changes.
+
+Final `vitest` Returns/Orders/Warehouses run: 412 passed / 3 historical failures;
+Returns and Orders alone account for 374 passes. Failures remain
+`maps city_ids validation and preserves Create selections on assignment conflict`,
+`sends the complete selected City replacement and preserves it on conflict`, and
+`keeps the Warehouse and confirmation open on stock conflict` in
+`WarehousesPage.test.tsx`, matching the recorded Phase 05 baseline identities.
+Opt-in actual shared HTTP suite: 12 passed. No assertions were weakened/skipped.
+See the matrix for final formatting, lint, typecheck/build and artifact locations.
+
+### Manual QA Needed
+
+Physical touch devices, screen readers, real HEIC, Product Owner layout approval
+and broader network/scope permutations remain. Production provider execution,
+durable idempotency/transactions, secure evidence/banking, guest verification,
+notification delivery and Phase 1 Odoo receipt integration are backend/owner
+dependencies. P-16 Finance approval remains unresolved; Product Phase 2 is
+excluded. No commit/push/merge or Phase 09 work occurred.
+
+Final changed-file Prettier/ESLint, `tsc -b --pretty false --force`, Vite build and
+`git diff --check` passed; the pre-existing chunk-size warning remains. Storefront
+full lint/typecheck/Webpack build also passed. **Phase 08 accepted for the matrix's
+local simulator scope; ready for separately authorized Phase 09 Backend Handoff.**
+Production and manual acceptance remain separate and outstanding.

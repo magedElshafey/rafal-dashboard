@@ -29,6 +29,7 @@ const files = [
   'partial-returns/projections.mjs',
   'partial-returns/evidence.mjs',
   'partial-returns/calculator.mjs',
+  'partial-returns/qa-fixtures.mjs',
 ]
 export const simulatorFingerprint = () =>
   createHash('sha256')
@@ -72,6 +73,7 @@ export async function startSimulator(settings: Record<string, string> = {}): Pro
       RAFAL_MOCK_ORIGINS: window.location.origin,
       RAFAL_RETURN_PAYMENT_OUTCOME: 'succeeded',
       RAFAL_RETURN_TENDER: 'online',
+      RAFAL_RETURN_QA_FIXTURE: '',
       ...settings,
     },
     windowsHide: true,

@@ -131,6 +131,8 @@
       "shipped": "تم الشحن",
       "delivered": "تم التسليم",
       "returned": "مرتجع",
+      "refunded": "تم الاسترداد",
+      "completed": "مكتمل",
       "cancelled": "ملغي",
       "paymentFailed": "فشل الدفع",
       "pendingVerification": "بانتظار التحقق"

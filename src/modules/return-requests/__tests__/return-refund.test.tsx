@@ -268,6 +268,58 @@ it('replays exactly the frozen original command after an ambiguous network respo
   expect(calls[0][1]).toEqual(calls[1][1])
   expect(calls[0][2]).toBe(calls[1][2])
 })
+it('uses the refreshed unresolved attempt after a lost response instead of replaying S6', async () => {
+  vi.mocked(service.refund).mockRejectedValueOnce(new Error('lost response'))
+  let refresh!: () => void
+  function Harness() {
+    const [value, setValue] = useState(detail)
+    refresh = () =>
+      setValue({
+        ...detail,
+        version: 4,
+        order_version: 5,
+        staff_capabilities: { ...detail.staff_capabilities, can_execute_refund: false, can_reconcile: true },
+        attempts: [
+          {
+            id: 31,
+            status: 'unknown',
+            created_at: '2026-12-09T09:00:00Z',
+            completed_at: null,
+            amount: '162.00',
+            vat: '21.13',
+            safe_code: 'REFUND_OUTCOME_UNKNOWN',
+            reconciliation_required: true,
+            transfer_record: null,
+          },
+        ],
+      })
+    return (
+      <ReturnRefundWorkspace detail={value} countryCode="SA" disabled={false} onReload={vi.fn()} onRefresh={vi.fn()} />
+    )
+  }
+  renderReturnRequests(<Harness />)
+  await confirm()
+  await screen.findByRole('button', { name: 'Replay unchanged command' })
+  act(() => refresh())
+  expect(screen.queryByRole('button', { name: 'Replay unchanged command' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Reconcile existing attempt' }))
+  await waitFor(() => expect(service.reconcile).toHaveBeenCalledTimes(1))
+  expect(vi.mocked(service.reconcile).mock.calls[0][2]).toEqual({
+    expected_order_version: 5,
+    expected_return_version: 4,
+  })
+  expect(service.refund).toHaveBeenCalledTimes(1)
+})
+it('cannot replay a frozen command after finance permission is revoked', async () => {
+  vi.mocked(service.refund).mockRejectedValueOnce(new Error('lost response'))
+  renderForm()
+  await confirm()
+  const replay = await screen.findByRole('button', { name: 'Replay unchanged command' })
+  act(() => useAuth.setState({ effectivePermissions: [], returnAuthorizationGeneration: 2 }))
+  fireEvent.click(replay)
+  expect(service.refund).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('button', { name: 'Review refund' })).not.toBeInTheDocument()
+})
 it.each(['unknown', 'processing'] as const)(
   'shows %s attempts as unsettled and sends only trusted S7 versions',
   async (status) => {

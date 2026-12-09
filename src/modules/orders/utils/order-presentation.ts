@@ -8,6 +8,8 @@ const statusKeys: Record<string, string> = {
   shipped: 'shipped',
   delivered: 'delivered',
   returned: 'returned',
+  refunded: 'refunded',
+  completed: 'completed',
   cancelled: 'cancelled',
   payment_failed: 'paymentFailed',
   pending_verification: 'pendingVerification',
