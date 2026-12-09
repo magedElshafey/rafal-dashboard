@@ -2,7 +2,11 @@
 
 Recorded 2026-12-08. These technical decisions are selected by the Phase 00 brief. Business and integration questions below remain unresolved.
 
-Phase 00 synchronization is complete. [Canonical requirements](requirements.md) version **PR-REQ-0.1.0** is owned by Storefront; Dashboard consumes its verified byte-for-byte copy. The [README synchronization record](README.md#canonical-synchronization-and-ownership) records the approved hash and update procedure. This does not approve business proposals or start shared API contract design.
+Phase 00 synchronization is complete. [Canonical requirements](requirements.md) version **PR-REQ-0.1.0** is owned by Storefront; Dashboard consumes its verified byte-for-byte copy. Phase 01-E also synchronizes the accepted local contract **PR-API-0.1.0-rc.2** from Storefront commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. This acceptance is for local frontend development and simulation only; production approvals remain pending.
+
+## Accepted development-only simulation policies
+
+The accepted RC.2 alignment retains one Storefront-owned simulator and authoritative calculator; approved-but-unreceived shortages; physically received exclusions; all-or-nothing refund-cap enforcement; zero-value nonexcluded returns remaining Received; provisional per-line VAT rounding (R2 = 49.31 SAR); exact permissions and explicit warehouse assignments; no implicit Super Admin bypass; actor/session/authorization/country cache isolation; condition-bound exclusions; mandatory nonmatching exclusions; protected synthetic guest access; restricted synthetic COD; bounded in-memory evidence; and synthetic integration effects only. These local policies do not resolve production P-16 VAT, shortage/zero-value, guest verification, banking, evidence-retention or assignment-authority decisions.
 
 ## Selected technical decisions
 

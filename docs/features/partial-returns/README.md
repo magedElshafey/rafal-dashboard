@@ -5,7 +5,7 @@
 - Dashboard Phase 00: **Completed** (2026-12-08).
 - Canonical requirements synchronization: **Completed**.
 - Shared requirements version: **PR-REQ-0.1.0**.
-- Phase 01: **Pending shared API contract design and approval**.
+- Phase 01-E: **Canonical API contract synchronization completed** (2026-12-09).
 - Feature implementation: **Not started**. The existing Returns module remains a legacy request-level review implementation.
 
 This is the existing feature documentation location. Its `designs/` and `references/` directories are retained; no parallel documentation hierarchy is required.
@@ -42,7 +42,16 @@ Dashboard is a synchronized consumer, not an independent requirements owner. Fut
 
 The canonical document's missing linked DOCX was resolved by a minimal byte-for-byte copy from Storefront to `references/user-stories-v0.1.docx`; the copy's hash was verified. Its decision-register link resolves to the matching Dashboard heading. No canonical text was changed to repair links.
 
-The **shared approved API contract** will be supplied separately after engineering approval in Phase 01. The API reference here is evidence and gap analysis, not that contract. Approval of the simulation architecture does not approve proposed endpoint paths or unresolved business rules.
+The synchronized shared contract is [api-contract.md](api-contract.md), **PR-API-0.1.0-rc.2**. It is the exact Storefront-owned artifact accepted for local frontend development and simulation; production business, financial, security and backend approvals remain pending.
+
+### Accepted local contract synchronization
+
+- Storefront source commit: `b99bba216b2ff6cfb059aac7402f86cb0f368aff`
+- Git blob: `3c91a469d9eaf28c1606caaa154792f6c73c280e`
+- LF-normalized SHA-256: `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`
+- Dashboard destination is synchronized byte-for-byte with the Storefront source.
+
+Accepted local simulation alignment: one Storefront-owned simulator and calculator; retained approved-but-unreceived shortages; permanently retained physically received exclusions; all-or-nothing cap enforcement; zero-value nonexcluded returns remaining Received; provisional per-line VAT rounding (R2 = 49.31 SAR); exact permissions and warehouse assignments; no implicit Super Admin bypass; actor/session/authorization/country cache isolation; condition-bound exclusions; mandatory nonmatching exclusions; protected synthetic guest fixture; restricted synthetic COD; bounded in-memory evidence; and synthetic integration effects only. These are local engineering policies, not production approval. Production decisions remain open for P-16 VAT, shortages/zero-value behavior, guest verification, banking, evidence retention and assignment authority.
 
 ## Shared simulation ownership
 

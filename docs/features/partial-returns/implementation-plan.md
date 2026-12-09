@@ -1,13 +1,13 @@
 # Implementation plan
 
-Status: Phase 00 **completed**, including byte-for-byte synchronization of Storefront-owned [requirements.md](requirements.md), version **PR-REQ-0.1.0**. See the [verification record](README.md#canonical-synchronization-and-ownership). Phase 01 contract design/approval is pending and feature implementation is not started. All code paths and new files below are future work. The selected direction is unchanged; wire contracts remain pending.
+Status: Phase 00 and Phase 01-E **completed**. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), version **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Feature implementation is not started. Local frontend development may proceed against this accepted candidate; production approvals remain pending.
 
 ## Shared execution order
 
 | Phase | Owner / scope                          | Dependency and exit evidence                                                                                                 |
 | ----- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | 00    | Dashboard documentation bootstrap      | Completed: five Dashboard documents, verified canonical requirements and linked DOCX; no application changes                 |
-| 01    | Shared API contract                    | Pending: use synchronized canonical requirements; resolve decisions and approve DTOs/errors/permissions/versions/idempotency |
+| 01    | Shared API contract                    | Completed locally through Phase 01-E: synchronized and accepted PR-API-0.1.0-rc.2; production decisions remain tracked |
 | 02    | Storefront-owned simulation and US-160 | One order/return ledger, deterministic fixtures, authoritative calculator, state/authorization/command tests                 |
 | 03    | Storefront US-044                      | Eligibility, evidence, quotes, submission and quantity/window concurrency supported by the shared service                    |
 | 04    | Dashboard US-051                       | Line review, final decision, instructions, quote and conflicts against the same records                                      |
