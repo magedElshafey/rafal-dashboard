@@ -1,6 +1,6 @@
 # Dashboard Consumer Foundation checkpoint
 
-Date: 2026-12-09. Starting branch `dev`, HEAD `1fa6db681f2d161af56633ae779266b4b17b857a`, clean working tree. Implementation is uncommitted. No dependencies, routes, navigation, simulator, calculator or new workflow UI were added.
+Date: 2026-12-09. Foundation starting branch `dev`, HEAD `1fa6db681f2d161af56633ae779266b4b17b857a`, clean working tree. Foundation was subsequently committed at `6788383ceeadea68f835a5e17aaf51d9a8de96de`. No dependencies, routes, navigation, simulator, calculator or new workflow UI were added. The Phase 02-E checkpoint below supersedes the historical integration TODOs.
 
 ## Artifact integrity
 
@@ -103,3 +103,53 @@ Nonblocking contract clarification: section 3.3 says OrderLineDisplay includes e
 - Verify COD bank reveal stays ephemeral and fails after session/capability expiry; verify order aggregates refresh from the server.
 
 Suggested commit (not created): `feat(return-requests): add partial returns consumer foundation`.
+
+## Phase 02-E: actual shared HTTP checkpoint
+
+Date: 2026-12-09. Dashboard started clean on `dev` at `6788383ceeadea68f835a5e17aaf51d9a8de96de`. Only two focused test files and this checkpoint changed; no Dashboard production defect was confirmed, no production fix or schema relaxation was made, and no commit was created.
+
+**Verdict: service-layer integration largely passes; authenticated application integration and Phase 04 readiness remain blocked by Storefront P1.** The explicit integration suite has **10 passed, 2 failed (12 total)**. Failures remain ordinary failing assertions, not expected failures or skips. Independent service tests use actual login and transport but do not claim that the failing application profile bootstrap succeeded.
+
+### Simulator and artifact provenance
+
+- Sibling source: `D:\personal-projects\Rafal`, HEAD `a5afd347c9d55d8ec1a1c208cd03f6aa32e1b730`. Existing concurrent changes in `scripts/partial-returns/{domain,http,projections}.mjs` were included. At final inspection the sibling also had owner changes in its checkpoint and calculator/HTTP tests. No sibling files were edited by this task.
+- Each case spawns its own `node scripts/storefront-mock.mjs` from that root with `NODE_ENV=development`, `RAFAL_MOCK_PORT=0`, and `RAFAL_MOCK_ORIGINS` matching the test browser origin. The startup-reported loopback port is the Axios base, without `/api`. Only owned child processes are stopped, including after failures.
+- Runtime-source fingerprint: `ACE1432BB64E0F835742D94BEC5F300A6E02C34C23403A8A4FF8CD2BAA8EE2E3`. SHA-256 covers LF-normalized text of `scripts/storefront-mock.mjs`, then `scripts/partial-returns/{http,domain,projections,evidence,calculator}.mjs`, joined with LF in that order. Each case asserts unchanged source after shutdown; restart/rerun after owner changes.
+- Requirements and contract hashes were rechecked in **both repositories**, matching the canonical hashes above. Neither artifact changed.
+- All data and provider outcomes are synthetic. No real payment, banking operation or live backend was used. Reports omit credentials, bank details and attachment content.
+
+### Executed real HTTP evidence
+
+| Area               | Result                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF-10517 lifecycle | Customer C1/C4/C5 creation, manager S1/S2/S3/S4, assigned warehouse Expected Returns S1/S2/S5, finance S3/S6, canonical detail and customer refetch passed using returned IDs, versions and quote tokens. R1/R2/R3 settled 162.00 / 378.00 / 135.00; VAT 21.13 / 49.31 / 17.61. O1 shows 675.00 refunded, original paid total 700.00 preserved, full item return and no shipping refund. No frontend calculator. |
+| Authorization      | Exact manage/receive/refund permissions, assigned versus unassigned warehouse, wrong country, missing permission and no Super Admin bypass passed. Raw warehouse JSON absence checks cover restricted customer, bank and financial fields before parsing.                                                                                                                                                        |
+| Transport          | Real Axios browser XHR, authenticated local login, country and locale headers, negotiated contract, bracketed status arrays, pagination, JSON commands and idempotency headers passed. Real FormData boundaries, binary evidence MIME/content length and JSON failures on binary requests passed. Expected errors do not emit global notifications. No adapter mocks.                                            |
+| Concurrency        | Stale versions, invalid and stale quotes, same-key replay, changed-payload conflicts, duplicate receipt/refund prevention and authoritative refetch passed. No automatic financial retry or optimistic settlement.                                                                                                                                                                                               |
+| Startup outcomes   | Separate `RAFAL_RETURN_PAYMENT_OUTCOME=failed`, `unknown`, and `processing` processes passed. Failure stays Received and requires an explicit new quote/retry. HTTP 202 stays unresolved, blocks another refund, and S7 reconciliation settles authoritative state.                                                                                                                                              |
+| Other commands     | S8 all-excluded zero-quote closure passed with no refund/attempt. S9 parcel note passed.                                                                                                                                                                                                                                                                                                                         |
+| Evidence           | E1/E2/E3/E4 upload/metadata/download/removal, staged ownership denial, attached authorized read, attached deletion rejection, four-file limit, invalid image rejection and client size limit passed.                                                                                                                                                                                                             |
+| Legacy             | Existing unnegotiated list/detail, negotiated legacy union, separate authorized pending approve and reject, new commands rejected on legacy, and legacy commands rejected on new partial records passed.                                                                                                                                                                                                         |
+| COD                | Startup-only synthetic COD fixture reached Received. Raw general detail excludes full banking fields, finance capability is present, and S6 before protected reveal is denied. P1 then blocks verified client scope: successful S10, post-reveal S6 and real-response cache assertions were **not reached**.                                                                                                     |
+
+Warehouse interpretation follows the user's RC.2 clarification: staff `order_lines` contains all historical lines; warehouse contains submitted lines only. Both were asserted against the wire-backed parsers. No display facts were fabricated and no canonical text changed.
+
+### Storefront-owned blocker and observations
+
+`GET /dashboard/auth/profile` returns `data.assigned_countries[0]` containing only `code`, `name`, and `currency` for returns actors. Source: `D:\personal-projects\Rafal\scripts\partial-returns\http.mjs`, `profile()` around lines 46–50. Actual `profileRequest()` rejects six missing existing country fields:
+
+`currency_decimals`, `dial_code`, `status`, `is_main`, `vat_rate`, `languages`.
+
+Both failing cases report Zod `invalid_type` at `data.assigned_countries.0.<field>`. P1 is additive and must preserve the existing country profile contract. Ownership is Storefront; the Dashboard correctly fails closed. The smallest owner fix is to return the existing complete synthetic country row for these profiles. Do not fabricate verified country access in the integration harness. Rerun the full opt-in suite after that fix, particularly COD and canonical cache invalidation.
+
+Nonblocking observed responses: removed evidence retains a tombstone and returns 410; a fresh duplicate refund on a settled return returns 409 `REFUND_RECONCILIATION_REQUIRED` and creates no new attempt. Tests preserve the financial invariant without requiring an undocumented exact duplicate-transition code.
+
+### Validation and remaining work
+
+- Opt-in command: `$env:RAFAL_SHARED_HTTP='1'; yarn test src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts --maxWorkers=1`. Result: **10 passed, 2 failed**, both due to the P1 blocker. Optional `RAFAL_STOREFRONT_ROOT` overrides the sibling path. Without opt-in, the 12 integration tests skip and launch no processes.
+- Changed-file Prettier and ESLint passed. `yarn typecheck` passed after correcting test-only typing; no production code changed. Production build was not rerun in Phase 02-E because this change contains only tests/documentation; the foundation build result above is historical.
+- Client-state regressions: **45 files / 412 tests passed**, with the 12 opt-in HTTP tests skipped, using the combined foundation command in the historical Verification section above. Existing scope/hook/auth tests cover actor/country changes, stale responses, permission changes, cache eviction and scoped invalidation using isolated infrastructure. The real verified-profile/cache path remains blocked by P1.
+- Browser E2E, visual/RTL/keyboard QA and real browser cross-application navigation were not executed. Protected bank/session expiry was not executed: startup has no clock override, and the verified profile dependency fails before reveal. Successful S10 and post-reveal COD settlement remain unverified.
+- **Phase 04 is not ready.** Resolve P1, rerun the blocked real HTTP scenarios, then separately authorize UI implementation. No UI, routes, dependencies, contract amendments or Storefront modifications were made. Stop at Phase 02-E; no full feature completion is claimed.
+
+Suggested commit (not created): `test(return-requests): validate shared simulator HTTP integration`.
