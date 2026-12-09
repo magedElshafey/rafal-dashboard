@@ -13,7 +13,19 @@ export function isReturnRequestDecided(status: string | undefined) {
 }
 
 export function returnRequestStatusLabel(value: string, t: TFunction) {
-  if (value === 'pending' || value === 'approved' || value === 'rejected') return t(`returnRequests.status.${value}`)
+  if (
+    [
+      'pending',
+      'requested',
+      'approved',
+      'partially_approved',
+      'received',
+      'refunded',
+      'rejected',
+      'cancelled',
+    ].includes(value)
+  )
+    return t(`returnRequests.status.${value}`)
   return humanizeReturnRequestValue(value)
 }
 

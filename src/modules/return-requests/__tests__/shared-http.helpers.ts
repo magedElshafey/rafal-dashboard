@@ -254,7 +254,7 @@ export async function createReturn(
         expected_order_version: c.order_version,
         quote_token: quote.quote_token,
         lines,
-        bank_details: cod ? { iban: 'SA5300000000000000000000', account_holder: 'SYNTHETIC TEST HOLDER' } : null,
+        bank_details: cod ? { iban: 'SA1000000000000000000000', account_holder: 'SYNTHETIC TEST HOLDER' } : null,
       },
     })
   )

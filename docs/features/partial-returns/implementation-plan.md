@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: Phase 00 and Phase 01-E **completed**. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), version **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Dashboard Consumer Foundation is implemented; [implementation status](implementation-status.md) records exact coverage and validation. Shared simulator verification and all new Dashboard workflow UI remain separate checkpoints. Production approvals remain pending.
+Status: Phase 00, Phase 01-E, Consumer Foundation and Phase 02-E shared HTTP acceptance are complete for local development. Phase 04 / US-051 staff review is implemented; [implementation status](implementation-status.md) records source paths, acceptance coverage and actual verification. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Phase 05 / US-075 is next only when authorized. Production approvals remain pending.
 
 ## Shared execution order
 
@@ -23,7 +23,7 @@ The API/simulation must model cancellation conflicts before Phase 04 tests even 
 
 ### Returns list and filters
 
-Extend `ReturnRequestsPage`, `ReturnRequestsList` and `ReturnRequestFilters`. Show reference, order, customer, requested units, estimated refund/currency, status and waiting time. Add status/date/warehouse filters and oldest-first ordering through URL parameters and approved server query support. Retain native responsive table, infinite pagination, skeletons, invalid-row diagnostics and retry states.
+Phase 04 routes now use `NegotiatedReturnsPage` and `NegotiatedReturnsList`, retaining the existing responsive table/card primitives, filter sheet, URL state, skeleton and retry conventions. The original legacy components remain covered. Negotiated S1 uses explicit server page metadata and URL page navigation rather than inferring infinite pages from the old envelope. It shows reference, order, authorized customer context, requested units, estimate/currency, status, submission date and waiting time; status/date/order/warehouse filters and oldest-first ordering use contract-supported query fields.
 
 ### Review workspace — US-051
 

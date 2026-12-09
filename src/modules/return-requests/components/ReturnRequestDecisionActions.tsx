@@ -13,20 +13,29 @@ import type { ReturnRequest, ReturnRequestDecisionAction } from '../types/return
 import { returnRequestDecisionFeedback } from '../utils/return-request-errors'
 import { scopedKey } from '@/modules/countries/country-operation'
 import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import type { LegacyReturn } from '../types/partial-return.types'
+import { partialReturnsKeys, returnScope } from '../queries/partial-returns.keys'
+import { canActOnReturn } from '../utils/partial-return-access'
+import { useAuth } from '@/store/auth'
 
 type DecisionFormValues = { decisionNote: string }
 
 export function ReturnRequestDecisionActions({
   request,
   refreshing = false,
+  negotiated,
 }: {
   request: ReturnRequest
   refreshing?: boolean
+  negotiated?: LegacyReturn
 }) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const code = useDashboardCountry()?.code
-  const mutation = useDecideReturnRequest(request.id)
+  const mutation = useDecideReturnRequest(request.id, negotiated)
+  const actor = useAuth()
+  const canApprove = !negotiated || canActOnReturn(actor, negotiated, 'approve_legacy')
+  const canReject = !negotiated || canActOnReturn(actor, negotiated, 'reject_legacy')
   const [action, setAction] = useState<ReturnRequestDecisionAction | null>(null)
   const lock = useRef(false)
   const trigger = useRef<HTMLButtonElement | null>(null)
@@ -52,7 +61,7 @@ export function ReturnRequestDecisionActions({
   if (request.status !== 'pending') return null
 
   const open = (nextAction: ReturnRequestDecisionAction, button: HTMLButtonElement) => {
-    if (pending || lock.current || action) return
+    if (pending || lock.current || action || (nextAction === 'approve' ? !canApprove : !canReject)) return
     trigger.current = button
     decisionHeading.current = button.closest('section')?.querySelector('h2') ?? null
     mutation.reset()
@@ -60,9 +69,14 @@ export function ReturnRequestDecisionActions({
   }
 
   const submit = async (values: DecisionFormValues, methods: UseFormReturn<DecisionFormValues>) => {
-    const state = client.getQueryState<ReturnRequest>(scopedKey(returnRequestsKeys.detail(request.id), code))
+    const state = client.getQueryState<ReturnRequest | LegacyReturn>(
+      negotiated
+        ? partialReturnsKeys.detail(returnScope(code ?? ''), request.id)
+        : scopedKey(returnRequestsKeys.detail(request.id), code)
+    )
     if (
       !action ||
+      (action === 'approve' ? !canApprove : !canReject) ||
       pending ||
       lock.current ||
       state?.fetchStatus !== 'idle' ||
@@ -95,10 +109,14 @@ export function ReturnRequestDecisionActions({
   }
   return (
     <>
-      <Button disabled={pending} onClick={(event) => open('approve', event.currentTarget)}>
+      <Button disabled={pending || !canApprove} onClick={(event) => open('approve', event.currentTarget)}>
         {t('returnRequests.actions.approve')}
       </Button>
-      <Button variant="destructive" disabled={pending} onClick={(event) => open('reject', event.currentTarget)}>
+      <Button
+        variant="destructive"
+        disabled={pending || !canReject}
+        onClick={(event) => open('reject', event.currentTarget)}
+      >
         {t('returnRequests.actions.reject')}
       </Button>
       <Dialog

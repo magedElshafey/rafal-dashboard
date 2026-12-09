@@ -18,11 +18,12 @@ function useReturnScope(countryCode: string) {
   useAuth((s) => s.countryProfile)
   return returnScope(countryCode)
 }
-export function usePartialReturns(countryCode: string, filters: Wire.PartialReturnFilters = {}) {
+export function usePartialReturns(countryCode: string, filters: Wire.PartialReturnFilters = {}, enabled = true) {
   const scope = useReturnScope(countryCode)
   return useQuery({
     queryKey: partialReturnsKeys.list(scope, filters),
     enabled:
+      enabled &&
       isReturnScopeCurrent(scope) &&
       (filters.view === 'expected'
         ? filters.warehouse_id !== undefined && canReceiveReturns(useAuth.getState(), filters.warehouse_id)

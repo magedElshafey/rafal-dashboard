@@ -1,6 +1,6 @@
 # Dashboard Consumer Foundation checkpoint
 
-Latest acceptance: Phase 02-E final shared HTTP verification below passed **12/12** on 2026-12-09. The earlier P1 blocker and 10/2 result are historical and superseded.
+Latest implementation: Phase 04 / US-051 staff review below is implemented on the existing Returns routes. Phase 02-E passed **12/12**; historical P1 blockers are resolved. The Phase 04 section distinguishes component, real HTTP and browser evidence.
 
 Date: 2026-12-09. Foundation starting branch `dev`, HEAD `1fa6db681f2d161af56633ae779266b4b17b857a`, clean working tree. Foundation was subsequently committed at `6788383ceeadea68f835a5e17aaf51d9a8de96de`. No dependencies, routes, navigation, simulator, calculator or new workflow UI were added. The Phase 02-E checkpoint below supersedes the historical integration TODOs.
 
@@ -185,3 +185,74 @@ Only narrow assertions were added to the existing P1/COD cases to explicitly pro
 - Production limitations remain: the simulator has process-lifetime idempotency and synthetic payment/auth/banking behavior, not durable transactions/storage, production provider reconciliation, real guest verification, bank encryption/retention or malware-safe image decoding. Finance/Security/PO/backend production acceptance remains outstanding; no full feature completion is claimed.
 
 Changed files: the existing `partial-returns.shared-http.test.ts` and this checkpoint only. Suggested commit (not created): `test(return-requests): accept final shared HTTP integration`.
+
+## Phase 04 / US-051: staff review implementation
+
+Date: 2026-12-09. Started with a clean Dashboard working tree at `2b07f125d127192c7d34dcdbb0a33d2fac7fb872`. This phase activates staff item review only. Warehouse Expected Returns, receipt, refund execution and S10 bank reveal UI were not implemented. No dependencies were installed and no commits, pushes or merges were made.
+
+### Routes, source and component architecture
+
+Existing `/dashboard/return-requests` and `/dashboard/return-requests/:id` routes now load `pages/NegotiatedReturnsPage.tsx` and `pages/NegotiatedReturnDetailPage.tsx` under the existing Dashboard shell/navigation. No new navigation destination was added.
+
+Feature files below are relative to `src/modules/return-requests/`:
+
+- `components/NegotiatedReturnsList.tsx`: discriminated legacy/staff/warehouse table and mobile cards; no invented line data for legacy or restricted projections.
+- `pages/NegotiatedReturnsPage.tsx`: S1, existing FiltersWrapper/QueryProvider draft/apply/reset sheet, URL filters and server page metadata. Defaults to created_at ascending. Invalid URLs disable requests; invalid rows produce an incomplete-list warning. No client pagination or unsupported warehouse search.
+- `pages/NegotiatedReturnDetailPage.tsx`: scoped S2, permission boundary and legacy/new dispatch. Scope keys remount private workspace state on country, session or authorization changes.
+- `components/PartialReturnWorkspace.tsx`: original order-line facts, customer reason/notes, evidence, recorded decisions, instructions, submission/review estimates, lifecycle/audit and paginated related returns. Full-order link reuses the existing route.
+- `components/ReturnReviewForm.tsx`, `utils/return-review-form.ts`: React Hook Form through FormWrapper, stable order-line keys, quantity validation, canonical nulls, reason selection/custom text, editable fault, instruction templates and limits. Mixed-fault instructions require staff text. Debounced quotes use the existing per-form request freshness helper; confirmation requires a new authoritative quote and immutable command identity. Every edit/scope/version change clears confirmation. No financial arithmetic is performed by the UI.
+- `components/ReturnQuoteSummary.tsx`: server line estimates, amount, VAT, currency, fee eligibility and provisional wording; submission estimate is explicitly distinguished from the review estimate.
+- `components/ReturnEvidenceGallery.tsx`: E2/E3 through authenticated services, on-demand dialog preview, HEIC/download fallback, safe missing/denied state, aborts and object URL revocation. No guessed evidence URL or persistent Blob cache.
+- Existing `ReturnRequestWorkspace`, `ReturnRequestDecisionPanel`, `ReturnRequestDecisionActions` and `hooks/useReturnRequests.ts`: negotiated legacy adapter preserves the original reason-only UI/commands with exact permissions, capabilities and negotiated cache reconciliation. Existing unnegotiated components/services remain regression-covered.
+- `hooks/usePartialReturns.ts`: adds an enable guard for invalid filter drafts/URLs. Existing services, runtime DTOs, query keys, command validation and permission helpers are reused unchanged.
+- `locale/{en,ar}.json`, `utils/return-request-presentation.ts`: localized form/filter/evidence/audit copy and partial-return statuses; RTL supported. No shared design primitive was replaced.
+- `__tests__/return-review.test.tsx`: focused component/form/state regressions. The existing shared HTTP harness remains the simulator orchestration authority.
+
+### API and authorization coverage
+
+S1 negotiated list/related returns; S2 canonical detail; S3 stage=review; S4 final review; E2 metadata/E3 protected content; P1 verified claims and country access from the existing auth foundation. Legacy approve/reject retain their original endpoints. Review requires exact `returns.manage`, Requested status and `can_review`; no Super Admin bypass. Finance viewers are read-only. Warehouse projections never render customer/financial staff fields or review controls.
+
+S4 sends the frozen order/return versions and one UUID per confirmed decision; duplicate submission is synchronously locked and retries are disabled. Mutation success/error reconciles through existing narrow Return/Order invalidation. A changed resource freezes the retained draft until an explicit reload/start-over. Cancellation and another review show distinct messages. Unknown outcomes require authoritative reload before another draft. Server field errors are attached by stable line identity. Late quote/session responses cannot populate current confirmation. No optimistic status or monetary settlement occurs.
+
+### US-051 acceptance matrix
+
+| Criterion                       | Implementation and evidence                                                                                                                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AC-01 partial X3/Y2 approval    | Stable line IDs, X3/Y1 decision and customer-visible rejection reason; focused UI payload test plus actual HTTP R2 lifecycle and Chromium partial approval.                                                              |
+| AC-02 complete rejection        | Zero quantities send null fault/instructions; focused test and fresh Chromium fixture reaches Rejected. Reservation release remains server-owned and covered by the accepted simulator contract.                         |
+| AC-03 required rejection reason | Quantity-reduced lines require a preset or nonblank custom reason, maximum 250 characters. Rendered validation/payload tests; hidden stale reason rules do not block a return to full approval.                          |
+| AC-04 required instructions     | Positive approval requires nonblank instructions, maximum 500 characters; full rejection sends null. Rendered validation and real decisions verify both branches.                                                        |
+| AC-05 default fault/template    | no_longer_needed defaults false with customer-shipping instructions; canonical fault reasons default true. Staff can change fault without rewriting customer reason. Mixed-fault requests require explicit instructions. |
+| AC-06 authoritative estimate    | Debounced S3 and confirmation quote display server values only; X3/Y1 test displays Y1=135.00 SAR. Out-of-order responses are discarded. Actual Chromium partial X1 displays 81.00 SAR.                                  |
+| AC-07 cancellation race         | Stale/invalid transition reconciles S2; cancelled detail blocks draft and displays cancellation feedback. Focused conflict and stale-version tests plus existing actual HTTP concurrency scenarios.                      |
+| AS-01 concurrent reviewers      | Version-bound draft/confirmation, no duplicate submission, canonical refetch and explicit fresh-review restart.                                                                                                          |
+| AS-02 fault override            | Editable fault separate from immutable customer reason; focused payload/default test.                                                                                                                                    |
+
+### Simulator and browser evidence
+
+Sibling confirmed at `D:\personal-projects\Rafal`, HEAD `638e0f9c829622fae8a420e575bac36f7adf591e` with concurrent owner Phase 03 changes. Tested runtime fingerprint (same six-file LF algorithm above): `2CF2A216741E618A254D269ED7B458385C8334F02984F505E07381BCE878C347`. Both repositories' canonical requirements and RC.2 hashes were reverified and still match the accepted hashes. Storefront files were not modified.
+
+The first HTTP rerun had 11 passed / 1 failed at customer COD fixture creation (`422 INVALID_IBAN`). The owner had changed the documented synthetic fixture in its checkpoint/tests to a checksum-valid value. Dashboard's two test-only fixture references were synchronized; no schema or expectation was weakened. Full rerun: **12 passed, zero failed/skipped**, with per-case source stability checks. No banking values are included here.
+
+Real Chromium used the already installed sibling Playwright package and existing Chromium binary; no dependency install. Temporary local orchestration is `phase04.local/browser.mjs` (ignored), using fresh owned simulator/Vite processes, synthetic manager login through the login screen, verified P1, customer setup through HTTP and UI staff commands. External network requests were blocked. All three terminal decisions used separate fresh fixtures/processes: full Approved, Partially approved and all Rejected. Each run also executed negotiated legacy approval, refreshed the authoritative detail, verified the customer-visible terminal state, dismissed/reopened the confirmation with Escape and rendered Arabic RTL. English rendering was selected through the app's existing i18n instance because the current shell does not expose its language toggle. This does not claim a language-selector UI test.
+
+Local screenshots: `phase04.local/{full,partial,reject}-{list,confirmation,result,arabic}.png`. They contain synthetic data only. Component evidence tests cover protected reads, missing access and HEIC fallback; browser terminal fixtures intentionally contained no evidence, so real browser evidence-image interaction remains manual QA.
+
+Final fresh partial-review browser rerun also passed keyboard focus restoration after Escape and the 390×844 RTL viewport overflow assertion; screenshot: `phase04.local/partial-mobile.png`. The final run and its owned child processes exited successfully. An intermediate screenshot-only rerun timed out waiting for a navigation-close button when the drawer was already closed; conditional dismissal fixed the local verification script without product changes.
+
+Visual inspection of that mobile capture still shows the existing shell navigation over the upper workspace after resizing. The document overflow assertion is not a complete mobile visual acceptance: cold-load mobile navigation/drawer behavior remains manual QA. No shared shell changes were made in this phase.
+
+### Validation, limitations and manual handoff
+
+Automated verification:
+
+- New focused review suite: **19 tests passed**, covering mixed pages and applied URL filters, quantity/reason/instruction validation, canonical zero-approval nulls, X3/Y1=135.00 SAR, duplicate submission, confirmation edits, out-of-order estimates, cancellation reconciliation, read-only access, exact permissions, country/session boundaries, legacy dispatch and evidence URL cleanup/denial.
+- Combined Returns/Auth/Orders/Countries/transport/store/routes run: **439 passed / 6 failed / 12 opt-in skipped**. The six failures were loading/time limits across five existing files while the build was also running. Serial reruns with unchanged timeout settings passed: **102/102** (new review, legacy index/detail, Orders detail/details-page), then **25/25** (Orders index and nullable detail). All failing cases cleared; no unrelated source changes were made. The new hidden-reason regression adds one case beyond the initial combined total. These results are isolated component/client-state tests, not browser evidence.
+- Actual shared HTTP suite: **12/12 passed**, as documented above. Browser results are reported separately above.
+- Changed-source Prettier/ESLint and `yarn typecheck` passed. Final post-review `yarn build` (TypeScript build plus Vite) passed with the existing >500 kB chunk warning. `git diff --check` passed. The implementation-plan/README edits preserve historical table spacing rather than reformat unrelated documentation.
+
+Manual QA: start the documented local simulator, point `VITE_API_BASE_URL` to its loopback base, sign in with the documented synthetic manager, and open the existing Returns route for SA. Create fresh customer fixtures through C4/C5 for each terminal decision. Check all-approved, reduced approval with a reason, all-rejected, fault override, explicit instructions, current quote/confirmation, reload and recorded history. Open a legacy record and exercise the original reason-only dialog. Repeat with finance read-only and unassigned/unauthorized actors; switch country/session while a draft/quote is pending. Check real evidence previews/downloads and assistive-technology behavior in both languages.
+
+No known production backend readiness is implied: durable idempotency/transactions, production authorization, provider/banking handling, evidence storage/scanning/retention, notifications and Odoo integration remain backend/owner acceptance work. This is not full Partial Returns completion. Next task is Phase 05 / US-075 **only when authorized**; stop here after Phase 04 validation.
+
+Suggested commit (not created): `feat(return-requests): add staff item review workspace`.

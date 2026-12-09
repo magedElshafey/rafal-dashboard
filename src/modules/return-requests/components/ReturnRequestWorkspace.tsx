@@ -8,6 +8,7 @@ import { Routes } from '@/routes/routes'
 import { useCountryLink } from '@/modules/countries/dashboard-country'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { ReturnRequest } from '../types/return-request.types'
+import type { LegacyReturn } from '../types/partial-return.types'
 import { ReturnRequestAudit } from './ReturnRequestAudit'
 import { ReturnRequestDecisionPanel } from './ReturnRequestDecisionPanel'
 import { ReturnRequestReason, ReturnRequestRelationships } from './ReturnRequestReviewContext'
@@ -23,7 +24,15 @@ export function ReturnRequestBackLink() {
   )
 }
 
-export function ReturnRequestWorkspace({ request, disabled = true }: { request?: ReturnRequest; disabled?: boolean }) {
+export function ReturnRequestWorkspace({
+  request,
+  disabled = true,
+  negotiated,
+}: {
+  request?: ReturnRequest
+  disabled?: boolean
+  negotiated?: LegacyReturn
+}) {
   const { t, i18n } = useTranslation()
   return (
     <div className="min-w-0 space-y-5" aria-hidden={!request || undefined}>
@@ -62,7 +71,7 @@ export function ReturnRequestWorkspace({ request, disabled = true }: { request?:
       </div>
       <div className="grid min-w-0 gap-5 lg:grid-cols-12">
         <ReturnRequestReason request={request} />
-        <ReturnRequestDecisionPanel request={request} disabled={disabled} />
+        <ReturnRequestDecisionPanel request={request} disabled={disabled} negotiated={negotiated} />
         <ReturnRequestRelationships request={request} />
         <ReturnRequestAudit request={request} />
       </div>

@@ -628,7 +628,7 @@ describe.skipIf(!enabled)('Phase 02-E actual Dashboard → Storefront HTTP', () 
       z.record(z.unknown()),
       raw(s, `/dashboard/return-requests/${r.id}?contract=partial_returns_v1`, { staff: true })
     )
-    expect(JSON.stringify(wire).includes('SA5300000000000000000000')).toBe(false)
+    expect(JSON.stringify(wire).includes('SA1000000000000000000000')).toBe(false)
     for (const field of ['iban', 'account_holder', 'bank_details'])
       expect(Object.prototype.hasOwnProperty.call(wire, field)).toBe(false)
     await must('P1 before protected S10', syncProfile)

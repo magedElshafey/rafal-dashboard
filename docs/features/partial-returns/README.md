@@ -6,7 +6,8 @@
 - Canonical requirements synchronization: **Completed**.
 - Shared requirements version: **PR-REQ-0.1.0**.
 - Phase 01-E: **Canonical API contract synchronization completed** (2026-12-09).
-- Dashboard Consumer Foundation: **Implemented** (2026-12-09); see [implementation status](implementation-status.md) for coverage, verification and integration boundaries. Existing screens remain on legacy reads; no new review, warehouse or refund UI is enabled.
+- Dashboard Consumer Foundation and Phase 02-E shared HTTP acceptance: **Implemented and verified** (2026-12-09).
+- Phase 04 / US-051: **Staff review implemented** on the existing Returns routes; see [implementation status](implementation-status.md) for acceptance coverage and actual verification. Negotiated reads discriminate legacy and partial returns. Warehouse receipt, refund execution and bank reveal UI remain outside this phase.
 
 This is the existing feature documentation location. Its `designs/` and `references/` directories are retained; no parallel documentation hierarchy is required.
 

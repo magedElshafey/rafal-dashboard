@@ -2,12 +2,21 @@ import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { ReturnRequest } from '../types/return-request.types'
+import type { LegacyReturn } from '../types/partial-return.types'
 import { isReturnRequestDecided, returnRequestIdentityLabel } from '../utils/return-request-presentation'
 import { ReturnRequestDecisionActions } from './ReturnRequestDecisionActions'
 import { ReturnRequestDetailsSection } from './ReturnRequestDetailsSection'
 import { ReturnRequestStatusBadge } from './ReturnRequestStatusBadge'
 
-export function ReturnRequestDecisionPanel({ request, disabled }: { request?: ReturnRequest; disabled: boolean }) {
+export function ReturnRequestDecisionPanel({
+  request,
+  disabled,
+  negotiated,
+}: {
+  request?: ReturnRequest
+  disabled: boolean
+  negotiated?: LegacyReturn
+}) {
   const { t, i18n } = useTranslation()
   const pending = request?.status === 'pending'
   const decided = isReturnRequestDecided(request?.status)
@@ -49,7 +58,7 @@ export function ReturnRequestDecisionPanel({ request, disabled }: { request?: Re
               <p className="text-sm text-muted-foreground">{t('returnRequests.workspace.freshnessRequired')}</p>
             ) : null}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              <ReturnRequestDecisionActions request={request} refreshing={disabled} />
+              <ReturnRequestDecisionActions request={request} refreshing={disabled} negotiated={negotiated} />
             </div>
           </>
         ) : decided ? (
