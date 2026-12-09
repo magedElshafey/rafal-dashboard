@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -149,12 +149,46 @@ describe('DashboardShell', () => {
 
     const navigation = screen.getByRole('navigation', { hidden: true })
     expect(navigation.closest('aside')).toHaveAttribute('inert')
+    expect(navigation.closest('aside')).not.toBeVisible()
 
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
     expect(navigation.closest('aside')).not.toHaveAttribute('inert')
+    expect(screen.getByTestId('dashboard-application')).toHaveAttribute('inert')
+    expect(document.activeElement).toBe(navigation.closest('aside')!.querySelector('button'))
 
     fireEvent.click(navigation.closest('aside')!.querySelector('button[aria-label="Close navigation"]')!)
     expect(navigation.closest('aside')).toHaveAttribute('inert')
+    expect(screen.getByTestId('dashboard-application')).not.toHaveAttribute('inert')
+  })
+
+  it('closes the drawer across desktop/mobile transitions and restores focus after Escape', () => {
+    let desktop = false
+    const listeners = new Set<() => void>()
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return desktop
+      },
+      addEventListener: (_event: string, cb: () => void) => listeners.add(cb),
+      removeEventListener: (_event: string, cb: () => void) => listeners.delete(cb),
+    }))
+    renderShell()
+    const opener = screen.getByRole('button', { name: 'Open navigation' })
+    opener.focus()
+    fireEvent.click(opener)
+    expect(screen.getByRole('dialog')).toBeVisible()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(opener).toHaveFocus()
+    fireEvent.click(opener)
+    act(() => {
+      desktop = true
+      listeners.forEach((cb) => cb())
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    act(() => {
+      desktop = false
+      listeners.forEach((cb) => cb())
+    })
+    expect(screen.getByRole('navigation', { hidden: true }).closest('aside')).not.toBeVisible()
   })
 
   it.each([

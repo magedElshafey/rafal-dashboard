@@ -114,6 +114,10 @@ export function DashboardSidebar({
 
   return (
     <aside
+      style={!isDesktop && !mobileOpen ? { display: 'none' } : undefined}
+      role={!isDesktop && mobileOpen ? 'dialog' : undefined}
+      aria-modal={!isDesktop && mobileOpen ? true : undefined}
+      aria-label={!isDesktop && mobileOpen ? t('dashboard.sidebar.navigation') : undefined}
       aria-hidden={!isDesktop && !mobileOpen}
       inert={!isDesktop && !mobileOpen}
       data-direction={direction}

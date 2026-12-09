@@ -29,6 +29,7 @@ const CategoryDetailsPage = lazy(() => import('@/modules/categories/pages/Catego
 const WarehousesPage = lazy(() => import('@/modules/warehouses/pages/WarehousesPage'))
 const InventoryPage = lazy(() => import('@/modules/inventory/pages/InventoryPage'))
 const WarehouseInventoryPage = lazy(() => import('@/modules/warehouses/pages/WarehouseInventoryPage'))
+const ExpectedReturnsPage = lazy(() => import('@/modules/return-requests/pages/ExpectedReturnsPage'))
 const RegionsPage = lazy(() => import('@/modules/regions/pages/RegionsPage'))
 const CitiesPage = lazy(() => import('@/modules/cities/pages/CitiesPage'))
 const SettingsPage = lazy(() => import('@/modules/settings/pages/SettingsPage'))
@@ -97,6 +98,7 @@ export const PrivateRoutes: RouteObject[] = [
       { path: Routes.warehouses, Component: WarehousesPage },
       { path: Routes.inventory, Component: InventoryPage },
       { path: Routes.warehouseInventory, Component: WarehouseInventoryPage },
+      { path: Routes.warehouseExpectedReturns, Component: ExpectedReturnsPage },
       { path: Routes.regions, Component: RegionsPage },
       { path: Routes.cities, Component: CitiesPage },
       { path: Routes.settings, Component: SettingsPage },

@@ -23,11 +23,34 @@ export function DashboardShell({ children }: DashboardShellProps) {
   } as CSSProperties
 
   useEffect(() => {
+    if (isDesktop) setMobileNavigationOpen(false)
+  }, [isDesktop])
+
+  useEffect(() => {
     if (isDesktop || !mobileNavigationOpen) return
 
     const previousOverflow = document.body.style.overflow
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const sidebar = shellRef.current?.querySelector<HTMLElement>('.dashboard-sidebar')
+    const focusable = () =>
+      Array.from(
+        sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]') ?? []
+      ).filter((element) => element.getClientRects().length > 0)
+    sidebar?.querySelector<HTMLButtonElement>('button')?.focus()
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setMobileNavigationOpen(false)
+      if (event.key === 'Tab') {
+        const items = focusable(),
+          first = items[0],
+          last = items.at(-1)
+        if (event.shiftKey && (document.activeElement === first || !sidebar?.contains(document.activeElement))) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && (document.activeElement === last || !sidebar?.contains(document.activeElement))) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
     }
 
     document.body.style.overflow = 'hidden'
@@ -35,6 +58,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', closeOnEscape)
+      previousFocus?.focus()
     }
   }, [isDesktop, mobileNavigationOpen])
 
@@ -63,7 +87,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
         onToggleCollapsed={toggleCollapsed}
         onResizeCommit={commitWidth}
       />
-      <div data-testid="dashboard-application" className="dashboard-application min-w-0">
+      <div
+        data-testid="dashboard-application"
+        className="dashboard-application min-w-0"
+        inert={!isDesktop && mobileNavigationOpen}
+      >
         <DashboardTopbar onOpenNavigation={() => setMobileNavigationOpen(true)} />
         <div className="dashboard-content mx-auto min-w-0 bg-background p-6">
           <Suspense fallback={<RouteLoadingFallback />}>{children}</Suspense>

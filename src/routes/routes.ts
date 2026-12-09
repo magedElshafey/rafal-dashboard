@@ -29,6 +29,8 @@ export const Routes = {
   warehouses: '/dashboard/warehouses',
   inventory: '/dashboard/inventory',
   warehouseInventory: '/dashboard/warehouses/:id/inventory',
+  warehouseExpectedReturns: '/dashboard/warehouses/:id/expected-returns',
+  warehouseExpectedReturnsPath: (id: number) => `/dashboard/warehouses/${id}/expected-returns`,
   warehouseInventoryPath: (id: number) => `/dashboard/warehouses/${id}/inventory`,
   regions: '/dashboard/regions',
   cities: '/dashboard/cities',

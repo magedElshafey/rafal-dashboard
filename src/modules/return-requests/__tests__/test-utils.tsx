@@ -35,6 +35,7 @@ export function renderReturnRequests(element: ReactNode, path = '/dashboard/retu
         <Routes>
           <Route path="/dashboard/return-requests" element={element} />
           <Route path="/dashboard/return-requests/:id" element={element} />
+          <Route path="/dashboard/warehouses/:id/expected-returns" element={element} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>

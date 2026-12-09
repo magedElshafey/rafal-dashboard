@@ -23,6 +23,13 @@ export function canReceiveReturns(actor: ReturnActor, warehouseId: number) {
     actor.returnAccess?.warehouse_ids.includes(warehouseId) === true
   )
 }
+export function canAddParcelNote(actor: ReturnActor, detail: NegotiatedReturn) {
+  return (
+    detail.contract_kind === 'partial_returns_v1' &&
+    canReadReturns(actor, detail.original_warehouse_id) &&
+    (hasStaffPermission(actor, 'returns.manage') || canReceiveReturns(actor, detail.original_warehouse_id))
+  )
+}
 type Action =
   | 'review'
   | 'receive'

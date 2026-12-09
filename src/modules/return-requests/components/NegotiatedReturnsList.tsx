@@ -15,15 +15,48 @@ import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { NegotiatedSummary } from '../types/partial-return.types'
 import { ReturnRequestStatusBadge } from './ReturnRequestStatusBadge'
 
-export function NegotiatedReturnsList({ items, countryCode }: { items: NegotiatedSummary[]; countryCode: string }) {
+export function NegotiatedReturnsList({
+  items,
+  countryCode,
+  expected = false,
+}: {
+  items: NegotiatedSummary[]
+  countryCode: string
+  expected?: boolean
+}) {
   const { t, i18n } = useTranslation()
-  const fields = ['reference', 'order', 'customer', 'requested', 'estimate', 'status', 'submissionDate', 'waiting']
-  const label = (key: string) => t(`returnRequests.review.${key}`)
+  const fields = expected
+    ? ['reference', 'order', 'approved', 'warehouse', 'status', 'approvalDate', 'waiting']
+    : ['reference', 'order', 'customer', 'requested', 'estimate', 'status', 'submissionDate', 'waiting']
+  const label = (key: string) =>
+    key === 'warehouse' ? t('returnRequests.review.filters.warehouse_id') : t(`returnRequests.review.${key}`)
   const values = (item: NegotiatedSummary) => {
     const legacy = item.contract_kind === 'legacy_return_v0'
     const staff = !legacy && item.projection === 'staff' ? item : null
     const created = legacy ? item.created_at : staff?.created_at
     const reference = legacy ? t('returnRequests.requestTitle', { id: item.id }) : item.reference
+    if (expected && !legacy)
+      return [
+        <Link className="underline" to={Routes.returnRequestDetailPath(item.id) + withCountry('', countryCode)}>
+          <bdi>{reference}</bdi>
+        </Link>,
+        <bdi>{item.order_number}</bdi>,
+        item.approved_quantity ?? '—',
+        item.original_warehouse_id,
+        <ReturnRequestStatusBadge value={item.status} />,
+        item.approved_at ? (
+          <time dateTime={item.approved_at}>
+            {formatDateTime(item.approved_at, { locale: resolveAppLocale(i18n.language) })}
+          </time>
+        ) : (
+          '—'
+        ),
+        item.approved_at
+          ? t('returnRequests.review.waitingDays', {
+              count: Math.max(0, Math.floor((Date.now() - Date.parse(item.approved_at)) / 86400000)),
+            })
+          : '—',
+      ]
     return [
       <Link className="underline" to={Routes.returnRequestDetailPath(item.id) + withCountry('', countryCode)}>
         <bdi>{reference}</bdi>

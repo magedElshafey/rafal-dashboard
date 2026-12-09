@@ -8,7 +8,7 @@ import {
   returnScope,
   type ReturnScope,
 } from '../queries/partial-returns.keys'
-import { canActOnReturn, canReadReturns, canReceiveReturns } from '../utils/partial-return-access'
+import { canActOnReturn, canReadReturns, canReceiveReturns, canAddParcelNote } from '../utils/partial-return-access'
 import type * as Wire from '../types/partial-return.types'
 import { reviewInputFor, receiptInputFor, refundInputFor, closeInputFor } from '../schemas/partial-return.validation'
 
@@ -17,6 +17,20 @@ function useReturnScope(countryCode: string) {
   useAuth((s) => s.returnAuthorizationGeneration)
   useAuth((s) => s.countryProfile)
   return returnScope(countryCode)
+}
+export function useReturnParcelNote(countryCode: string, detail: Wire.StaffReturn | Wire.WarehouseReturn) {
+  const scope = useReturnScope(countryCode)
+  const client = useQueryClient()
+  return useMutation({
+    retry: false,
+    gcTime: 0,
+    mutationFn: async ({ data, key }: { data: Wire.ParcelNoteInput; key: string }) => {
+      if (!isReturnScopeCurrent(scope) || !canAddParcelNote(useAuth.getState(), detail) || data.return_id !== detail.id)
+        throw new Error('Return action unavailable')
+      return partialReturnsService.addParcelNote(detail.order_id, data, key, { countryCode })
+    },
+    onSettled: () => invalidateReturnCommand(client, scope, detail.id, detail.order_id, true),
+  })
 }
 export function usePartialReturns(countryCode: string, filters: Wire.PartialReturnFilters = {}, enabled = true) {
   const scope = useReturnScope(countryCode)

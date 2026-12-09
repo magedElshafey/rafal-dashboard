@@ -16,6 +16,8 @@ import { ReturnRequestStatusBadge } from './ReturnRequestStatusBadge'
 import { ReturnEvidenceGallery } from './ReturnEvidenceGallery'
 import { ReturnReviewForm } from './ReturnReviewForm'
 import { ReturnQuoteSummary } from './ReturnQuoteSummary'
+import { ReturnReceiptForm } from './ReturnReceiptForm'
+import { ReturnParcelNotes } from './ReturnParcelNotes'
 
 export function PartialReturnWorkspace({
   detail,
@@ -31,6 +33,7 @@ export function PartialReturnWorkspace({
   const { t, i18n } = useTranslation()
   const actor = useAuth()
   const [started] = useState(() => canActOnReturn(actor, detail, 'review'))
+  const [receiptStarted] = useState(() => canActOnReturn(actor, detail, 'receive'))
   const [revision, setRevision] = useState(0)
   const date = (value: string) => formatDateTime(value, { locale: resolveAppLocale(i18n.language) })
   return (
@@ -58,29 +61,34 @@ export function PartialReturnWorkspace({
       )}
       <ReturnRequestDetailsSection title={t('returnRequests.review.historical')}>
         <div className="grid gap-4 md:grid-cols-2">
-          {detail.order_lines.map((item) => (
-            <article key={item.order_line_id} className="flex gap-3 rounded-md border p-3">
-              {item.image_url && (
-                <img src={item.image_url} alt="" loading="lazy" className="size-20 rounded object-cover" />
-              )}
-              <div>
-                <h3 className="font-medium">
-                  <bdi>{item.name}</bdi>
-                </h3>
-                <p>
-                  <bdi>{item.variant}</bdi>
-                </p>
-                <p>
-                  {t('returnRequests.review.engraving')}:{' '}
-                  <bdi>{item.engraving_text ?? t('returnRequests.unavailable')}</bdi>
-                </p>
-                <p>
-                  {t('returnRequests.review.purchased')}: {item.purchased_quantity}
-                </p>
-                <p>{t('returnRequests.review.line', { id: item.order_line_id })}</p>
-              </div>
-            </article>
-          ))}
+          {detail.order_lines
+            .filter(
+              (item) =>
+                detail.projection === 'staff' || detail.lines.some((line) => line.order_line_id === item.order_line_id)
+            )
+            .map((item) => (
+              <article key={item.order_line_id} className="flex gap-3 rounded-md border p-3">
+                {item.image_url && (
+                  <img src={item.image_url} alt="" loading="lazy" className="size-20 rounded object-cover" />
+                )}
+                <div>
+                  <h3 className="font-medium">
+                    <bdi>{item.name}</bdi>
+                  </h3>
+                  <p>
+                    <bdi>{item.variant}</bdi>
+                  </p>
+                  <p>
+                    {t('returnRequests.review.engraving')}:{' '}
+                    <bdi>{item.engraving_text ?? t('returnRequests.unavailable')}</bdi>
+                  </p>
+                  <p>
+                    {t('returnRequests.review.purchased')}: {item.purchased_quantity}
+                  </p>
+                  <p>{t('returnRequests.review.line', { id: item.order_line_id })}</p>
+                </div>
+              </article>
+            ))}
         </div>
       </ReturnRequestDetailsSection>
       {detail.projection === 'staff' ? (
@@ -178,8 +186,69 @@ export function PartialReturnWorkspace({
           <EarlierReturns orderId={detail.order_id} currentId={detail.id} countryCode={countryCode} />
         </>
       ) : (
-        <p>{t('returnRequests.review.readOnly')}</p>
+        <ReturnRequestDetailsSection title={t('returnRequests.receipt.title')}>
+          {detail.instructions && <p>{detail.instructions}</p>}
+          {detail.lines.map((line) => (
+            <div key={line.order_line_id} className="space-y-2 rounded-md border p-3">
+              <p>
+                {t('returnRequests.review.line', { id: line.order_line_id })} · {t('returnRequests.review.approved')}:{' '}
+                {line.approved_quantity ?? 0}
+              </p>
+              {(line.approved_quantity ?? 0) > 0 && (
+                <ReturnEvidenceGallery
+                  ids={line.evidence_ids}
+                  orderNumber={detail.order_number}
+                  countryCode={countryCode}
+                />
+              )}
+            </div>
+          ))}
+          {!canActOnReturn(actor, detail, 'receive') && <p>{t('returnRequests.review.readOnly')}</p>}
+        </ReturnRequestDetailsSection>
       )}
+      {(receiptStarted || canActOnReturn(actor, detail, 'receive')) && (
+        <ReturnReceiptForm
+          key={`receipt-${revision}`}
+          detail={detail}
+          countryCode={countryCode}
+          disabled={disabled}
+          onReload={() => {
+            void refetch().then(() => setRevision((value) => value + 1))
+          }}
+        />
+      )}
+      {detail.receipt_confirmed_at && (
+        <ReturnRequestDetailsSection title={t('returnRequests.receipt.recorded')}>
+          <time dateTime={detail.receipt_confirmed_at}>{date(detail.receipt_confirmed_at)}</time>
+          {detail.lines
+            .filter((line) => line.receipt)
+            .map((line) => (
+              <div key={line.order_line_id} className="rounded-md border p-3">
+                <h3>{detail.order_lines.find((item) => item.order_line_id === line.order_line_id)?.name}</h3>
+                {(['sellable', 'damaged', 'nonmatching', 'missing'] as const).map((condition) => (
+                  <p key={condition}>
+                    {t(`returnRequests.receipt.${condition}`)}: {line.receipt![`${condition}_quantity`]}
+                  </p>
+                ))}
+              </div>
+            ))}
+          <p>{detail.receipt_note}</p>
+          {detail.receipt_evidence?.map((evidence) => (
+            <div key={`${evidence.order_line_id}-${evidence.condition}`}>
+              <p>
+                {t('returnRequests.review.line', { id: evidence.order_line_id })} ·{' '}
+                {t(`returnRequests.receipt.${evidence.condition}`)}: {evidence.note}
+              </p>
+              <ReturnEvidenceGallery
+                ids={evidence.evidence_ids}
+                orderNumber={detail.order_number}
+                countryCode={countryCode}
+              />
+            </div>
+          ))}
+        </ReturnRequestDetailsSection>
+      )}
+      <ReturnParcelNotes detail={detail} countryCode={countryCode} disabled={disabled} />
     </div>
   )
 }

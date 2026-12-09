@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: Phase 00, Phase 01-E, Consumer Foundation and Phase 02-E shared HTTP acceptance are complete for local development. Phase 04 / US-051 staff review is implemented; [implementation status](implementation-status.md) records source paths, acceptance coverage and actual verification. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Phase 05 / US-075 is next only when authorized. Production approvals remain pending.
+Status: Phase 00, Phase 01-E, Consumer Foundation and Phase 02-E shared HTTP acceptance are complete for local development. Phase 04 / US-051 staff review and Phase 05 / US-075 warehouse receipt are implemented; [implementation status](implementation-status.md) records source paths, acceptance coverage and actual verification. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Phase 06 / US-159 is next only when authorized. Production approvals remain pending.
 
 ## Shared execution order
 
@@ -33,7 +33,7 @@ Display an authoritative live estimate. A confirmation dialog summarizes quantit
 
 ### Expected Returns and receipt — US-075
 
-Add one focused Expected Returns page within existing warehouse context. List return/order references, approved units, approval time and waiting days; search by return reference, order or customer mobile through the approved contract. Enforce explicit warehouse assignments plus `returns.receive` for receipt.
+Implemented at `/dashboard/warehouses/:id/expected-returns`, linked from warehouse actions and assigned Returns context. S1 expected view lists return/order references, approved units, warehouse, approval time and waiting days; URL search/filters and pagination remain server-owned. Exact `returns.receive` and verified assignment guard reads; `can_receive` also guards receipt commands.
 
 Reuse canonical detail for the receipt form. Per approved line collect nonnegative integer sellable/damaged/nonmatching quantities whose total cannot exceed approval; derive missing quantity. Require evidence and notes for damaged/nonmatching items (four photos and 500-character notes per the source; confirm limit scope). At least one unit must be received. Confirm the received/missing summary once, then show immutable receipt data. Extras/late parcels use a separately approved minimal order-note operation, not normal receipt.
 
@@ -84,7 +84,7 @@ These names are proposals, not implemented files. Keep domain components/hooks i
 | `src/modules/orders/components/OrderReturnsSection.tsx`                                                                                           | Return summary composition                     |
 | Focused tests beside these files or in existing module `__tests__/`                                                                               | Behavior/contract coverage                     |
 
-A minimal order-notes component/service may be necessary for US-075 alternatives; do not implement it before U13 is resolved. Do not create a general notes system.
+Phase 05 uses the accepted RC.2 S9 append-only parcel-note operation and existing S2 read projection for US-075 alternatives. This does not resolve production U13 or create a general notes system.
 
 ## Reusable primitives
 
