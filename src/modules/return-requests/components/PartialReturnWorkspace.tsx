@@ -18,6 +18,8 @@ import { ReturnReviewForm } from './ReturnReviewForm'
 import { ReturnQuoteSummary } from './ReturnQuoteSummary'
 import { ReturnReceiptForm } from './ReturnReceiptForm'
 import { ReturnParcelNotes } from './ReturnParcelNotes'
+import { ReturnRefundWorkspace } from './ReturnRefundWorkspace'
+import { RefundHistory } from './RefundQuoteSummary'
 
 export function PartialReturnWorkspace({
   detail,
@@ -248,6 +250,22 @@ export function PartialReturnWorkspace({
           ))}
         </ReturnRequestDetailsSection>
       )}
+      {detail.status === 'received' && (
+        <ReturnRefundWorkspace
+          key={`refund-${revision}`}
+          detail={detail}
+          countryCode={countryCode}
+          disabled={disabled}
+          onRefresh={refetch}
+          onReload={() => {
+            void refetch().then(() => setRevision((value) => value + 1))
+          }}
+        />
+      )}
+      {detail.projection === 'staff' &&
+        (detail.attempts.length > 0 || detail.refund || detail.closure_reason === 'all_received_excluded') && (
+          <RefundHistory detail={detail} />
+        )}
       <ReturnParcelNotes detail={detail} countryCode={countryCode} disabled={disabled} />
     </div>
   )

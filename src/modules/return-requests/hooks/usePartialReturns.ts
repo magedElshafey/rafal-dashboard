@@ -149,5 +149,16 @@ export function usePartialReturnCommand(countryCode: string, detail: Wire.Negoti
     ...mutation,
     mutate: (command: ReturnCommand) => mutation.mutate({ command, scope, detail }),
     mutateAsync: (command: ReturnCommand) => mutation.mutateAsync({ command, scope, detail }),
+    replayAsync: (command: ReturnCommand, original: Wire.NegotiatedReturn) => {
+      if (
+        original.id !== detail.id ||
+        !isReturnScopeCurrent(scope) ||
+        !canActOnReturn(useAuth.getState(), detail, actionCapability[command.action])
+      )
+        return Promise.reject(new Error('Return replay unavailable'))
+      // Only the caller's frozen command is replayed. Validate against its original
+      // snapshot; the server checks current authorization before its idempotency record.
+      return mutation.mutateAsync({ command, scope, detail: original })
+    },
   }
 }

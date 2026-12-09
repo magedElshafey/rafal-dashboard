@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { closeInputSchema, receiptInputSchema, refundInputSchema, reviewInputSchema } from './partial-return.commands'
+import {
+  closeInputSchema,
+  receiptInputSchema,
+  refundInputSchema,
+  reviewInputSchema,
+  quoteInputSchema,
+} from './partial-return.commands'
 import type { StaffReturn, WarehouseReturn } from '../types/partial-return.types'
 
 function issue(ctx: z.RefinementCtx, path: (string | number)[], message: string) {
@@ -43,8 +49,8 @@ export function receiptInputFor(detail: StaffReturn | WarehouseReturn) {
   })
 }
 function validateExclusions(
-  value: z.infer<typeof closeInputSchema>,
-  detail: StaffReturn,
+  value: Pick<z.infer<typeof closeInputSchema>, 'lines' | 'expected_order_version' | 'expected_return_version'>,
+  detail: StaffReturn | WarehouseReturn,
   ctx: z.RefinementCtx,
   closing: boolean
 ) {
@@ -76,6 +82,12 @@ export function refundInputFor(detail: StaffReturn) {
     validateExclusions(value, detail, ctx, false)
     if ((detail.method.kind === 'bank_transfer') !== (value.transfer_record !== null))
       issue(ctx, ['transfer_record'], 'Transfer record does not match payment method')
+  })
+}
+export function finalQuoteInputFor(detail: StaffReturn | WarehouseReturn) {
+  return quoteInputSchema.superRefine((value, ctx) => {
+    if (value.stage !== 'final') issue(ctx, ['stage'], 'Final quote required')
+    else validateExclusions(value, detail, ctx, false)
   })
 }
 export function closeInputFor(detail: StaffReturn) {

@@ -1,5 +1,7 @@
 # Implementation plan
 
+Latest checkpoint (2026-12-09): Phase 06 / US-159 is implemented for local simulation. The existing return-detail workspace now composes `ReturnRefundWorkspace`, `RefundFields`, `RefundQuoteSummary`/`RefundHistory` and `ProtectedBankReveal`; `OrderReturnsSection` consumes O1 in the existing order layout. Financial commands reuse the Consumer Foundation services/hooks and the Storefront-owned calculator. See the [Phase 06 acceptance matrix](implementation-status.md#phase-06--us-159-refund-management). This supersedes the earlier “Phase 06 next” checkpoint below. Phase 08 cross-application final QA requires separate authorization; Phase 09 and Product Phase 2 integrations have not started.
+
 Status: Phase 00, Phase 01-E, Consumer Foundation and Phase 02-E shared HTTP acceptance are complete for local development. Phase 04 / US-051 staff review and Phase 05 / US-075 warehouse receipt are implemented; [implementation status](implementation-status.md) records source paths, acceptance coverage and actual verification. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Phase 06 / US-159 is next only when authorized. Production approvals remain pending.
 
 ## Shared execution order

@@ -1,6 +1,6 @@
 # Dashboard Consumer Foundation checkpoint
 
-Latest implementation: Phase 05 / US-075 warehouse receipt below extends the completed Phase 04 staff workspace. Phase 02-E passed **12/12** again during Phase 05; historical P1 blockers are resolved. Each phase distinguishes component, real HTTP and browser evidence.
+Latest implementation: Phase 06 / US-159 refund management below extends the completed Phase 04 staff review and Phase 05 warehouse receipt. Phase 02-E passed **12/12** again during Phase 06; historical P1 blockers are resolved. Each phase distinguishes component, real HTTP and browser evidence.
 
 Date: 2026-12-09. Foundation starting branch `dev`, HEAD `1fa6db681f2d161af56633ae779266b4b17b857a`, clean working tree. Foundation was subsequently committed at `6788383ceeadea68f835a5e17aaf51d9a8de96de`. No dependencies, routes, navigation, simulator, calculator or new workflow UI were added. The Phase 02-E checkpoint below supersedes the historical integration TODOs.
 
@@ -319,3 +319,70 @@ Phase 06 / US-159 can start from the canonical Received projection **only when s
 Suggested commit (not created): `feat(return-requests): add warehouse receipt workflow`.
 
 Final diff: 23 files (17 modified, six new), limited to Returns, warehouse contextual navigation, route registration, the targeted shell correction/tests and these three feature documents. Device-specific scripts/screenshots are ignored. The canonical requirements/contract and Storefront files are absent from the Dashboard diff.
+
+## Phase 06 — US-159 refund management
+
+Date: 2026-12-09 (Africa/Cairo). Starting Dashboard `dev` revision: `9b1a65e1e56f66032451fa766684bb6bdab3a312`, clean working tree. Local implementation is complete; this does not certify production readiness. No Storefront, canonical, dependency, payment-provider or banking changes were made. No commit, push or merge was performed; Phase 08/09 were not started.
+
+### Runtime and canonical identity
+
+Tested sibling: `D:/personal-projects/Rafal`, revision `780f94c855af9df5ea082f3453d79740a001bf56`. Six-file LF-normalized runtime fingerprint: `2CF2A216741E618A254D269ED7B458385C8334F02984F505E07381BCE878C347` (existing shared-http helper algorithm: `storefront-mock.mjs`, `partial-returns/http.mjs`, `domain.mjs`, `projections.mjs`, `evidence.mjs`, `calculator.mjs`). Dedicated fresh processes used startup-only outcome settings, synthetic actors and actual HTTP state; no second simulator or calculator was created.
+
+Both repositories retain requirements SHA-256 `92F39314E44314EFCEDA8565D78B0D0D4A254C566205A422B1EB39217E8BB664` and RC.2 contract SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E` (LF-normalized). No source/contract drift was required.
+
+### Source and command lifecycle
+
+New Returns files: `components/ReturnRefundWorkspace.tsx`, `RefundFields.tsx`, `RefundQuoteSummary.tsx` (also exports `RefundHistory`), `ProtectedBankReveal.tsx`, `utils/return-refund-form.ts`, and `__tests__/return-refund.test.tsx`. Updated `components/PartialReturnWorkspace.tsx`, `hooks/usePartialReturns.ts`, `schemas/partial-return.validation.ts`, `locale/en.json`, and `locale/ar.json`. New `src/modules/orders/components/OrderReturnsSection.tsx` is mounted by `OrderDetailsLayout.tsx`; it reads existing normalized O1 aggregates without extra requests or changing original order money. These three feature documents complete the handoff.
+
+The existing return-detail route retains immutable historical product, review, receipt and evidence facts. RHF/FormWrapper manages condition-bound exclusions and COD transfer confirmation. Existing validators enforce whole quantities, per-condition bounds, mandatory nonmatching exclusions, required reasons and duplicate-bucket rejection. Only simple quantity summaries are derived; every monetary value comes from S3 or canonical settlement/O1 projections.
+
+S3 final quotes are debounced, cancelled on edits/scope changes, protected against late responses and checked against current versions. Prepare requests a fresh quote, checks cap/zero/all-excluded conditions and exact finance capability, then freezes the selection, versions, token and UUID. S6 online payloads have `transfer_record: null`. COD requires current S10 authorization, a reference, a nonfuture date and explicit synthetic-transfer confirmation. Confirmation shows only safe/masked details. A synchronous guard prevents double dispatch and hooks disable automatic retries.
+
+Definitive failures refresh canonical state; a new draft uses current versions, a fresh quote and a new key. An ambiguous response freezes editing and retains the original command/key for explicit replay, with current authorization checked again. HTTP 202 is unresolved, never successful settlement. Processing/unknown attempts expose S7 using only the trusted attempt ID and current versions; there is no outcome selector. S8 is available only when every physically received unit is excluded and the authoritative amount is zero. Zero-value eligible units and cap failures remain blocked without a financial attempt. Scoped invalidation reconciles return detail/list/expected queues and order detail/list; no page reload is used by production mutations.
+
+S10 remains an uncached imperative service. Raw holder/IBAN values live only inside the protected dialog, bound to actor/session/authorization/country/return/version/method identity. They clear on dismissal, expiry, authorization loss, scope change, unmount and settlement, with late responses discarded. Identity mismatch suppresses rendering immediately. Only an expiry timestamp reaches the parent; the server still checks its reveal authorization. Protected data never enters normal confirmation, form state, Query/Mutation caches, global stores, storage, URLs, logs or screenshots. Dialog dismissal restores keyboard focus. Settled history shows masked method, safe attempt states and permitted transfer reference/date.
+
+### US-159 acceptance matrix
+
+| Criterion | Dashboard implementation and actual evidence |
+| --- | --- |
+| AC-01: R1 162.00 to original payment | Actual finance Chromium + S6 HTTP settlement: X2, 162.00 SAR, one successful attempt, canonical Refunded and refreshed O1. Component test verifies null transfer and duplicate-submit guard. |
+| AC-02: R2 378.00, no shipping | Existing real HTTP R1/R2/R3 scenario remains green. UI renders final server line amounts, VAT and fees without calculating them. Provisional R2 VAT remains 49.31; P-16 is unresolved. |
+| AC-03: eligible full-fault shipping | Final quote and history render server-approved shipping/gift wrapping. Focused renderer test consumes 175.00 total including 25.00 shipping. The exact one-necklace full-fault browser fixture was not separately exercised; eligibility calculation remains server-owned. |
+| AC-04: exclude COD fee | RC.2 fee projection accepts shipping/gift wrapping only; Dashboard adds no COD fee. Actual synthetic COD reveal/record/settlement passed. The full-fault COD fee worked example remains broader cross-application QA. |
+| AC-05: used-unit exclusion | Actual Chromium excludes one received sellable unit; S3/S6 and canonical history preserve it. Condition limits, mandatory nonmatching and reason requirements have focused coverage. Customer-facing presentation remains Storefront-owned. |
+| AC-06: definitive failure/retry | Actual startup `failed` flow stays Received then succeeds on a fresh authorized attempt; focused coverage verifies new versions/key. Unknown/processing use trusted S7 and never duplicate S6. Production alert delivery remains backend-owned. |
+| AC-07: financial cap | Authoritative `cap_passed=false` and FINANCIAL_CAP_EXCEEDED block without clamping or attempting payment; focused tests and existing contract boundary tests pass. Production notification delivery is not simulated as real delivery. |
+| AC-08 / AC-09 | Explicitly deferred Product Phase 2 loyalty/affiliate integrations; no implementation or acceptance claim. |
+| AS-01: no refund permission | Real manager login/P1 sees the allowed final breakdown without a finance action. Focused tests deny manager, warehouse and implicit Super Admin execution; exact capability and verified scope remain mandatory. |
+| AS-02: all received units excluded | Actual Chromium and existing HTTP S8 produce Rejected with zero successful attempts and canonical exclusion history. Zero-value nonexcluded units cannot use this path. |
+
+### Executed verification
+
+All Node/yarn commands used the existing installed Node workaround: prepend `C:/Users/geexar/AppData/Local/Author Software/nvm/installs/v24.19.0` to PATH. No dependency install/upgrade was performed. Tests, browser runs and build were executed serially.
+
+- `yarn test src/modules/return-requests src/modules/orders --exclude '**/partial-returns.shared-http.test.ts' --maxWorkers=1`: **23 files, 366 passed**, zero failed. Includes existing staff review, receipt, legacy, hooks/services and Orders regressions. This run included 32 refund tests; the final focused rerun below contains two additional cases.
+- `yarn test src/modules/return-requests/__tests__/return-refund.test.tsx --maxWorkers=1`: **34 passed**, zero failed, after final protected-state/version checks. Covers bounds/reasons, stale quotes, confirmation edits, S6/S8, cap/zero blocking, failure/new-key retry, frozen replay, 202/S7, roles/capabilities, S10 expiry/revocation/late logout, cache exclusion, country cleanup, O1 and safe fee rendering. Totals overlap with the broader run and must not be added together.
+- `$env:RAFAL_SHARED_HTTP='1'; yarn test src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts --maxWorkers=1`: **12 passed, zero failed/skipped**, unchanged suite/harness and fresh Storefront processes. Real P1 validation, country/permissions/assignment synchronization, verified scope, S10 protection, COD S6 and post-settlement return/order reconciliation remain green.
+- `yarn typecheck`: passed. Changed TS/TSX ESLint with `--max-warnings=0`: passed. Changed-source Prettier: formatted. Initial new test fixture typing and an unused lint directive were corrected; no unrelated production files were changed to obtain a pass.
+- `yarn build`: passed (`tsc -b` and Vite, exit 0); the existing >500 kB bundle warning remains. `git diff --check`: passed. Final canonical hashes were reverified in both repositories. The final COD Chromium rerun also passed after protected-state refinements and safe transfer-history rendering.
+
+### Actual Chromium evidence
+
+Seven fresh local flows passed: `online`, `failed`, `unknown`, `processing`, `close`, `cod`, `exclusions`. Each prepares a Received fixture through actual customer C1/C4/C5, manager S4 and warehouse S5 commands; finance signs in through the real UI/P1. Each verifies read-only manager denial, final quote, explicit/double confirmation, canonical terminal state, O1 order summary, authoritative reload and Arabic mobile layout at 390×844. Unknown and processing reconcile the existing attempt via S7; failed uses a fresh permitted attempt. Close has zero successful attempts; every settlement has exactly one. S10 uses only the documented synthetic destination, and the dialog is dismissed before any screenshot. No real transfer/provider operation occurred.
+
+Existing manager `REVIEW_CASE=full` Chromium passed approval and legacy approval. Existing warehouse Chromium passed expected queue, mixed conditions/shortage, evidence upload/retry/remove/preview/download, Received refresh, parcel note, wrong/unassigned denial and Arabic/mobile. One initial unknown-flow browser timeout happened during language/navigation settling; a fresh run passed with no product assertion weakened. Browser language is changed through the application's existing i18n instance; no claims are made about a UI language-toggle interaction.
+
+Ignored device-local orchestration/logs: `phase04.local/refund-browser.mjs`, `refund-browser-*.log`, `phase06-manager.log`, `phase06-warehouse.log`, `refund-tests.log`, `refund-regressions.log`, `refund-http.log`, `refund-types.log`, `refund-lint.log`. Safe screenshots: `phase04.local/phase06/{mode}-{confirmation,result,order,mobile}.png` and unresolved screenshots for S7 flows. Online confirmation and COD Arabic mobile screenshots were visually inspected; protected dialog content was not captured. Browser/component/HTTP evidence are separate, and all launchers close their owned processes.
+
+### Remaining QA and production dependencies
+
+No known local Phase 06 feature blocker remains. The previously reproduced three unrelated warehouse-management failures in `WarehousesPage.test.tsx` (Create city validation, Edit city-conflict toast, Delete stock-conflict toast) remain outstanding and were not modified or rerun; **full-repository regression acceptance is not claimed**.
+
+Remaining manual/Phase 08 QA: physical mobile/tablet and screen-reader interaction; keyboard-only walkthrough of all dynamic exclusion controls; slow networks and expired sessions through real UI controls; cross-tab finance races; exact full-fault shipping/COD fee worked examples; broader customer UI notifications/history and cross-application reconciliation. Deterministic component coverage of logout, country changes, late responses and expiry is not a claim that all those browser permutations ran.
+
+Production requires Laravel authorization/assignment authority, durable transactions/idempotency/quote/reveal expiry, verified payment-provider execution and trusted reconciliation, encrypted/audited banking access, secure evidence storage/retention, production notification delivery and the already-required receipt Odoo integration. P-16 VAT and other accepted local-policy decisions still need their owners' approval. Odoo refund credit notes, loyalty and affiliate adjustments remain Product Phase 2. Dashboard consumes server results and does not perform these integrations.
+
+Ready to hand off the local Phase 06 checkpoint for separately authorized Phase 08 planning/QA; Phase 08 final QA and Phase 09 backend handoff have not begun. Suggested commit (not created): `feat(return-requests): add refund management workflow`.
+
+Final Phase 06 diff: 16 files (nine modified, seven new), limited to Returns, the O1 order section/layout, and three feature documents. Device-local browser scripts/logs/screenshots remain ignored. Canonical documents and Storefront are not part of the diff.
