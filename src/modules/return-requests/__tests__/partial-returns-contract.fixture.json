@@ -1,0 +1,631 @@
+{
+  "S2": [
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "contract_kind": "partial_returns_v1",
+        "projection": "staff",
+        "id": 201,
+        "reference": "RF-10517-R1",
+        "order_id": 10517,
+        "order_number": "RF-10517",
+        "country_code": "SA",
+        "currency": "SAR",
+        "version": 1,
+        "order_version": 2,
+        "status": "requested",
+        "created_at": "2026-12-02T09:00:00Z",
+        "updated_at": "2026-12-02T09:00:00Z",
+        "lines": [
+          {
+            "id": 501,
+            "order_line_id": 101,
+            "requested_quantity": 2,
+            "reason_code": "no_longer_needed",
+            "note": null,
+            "evidence_ids": [],
+            "approved_quantity": null,
+            "rejected_quantity": null,
+            "rejection_reason": null,
+            "rafal_fault": null,
+            "receipt": null,
+            "exclusions": null,
+            "refunded_quantity": 0,
+            "refunded_amount": "0.00",
+            "refunded_vat": "0.00"
+          }
+        ],
+        "instructions": null,
+        "cancellation_reason": null,
+        "closure_reason": null,
+        "receipt_confirmed_at": null,
+        "refund": null,
+        "refund_progress": "not_started",
+        "method": {
+          "kind": "original_payment",
+          "provider_label": "mada",
+          "masked_destination": "•••• 0000"
+        },
+        "history": [
+          {
+            "status": "requested",
+            "occurred_at": "2026-12-02T09:00:00Z"
+          }
+        ],
+        "capabilities": {
+          "can_cancel": false,
+          "can_view_evidence": true
+        },
+        "submission_estimate": {
+          "stage": "customer",
+          "order_version": 1,
+          "return_version": null,
+          "quoted_at": "2026-12-02T08:59:00Z",
+          "selection": {
+            "lines": [
+              {
+                "order_line_id": 101,
+                "quantity": 2,
+                "reason_code": "no_longer_needed"
+              }
+            ]
+          },
+          "currency": "SAR",
+          "lines": [
+            {
+              "order_line_id": 101,
+              "quantity": 2,
+              "amount": "162.00",
+              "vat": "21.13"
+            }
+          ],
+          "fees": [],
+          "amount": "162.00",
+          "vat": "21.13",
+          "prior_refunded_total": "0.00",
+          "remaining_paid": "700.00",
+          "cap_passed": true,
+          "fees_eligibility": "ineligible",
+          "method": {
+            "kind": "original_payment",
+            "provider_label": "mada",
+            "masked_destination": "•••• 0000"
+          }
+        },
+        "original_warehouse_id": 1,
+        "customer": {
+          "id": 7001,
+          "display_name": "Synthetic buyer"
+        },
+        "review_estimate": null,
+        "receipt_evidence": null,
+        "receipt_note": null,
+        "parcel_notes": [],
+        "attempts": [],
+        "audit": [
+          {
+            "action": "return_created",
+            "actor_id": 7001,
+            "occurred_at": "2026-12-02T09:00:00Z"
+          }
+        ],
+        "staff_capabilities": {
+          "can_review": true,
+          "can_receive": false,
+          "can_quote_refund": false,
+          "can_execute_refund": false,
+          "can_reconcile": false,
+          "can_close_without_refund": false,
+          "can_view_bank_details": false
+        },
+        "order_lines": [
+          {
+            "order_line_id": 101,
+            "name": "Synthetic bracelet",
+            "image_url": null,
+            "variant": null,
+            "engraving_text": null,
+            "purchased_quantity": 5
+          },
+          {
+            "order_line_id": 102,
+            "name": "Synthetic engraved necklace",
+            "image_url": null,
+            "variant": null,
+            "engraving_text": "TEST",
+            "purchased_quantity": 2
+          }
+        ]
+      }
+    }
+  ],
+  "S6": [
+    {
+      "expected_order_version": 4,
+      "expected_return_version": 3,
+      "quote_token": "quote-final-example-01",
+      "lines": [
+        {
+          "order_line_id": 101,
+          "exclusions": []
+        }
+      ],
+      "transfer_record": null
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "operation_id": "op-example-01",
+        "return_id": 201,
+        "reference": "RF-10517-R1",
+        "status": "refunded",
+        "version": 5,
+        "order_id": 10517,
+        "order_version": 6,
+        "attempt_id": 901
+      }
+    }
+  ],
+  "S4": [
+    {
+      "expected_order_version": 2,
+      "expected_return_version": 1,
+      "lines": [
+        {
+          "order_line_id": 101,
+          "approved_quantity": 2,
+          "rejection_reason": null,
+          "rafal_fault": false
+        }
+      ],
+      "instructions": "Send the approved items using the supplied return instructions."
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "operation_id": "op-example-01",
+        "return_id": 201,
+        "reference": "RF-10517-R1",
+        "status": "approved",
+        "version": 2,
+        "order_id": 10517,
+        "order_version": 3,
+        "attempt_id": null
+      }
+    }
+  ],
+  "E4": [
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "evidence_id": 801,
+        "deleted": true
+      }
+    }
+  ],
+  "S1": [
+    {
+      "success": true,
+      "message": "OK",
+      "data": [
+        {
+          "contract_kind": "partial_returns_v1",
+          "projection": "staff",
+          "id": 201,
+          "reference": "RF-10517-R1",
+          "order_id": 10517,
+          "order_number": "RF-10517",
+          "country_code": "SA",
+          "currency": "SAR",
+          "status": "requested",
+          "version": 1,
+          "created_at": "2026-12-02T09:00:00Z",
+          "requested_quantity": 2,
+          "approved_quantity": null,
+          "estimated_amount": "162.00",
+          "refunded_amount": "0.00",
+          "original_warehouse_id": 1,
+          "customer_display_name": "Synthetic buyer",
+          "approved_at": null
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 20,
+        "last_page": 1,
+        "total": 1
+      }
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": [
+        {
+          "contract_kind": "partial_returns_v1",
+          "projection": "warehouse",
+          "id": 201,
+          "reference": "RF-10517-R1",
+          "order_id": 10517,
+          "order_number": "RF-10517",
+          "country_code": "SA",
+          "status": "approved",
+          "version": 2,
+          "original_warehouse_id": 1,
+          "approved_quantity": 2,
+          "approved_at": "2026-12-02T10:00:00Z"
+        }
+      ],
+      "meta": {
+        "current_page": 1,
+        "per_page": 20,
+        "last_page": 1,
+        "total": 1
+      }
+    }
+  ],
+  "S5": [
+    {
+      "expected_order_version": 3,
+      "expected_return_version": 2,
+      "lines": [
+        {
+          "order_line_id": 101,
+          "sellable_quantity": 2,
+          "damaged_quantity": 0,
+          "nonmatching_quantity": 0,
+          "evidence": []
+        }
+      ],
+      "note": null
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "operation_id": "op-example-01",
+        "return_id": 201,
+        "reference": "RF-10517-R1",
+        "status": "received",
+        "version": 3,
+        "order_id": 10517,
+        "order_version": 4,
+        "attempt_id": null
+      }
+    }
+  ],
+  "S9": [
+    {
+      "return_id": 201,
+      "kind": "unapproved_parcel",
+      "text": "Synthetic parcel contains one unapproved unit; referred to order manager."
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "id": 1001,
+        "order_id": 10517,
+        "return_id": 201,
+        "kind": "unapproved_parcel",
+        "text": "Synthetic parcel contains one unapproved unit; referred to order manager.",
+        "created_at": "2026-12-03T12:00:00Z"
+      }
+    }
+  ],
+  "E3": [],
+  "S8": [
+    {
+      "expected_order_version": 4,
+      "expected_return_version": 3,
+      "quote_token": "quote-final-zero-example-01",
+      "lines": [
+        {
+          "order_line_id": 101,
+          "exclusions": [
+            {
+              "receipt_condition": "sellable",
+              "quantity": 2,
+              "reason_code": "used",
+              "reason_text": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "operation_id": "op-example-01",
+        "return_id": 201,
+        "reference": "RF-10517-R1",
+        "status": "rejected",
+        "version": 4,
+        "order_id": 10517,
+        "order_version": 5,
+        "attempt_id": null
+      }
+    }
+  ],
+  "E2": [
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "id": 801,
+        "order_id": 10517,
+        "order_line_id": 102,
+        "return_id": null,
+        "purpose": "customer_request",
+        "condition": null,
+        "media_type": "image/png",
+        "size_bytes": 2048,
+        "state": "uploaded",
+        "preview_supported": true
+      }
+    }
+  ],
+  "S10": [
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "return_id": 202,
+        "account_holder": "SYNTHETIC TEST HOLDER",
+        "iban": "SA5300000000000000000000",
+        "expires_at": "2026-12-03T12:05:00Z"
+      }
+    }
+  ],
+  "legacy": {
+    "success": true,
+    "message": "OK",
+    "data": {
+      "contract_kind": "legacy_return_v0",
+      "id": 91,
+      "order": {
+        "id": 10517,
+        "order_number": "RF-10517",
+        "status": "delivered"
+      },
+      "user": {
+        "id": 7001,
+        "name": "Synthetic buyer",
+        "email": "buyer@example.invalid"
+      },
+      "status": "pending",
+      "reason": "changed_mind",
+      "reason_label": "Changed mind",
+      "comment": null,
+      "decision_note": null,
+      "decided_by_admin": null,
+      "decided_at": null,
+      "created_at": "2026-11-01T09:00:00Z",
+      "updated_at": "2026-11-01T09:00:00Z",
+      "workflow_available": false,
+      "legacy_capabilities": {
+        "can_approve": true,
+        "can_reject": true
+      }
+    }
+  },
+  "S3": [
+    {
+      "stage": "review",
+      "expected_order_version": 2,
+      "expected_return_version": 1,
+      "lines": [
+        {
+          "order_line_id": 101,
+          "approved_quantity": 2,
+          "rejection_reason": null,
+          "rafal_fault": false
+        }
+      ]
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "stage": "review",
+        "order_version": 2,
+        "return_version": 1,
+        "quoted_at": "2026-12-02T10:00:00Z",
+        "quote_token": null,
+        "selection": {
+          "lines": [
+            {
+              "order_line_id": 101,
+              "approved_quantity": 2,
+              "rejection_reason": null,
+              "rafal_fault": false
+            }
+          ]
+        },
+        "currency": "SAR",
+        "lines": [
+          {
+            "order_line_id": 101,
+            "quantity": 2,
+            "amount": "162.00",
+            "vat": "21.13"
+          }
+        ],
+        "fees": [],
+        "amount": "162.00",
+        "vat": "21.13",
+        "prior_refunded_total": "0.00",
+        "remaining_paid": "700.00",
+        "cap_passed": true,
+        "fees_eligibility": "ineligible",
+        "method": {
+          "kind": "original_payment",
+          "provider_label": "mada",
+          "masked_destination": "•••• 0000"
+        }
+      }
+    }
+  ],
+  "S7": [
+    {
+      "expected_order_version": 5,
+      "expected_return_version": 4
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "operation_id": "op-example-01",
+        "return_id": 201,
+        "reference": "RF-10517-R1",
+        "status": "refunded",
+        "version": 5,
+        "order_id": 10517,
+        "order_version": 6,
+        "attempt_id": 901
+      }
+    }
+  ],
+  "E1": [
+    {
+      "order_line_id": 102,
+      "purpose": "customer_request"
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "id": 801,
+        "order_id": 10517,
+        "order_line_id": 102,
+        "return_id": null,
+        "purpose": "customer_request",
+        "condition": null,
+        "media_type": "image/png",
+        "size_bytes": 2048,
+        "state": "uploaded",
+        "preview_supported": true
+      }
+    }
+  ],
+  "P1": [
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "admin": {
+          "id": 9001,
+          "name": "Synthetic warehouse actor",
+          "email": "warehouse@example.invalid",
+          "roles": []
+        },
+        "roles": [],
+        "permissions": ["returns.receive"],
+        "return_access": {
+          "read_scope": "assigned_warehouses",
+          "warehouse_ids": [1]
+        }
+      }
+    }
+  ],
+  "finalExamples": [
+    {
+      "stage": "final",
+      "expected_order_version": 9,
+      "expected_return_version": 3,
+      "lines": [
+        {
+          "order_line_id": 101,
+          "exclusions": []
+        },
+        {
+          "order_line_id": 102,
+          "exclusions": []
+        }
+      ]
+    },
+    {
+      "success": true,
+      "message": "OK",
+      "data": {
+        "stage": "final",
+        "order_version": 9,
+        "return_version": 3,
+        "quoted_at": "2026-12-04T09:00:00Z",
+        "quote_token": "quote-final-example-02",
+        "selection": {
+          "lines": [
+            {
+              "order_line_id": 101,
+              "exclusions": []
+            },
+            {
+              "order_line_id": 102,
+              "exclusions": []
+            }
+          ]
+        },
+        "currency": "SAR",
+        "lines": [
+          {
+            "order_line_id": 101,
+            "quantity": 3,
+            "amount": "243.00",
+            "vat": "31.70"
+          },
+          {
+            "order_line_id": 102,
+            "quantity": 1,
+            "amount": "135.00",
+            "vat": "17.61"
+          }
+        ],
+        "fees": [],
+        "amount": "378.00",
+        "vat": "49.31",
+        "prior_refunded_total": "162.00",
+        "remaining_paid": "538.00",
+        "cap_passed": true,
+        "fees_eligibility": "ineligible",
+        "method": {
+          "kind": "original_payment",
+          "provider_label": "mada",
+          "masked_destination": "•••• 0000"
+        }
+      }
+    },
+    {
+      "success": true,
+      "message": "Refund outcome requires reconciliation.",
+      "data": {
+        "operation_id": "op-example-01",
+        "return_id": 201,
+        "reference": "RF-10517-R1",
+        "status": "received",
+        "version": 4,
+        "order_id": 10517,
+        "order_version": 5,
+        "attempt_id": 901
+      }
+    },
+    {
+      "success": false,
+      "message": "Refund could not be completed.",
+      "data": null,
+      "code": "REFUND_FAILED",
+      "errors": {},
+      "field_errors": [],
+      "current": {
+        "order_version": 6,
+        "return_version": 5,
+        "return_id": 201,
+        "status": "received"
+      },
+      "attempt_id": 901
+    }
+  ]
+}

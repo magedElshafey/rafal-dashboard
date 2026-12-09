@@ -1,4 +1,41 @@
 import { isAxiosError } from 'axios'
+import { partialReturnErrorSchema } from '../schemas/partial-return.schema'
+import type { PartialReturnError } from '../types/partial-return.types'
+
+export class PartialReturnRequestError extends Error {
+  constructor(
+    public readonly feedback: PartialReturnError,
+    public readonly status?: number,
+    public readonly retryAfter?: string
+  ) {
+    super(feedback.code)
+  }
+}
+
+// Deliberately feature-local. Unknown/network outcomes never authorize a refund retry.
+export function partialReturnFeedback(error: unknown, fallback: string) {
+  const parsed = partialReturnErrorSchema.safeParse(isAxiosError(error) ? error.response?.data : undefined)
+  const feedback =
+    error instanceof PartialReturnRequestError ? error.feedback : parsed.success ? parsed.data : undefined
+  const retryAfter =
+    error instanceof PartialReturnRequestError
+      ? error.retryAfter
+      : isAxiosError(error)
+        ? error.response?.headers?.['retry-after']
+        : undefined
+  return {
+    code: feedback?.code ?? 'UNKNOWN_OUTCOME',
+    message: feedback?.message || fallback,
+    errors: feedback?.errors ?? {},
+    fieldErrors: feedback?.field_errors ?? [],
+    current: feedback?.current ?? null,
+    attemptId: feedback?.attempt_id ?? null,
+    retryAfter: typeof retryAfter === 'string' ? retryAfter : undefined,
+    definitiveRefundFailure: feedback?.code === 'REFUND_FAILED',
+    reconciliationRequired:
+      !feedback || feedback.code === 'REFUND_RECONCILIATION_REQUIRED' || feedback.code === 'REFUND_OUTCOME_UNKNOWN',
+  }
+}
 
 type DecisionFeedback = {
   message?: string

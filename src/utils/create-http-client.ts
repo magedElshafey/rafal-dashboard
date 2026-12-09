@@ -5,6 +5,8 @@ import { cleanQueryParams, type QueryParams } from '@/utils/query-params'
 type TRequest = {
   url: string
   countryCode?: string
+  headers?: Record<string, string>
+  paramsSerializer?: AxiosRequestConfig['paramsSerializer']
   signal?: AbortSignal
   suppressErrorNotification?: boolean
   suppressSuccessNotification?: boolean
@@ -49,6 +51,8 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     get<T = unknown>({
       url,
       countryCode,
+      headers,
+      paramsSerializer,
       query,
       responseType,
       signal,
@@ -58,9 +62,10 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     }: TGet) {
       return instance<T>({
         url,
+        paramsSerializer,
         params: cleanQueryParams(query),
         method: 'get',
-        ...(countryCode !== undefined && { headers: countryHeaders(countryCode) }),
+        ...((countryCode !== undefined || headers) && { headers: { ...headers, ...countryHeaders(countryCode) } }),
         responseType,
         signal,
         suppressErrorNotification,
@@ -72,6 +77,8 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     post<T = unknown>({
       url,
       countryCode,
+      headers,
+      paramsSerializer,
       data,
       isFormData,
       isFormUrlEncoded,
@@ -83,6 +90,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     }: TPost) {
       return instance<T>({
         url,
+        paramsSerializer,
         data,
         method: 'post',
         onUploadProgress,
@@ -91,9 +99,10 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         suppressSuccessNotification,
         suppressForbiddenRedirect,
         headers:
-          isFormData && countryCode === undefined
+          isFormData && countryCode === undefined && !headers
             ? undefined
             : {
+                ...headers,
                 ...countryHeaders(countryCode),
                 ...(!isFormData && {
                   'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
@@ -105,6 +114,8 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     put<T = unknown>({
       url,
       countryCode,
+      headers,
+      paramsSerializer,
       data,
       isFormData,
       isFormUrlEncoded,
@@ -116,6 +127,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     }: TPost) {
       return instance<T>({
         url,
+        paramsSerializer,
         data,
         method: 'put',
         onUploadProgress,
@@ -124,9 +136,10 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         suppressSuccessNotification,
         suppressForbiddenRedirect,
         headers:
-          isFormData && countryCode === undefined
+          isFormData && countryCode === undefined && !headers
             ? undefined
             : {
+                ...headers,
                 ...countryHeaders(countryCode),
                 ...(!isFormData && {
                   'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
@@ -138,6 +151,8 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     patch<T = unknown>({
       url,
       countryCode,
+      headers,
+      paramsSerializer,
       data,
       isFormData,
       isFormUrlEncoded,
@@ -149,6 +164,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     }: TPost) {
       return instance<T>({
         url,
+        paramsSerializer,
         data,
         method: 'patch',
         onUploadProgress,
@@ -157,9 +173,10 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
         suppressSuccessNotification,
         suppressForbiddenRedirect,
         headers:
-          isFormData && countryCode === undefined
+          isFormData && countryCode === undefined && !headers
             ? undefined
             : {
+                ...headers,
                 ...countryHeaders(countryCode),
                 ...(!isFormData && {
                   'Content-Type': isFormUrlEncoded ? 'application/x-www-form-urlencoded' : 'application/json',
@@ -171,6 +188,8 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     delete<T = unknown>({
       url,
       countryCode,
+      headers,
+      paramsSerializer,
       query,
       data,
       signal,
@@ -179,10 +198,11 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
     }: TDelete) {
       return instance<T>({
         url,
+        paramsSerializer,
         params: cleanQueryParams(query),
         data,
         method: 'delete',
-        ...(countryCode !== undefined && { headers: countryHeaders(countryCode) }),
+        ...((countryCode !== undefined || headers) && { headers: { ...headers, ...countryHeaders(countryCode) } }),
         signal,
         suppressErrorNotification,
         suppressForbiddenRedirect,

@@ -16,6 +16,7 @@ export type RawOrderStatusUpdateResponse = z.infer<typeof successEnvelopeSchema>
 export type RawOrderStatusUpdateError = z.infer<typeof failureEnvelopeSchema>
 export type OrderStatusDefinition = { value: string; label: string; customerStatus: string }
 type OrderIdentity = {
+  returnSummary?: RawOrderListItem['return_summary']
   id: number
   orderNumber: string
   displayNumber: string
@@ -81,6 +82,7 @@ export type OrderGift = {
   }
 }
 export type OrderDetail = Omit<OrderIdentity, 'customer'> & {
+  returnLines?: RawOrderDetail['return_lines']
   affiliate?: RawOrderDetail['affiliate']
   customer: RawOrderDetail['customer']
   shippingAddress: {

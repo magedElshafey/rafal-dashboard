@@ -1,13 +1,16 @@
 import { create } from 'zustand'
-import { clearQueryClientAtAuthBoundary } from '@/lib/react-query/query-client'
+import { clearQueryClientAtAuthBoundary, queryClient } from '@/lib/react-query/query-client'
 
 import { loginRequest } from '@/modules/auth/service/login.service'
 import type { AuthAdmin, AuthSession, LoginPayload } from '@/modules/auth/types/auth.types'
 import { normalizeClaims, sameClaims } from '@/modules/auth/utils/staff-authorization'
 import type { CountryProfile } from '@/modules/countries/country-contract'
 import { clearCountryTabPreference } from '@/modules/countries/country-preference'
+import { returnAccessSchema } from '@/modules/return-requests/schemas/partial-return.schema'
+import type { ReturnAccess } from '@/modules/return-requests/types/partial-return.types'
 
 interface Actions {
+  setVerifiedReturnAccess: (expectedToken: string, access: unknown, expectedRevision?: number) => void
   setVerifiedIdentity: (
     expectedToken: string,
     roles: unknown,
@@ -23,6 +26,8 @@ interface Actions {
 }
 
 interface State {
+  returnAccess: ReturnAccess | null
+  returnAuthorizationGeneration: number
   countryProfile: CountryProfile | 'legacy' | 'error' | 'managed-error' | null
   verifiedRoles: readonly string[] | null
   sessionVersion: number
@@ -37,6 +42,8 @@ export const AUTH_STORAGE_KEY = 'rafal_auth_session'
 const LEGACY_AUTH_STORAGE_KEY = 'auth_session'
 
 const emptyAuthState: State = {
+  returnAccess: null,
+  returnAuthorizationGeneration: 0,
   countryProfile: null,
   verifiedRoles: null,
   sessionVersion: 0,
@@ -108,13 +115,47 @@ function invalidateChangedGrants(previous: State['effectivePermissions'], next: 
       previous.every((grant) => next.includes(grant)))
   )
     return false
-  // Reuse the mutation epoch fence, but evict only Affiliate authorization-dependent queries.
-  clearQueryClientAtAuthBoundary(['affiliates'])
+  clearIdentityDependentQueries()
   return true
+}
+
+function clearReturnOrderQueries() {
+  // These writers use the return authorization generation; do not advance the
+  // global epoch for each domain or disturb unrelated mutation lifecycles.
+  const filter = {
+    predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
+      queryKey[0] === 'return-requests' || queryKey[0] === 'orders',
+  }
+  void queryClient.cancelQueries(filter, { silent: true })
+  queryClient
+    .getQueryCache()
+    .findAll(filter)
+    .forEach((query) => query.reset())
+  queryClient.removeQueries(filter)
+}
+function clearIdentityDependentQueries() {
+  clearQueryClientAtAuthBoundary(['affiliates'])
+  clearReturnOrderQueries()
 }
 
 export const useAuth = create<State & Actions>((set, get) => ({
   ...getInitialAuthState(),
+  setVerifiedReturnAccess(expectedToken, access, expectedRevision) {
+    const state = get()
+    if (
+      !state.isAuthenticated ||
+      state.token !== expectedToken ||
+      (expectedRevision !== undefined && state.identityRevision !== expectedRevision)
+    )
+      return
+    const parsed = returnAccessSchema.safeParse(access)
+    const returnAccess = parsed.success
+      ? { ...parsed.data, warehouse_ids: [...new Set(parsed.data.warehouse_ids)].sort((a, b) => a - b) }
+      : null
+    if (JSON.stringify(state.returnAccess) === JSON.stringify(returnAccess)) return
+    set({ returnAccess, returnAuthorizationGeneration: state.returnAuthorizationGeneration + 1 })
+    clearReturnOrderQueries()
+  },
   setVerifiedIdentity(expectedToken, roles, permissions, adminRoles, expectedRevision) {
     const state = get()
     if (
@@ -128,13 +169,19 @@ export const useAuth = create<State & Actions>((set, get) => ({
     const effectivePermissions = normalizeClaims(permissions)
     if (sameClaims(state.verifiedRoles, verifiedRoles) && sameClaims(state.effectivePermissions, effectivePermissions))
       return
-    set({ verifiedRoles, effectivePermissions })
-    clearQueryClientAtAuthBoundary(['affiliates'])
+    set({ verifiedRoles, effectivePermissions, returnAuthorizationGeneration: state.returnAuthorizationGeneration + 1 })
+    clearIdentityDependentQueries()
   },
   revokeIdentity(expectedToken) {
     if (get().token !== expectedToken) return
-    set({ verifiedRoles: null, effectivePermissions: null, identityRevision: get().identityRevision + 1 })
-    clearQueryClientAtAuthBoundary(['affiliates'])
+    set({
+      verifiedRoles: null,
+      effectivePermissions: null,
+      returnAccess: null,
+      returnAuthorizationGeneration: get().returnAuthorizationGeneration + 1,
+      identityRevision: get().identityRevision + 1,
+    })
+    clearIdentityDependentQueries()
   },
   // Integration seam only: call after parsing the authoritative current-staff source.
   // Never hydrate from roles, a catalog, or persisted browser values.
@@ -145,7 +192,7 @@ export const useAuth = create<State & Actions>((set, get) => ({
       permissions.every((value) => typeof value === 'string' && value.trim() === value && value.length > 0)
     const effectivePermissions = valid ? [...new Set(permissions)] : null
     if (!invalidateChangedGrants(get().effectivePermissions, effectivePermissions)) return
-    set({ effectivePermissions })
+    set({ effectivePermissions, returnAuthorizationGeneration: get().returnAuthorizationGeneration + 1 })
   },
 
   async login(data) {
@@ -171,9 +218,12 @@ export const useAuth = create<State & Actions>((set, get) => ({
     }
     clearCountryTabPreference(session.admin.id)
     persistAuthSession(session)
+    clearReturnOrderQueries()
     set({
       ...session,
       countryProfile: null,
+      returnAccess: null,
+      returnAuthorizationGeneration: get().returnAuthorizationGeneration + 1,
       isAuthenticated: true,
       effectivePermissions: null,
       verifiedRoles: null,
@@ -187,7 +237,7 @@ export const useAuth = create<State & Actions>((set, get) => ({
   logout() {
     clearStoredAuth()
     set({ ...emptyAuthState, sessionVersion: get().sessionVersion + 1, identityRevision: get().identityRevision + 1 })
-    clearQueryClientAtAuthBoundary(['affiliates'])
+    clearIdentityDependentQueries()
   },
 
   syncFromStorage() {
@@ -198,5 +248,6 @@ export const useAuth = create<State & Actions>((set, get) => ({
       identityRevision: get().identityRevision + 1,
     })
     if (hadClaims) clearQueryClientAtAuthBoundary(['affiliates'])
+    clearReturnOrderQueries()
   },
 }))

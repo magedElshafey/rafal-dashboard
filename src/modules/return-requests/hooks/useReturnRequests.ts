@@ -3,6 +3,7 @@ import { scopedKey, useCountryOperationMutation } from '@/modules/countries/coun
 import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { useAuth } from '@/store/auth'
 import { ordersKeys } from '@/modules/orders/queries/orders.keys'
 import { returnRequestsService } from '../api/return-requests.service'
 import { returnRequestsKeys } from '../queries/return-requests.keys'
@@ -37,6 +38,7 @@ export function useReturnRequest(id: number) {
 }
 
 export function useDecideReturnRequest(id: number) {
+  const authorization = useAuth((s) => s.returnAuthorizationGeneration)
   const code = useDashboardCountry()?.code
   const detailKey = scopedKey(returnRequestsKeys.detail(id), code)
   const listsKey = scopedKey(returnRequestsKeys.lists(), code)
@@ -52,7 +54,9 @@ export function useDecideReturnRequest(id: number) {
           ? returnRequestsService.reject(id, decisionNote, code)
           : returnRequestsService.reject(id, decisionNote),
     retry: false,
-    onSuccess: async (response, variables) => {
+    onMutate: () => ({ authorization }),
+    onSuccess: async (response, variables, origin) => {
+      if (useAuth.getState().returnAuthorizationGeneration !== origin?.authorization) return
       void client.cancelQueries({ queryKey: detailKey, exact: true })
       const approvedDetail = variables.action === 'approve' ? response.detail : null
       if (approvedDetail) client.setQueryData(detailKey, approvedDetail)
@@ -76,7 +80,8 @@ export function useDecideReturnRequest(id: number) {
         ])
       }
     },
-    onError: () => {
+    onError: (_error, _variables, origin) => {
+      if (useAuth.getState().returnAuthorizationGeneration !== origin?.authorization) return
       void client.invalidateQueries({ queryKey: detailKey, exact: true })
     },
   })

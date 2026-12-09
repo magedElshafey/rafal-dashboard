@@ -49,6 +49,17 @@ beforeEach(() => {
 })
 
 describe('applyCommonHeaders', () => {
+  it('preserves explicit evidence Accept while retaining JSON for ordinary Axios callers', () => {
+    mocks.getAuthState.mockReturnValue({ token: null })
+    const image = { headers: new AxiosHeaders({ Accept: 'image/png, application/json' }) } as InternalAxiosRequestConfig
+    applyCommonHeaders(image)
+    expect(image.headers.get('Accept')).toBe('image/png, application/json')
+    const ordinary = {
+      headers: new AxiosHeaders({ Accept: 'application/json, text/plain, */*' }),
+    } as InternalAxiosRequestConfig
+    applyCommonHeaders(ordinary)
+    expect(ordinary.headers.get('Accept')).toBe('application/json')
+  })
   it.each([
     ['ar-SA', 'ar'],
     ['en-US', 'en'],

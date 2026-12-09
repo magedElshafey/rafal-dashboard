@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: Phase 00 and Phase 01-E **completed**. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), version **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Feature implementation is not started. Local frontend development may proceed against this accepted candidate; production approvals remain pending.
+Status: Phase 00 and Phase 01-E **completed**. Phase 01-E synchronized Storefront-owned [api-contract.md](api-contract.md), version **PR-API-0.1.0-rc.2**, from commit `b99bba216b2ff6cfb059aac7402f86cb0f368aff`, blob `3c91a469d9eaf28c1606caaa154792f6c73c280e`, LF-normalized SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. Dashboard Consumer Foundation is implemented; [implementation status](implementation-status.md) records exact coverage and validation. Shared simulator verification and all new Dashboard workflow UI remain separate checkpoints. Production approvals remain pending.
 
 ## Shared execution order
 
@@ -105,6 +105,6 @@ Run changed-file formatting/lint, focused Vitest/RTL, TypeScript and production 
 
 ## Dependencies and missing inputs
 
-Canonical Storefront [requirements.md](requirements.md), PR-REQ-0.1.0, is synchronized and hash-verified. Future updates must come from Storefront and be synchronized intentionally. The shared API contract remains pending; do not create `api-contract.md` or begin Phase 01 during this closure. Resolve the decision register, especially warehouse claims, receipt shortages, historical allocation, mixed-fault instructions, nonmatching exclusions, COD operations, refund reconciliation and P-16 VAT. Phase 02 Storefront changes are outside Dashboard ownership; coordinate completion rather than implementing a second mock.
+Canonical Storefront [requirements.md](requirements.md), PR-REQ-0.1.0, and the accepted local RC.2 API contract are synchronized and hash-verified. Future updates must originate from Storefront. Consumer implementation follows the accepted local policies; production decisions remain with their recorded owners, including P-16 VAT. Phase 02 Storefront changes remain outside Dashboard ownership. Next verify the consumer against the shared simulator before authorizing new UI workflows; do not implement a second mock.
 
 Production Odoo return creation on confirmed receipt is **Product Phase 1**, with sellable stock/damaged-returns routing and nonmatching exclusion. Engineering Phase 02/05 uses synthetic events to represent it. Production Odoo credit notes on refund are **Product Phase 2**. The simulator boundary does not postpone the production receipt requirement.

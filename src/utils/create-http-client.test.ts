@@ -4,6 +4,41 @@ import axios from 'axios'
 import { createHttpClient } from '@/utils/create-http-client'
 
 describe('createHttpClient transport options', () => {
+  it('forwards command headers and leaves multipart boundaries to the browser', () => {
+    const instance = vi.fn()
+    const client = createHttpClient(instance as never)
+    const data = new FormData()
+    void client.post({
+      url: '/evidence',
+      data,
+      isFormData: true,
+      countryCode: 'SA',
+      headers: { 'Idempotency-Key': 'synthetic-key', Accept: 'application/json' },
+    })
+    expect(instance).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: { 'Idempotency-Key': 'synthetic-key', Accept: 'application/json', 'X-Country-Code': 'SA' },
+        data,
+      })
+    )
+  })
+  it('forwards image Accept, binary responses and explicit array serialization', () => {
+    const instance = vi.fn()
+    const client = createHttpClient(instance as never)
+    void client.get({
+      url: '/evidence/content',
+      headers: { Accept: 'image/png' },
+      responseType: 'blob',
+      paramsSerializer: { indexes: false },
+    })
+    expect(instance).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: { Accept: 'image/png' },
+        responseType: 'blob',
+        paramsSerializer: { indexes: false },
+      })
+    )
+  })
   it.each(['https://synthetic.test/api/v1', 'https://synthetic.test/api/v1/'])(
     'composes the Dashboard prefix once for %s and passes cancellation',
     async (baseURL) => {

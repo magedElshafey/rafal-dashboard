@@ -39,11 +39,11 @@ export function useOrder(id: number) {
     retry: false,
   })
 }
-type Transition = { id: number; status: string; code?: string; sessionVersion: number }
+type Transition = { id: number; status: string; code?: string; sessionVersion: number; authorization: number }
 
-function stillAuthorized({ code, sessionVersion }: Transition) {
+function stillAuthorized({ code, sessionVersion, authorization }: Transition) {
   const state = useAuth.getState()
-  if (state.sessionVersion !== sessionVersion) return false
+  if (state.sessionVersion !== sessionVersion || state.returnAuthorizationGeneration !== authorization) return false
   if (!code) return state.countryProfile === null || state.countryProfile === 'legacy'
   return (
     state.countryProfile &&
@@ -85,6 +85,12 @@ export function useUpdateOrderStatus(id: number) {
   return {
     ...mutation,
     mutateAsync: (status: string) =>
-      mutation.mutateAsync({ id, status, code, sessionVersion: useAuth.getState().sessionVersion }),
+      mutation.mutateAsync({
+        id,
+        status,
+        code,
+        sessionVersion: useAuth.getState().sessionVersion,
+        authorization: useAuth.getState().returnAuthorizationGeneration,
+      }),
   }
 }

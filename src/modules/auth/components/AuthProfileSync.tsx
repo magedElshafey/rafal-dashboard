@@ -60,6 +60,7 @@ export function AuthProfileSync() {
           queryClient.removeQueries(revoked)
         }
         useAuth.setState({ countryProfile: scope })
+        useAuth.getState().setVerifiedReturnAccess(token, profile.return_access, snapshot.identityRevision)
         useAuth
           .getState()
           .setVerifiedIdentity(

@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  returnAggregateSchema,
+  returnLineAggregateSchema,
+} from '@/modules/return-requests/schemas/partial-return.schema'
 
 const text = z.string().trim().min(1)
 const id = z.number().int().positive().safe()
@@ -26,6 +30,7 @@ const detailCustomer = orderCustomer.extend({
 })
 const warehouse = z.object({ id, name: text }).nullable()
 const identity = {
+  return_summary: returnAggregateSchema.optional(),
   id,
   order_number: text,
   display_number: text,
@@ -110,6 +115,7 @@ export const rawOrderGiftSchema = z.object({
   }),
 })
 export const rawOrderDetailSchema = z.object({
+  return_lines: z.array(returnLineAggregateSchema).optional(),
   ...identity,
   affiliate: z
     .object({

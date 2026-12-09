@@ -3,6 +3,21 @@ const get = vi.hoisted(() => vi.fn())
 vi.mock('@/utils/http', () => ({ $http: { get } }))
 import { profileRequest } from './profile.service'
 
+it('preserves verified return access without inferring assignments from roles', async () => {
+  const data = {
+    admin: { id: 1, name: 'Staff', email: 'staff@example.test', roles: ['Super Admin'] },
+    roles: ['Super Admin'],
+    permissions: ['returns.receive'],
+    return_access: { read_scope: 'assigned_warehouses', warehouse_ids: [1] },
+  }
+  get.mockResolvedValue({ data: { success: true, data } })
+  expect((await profileRequest()).return_access).toEqual(data.return_access)
+  get.mockResolvedValue({
+    data: { success: true, data: { ...data, return_access: { read_scope: 'country', warehouse_ids: ['1'] } } },
+  })
+  await expect(profileRequest()).rejects.toThrow()
+})
+
 it.each([
   { country_access: { mode: 'specific', country_codes: ['SA'] } },
   { country_access: { mode: 'specific', country_codes: ['sa'] }, assigned_countries: [], default_country_code: 'SA' },

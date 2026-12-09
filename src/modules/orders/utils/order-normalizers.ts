@@ -9,6 +9,7 @@ import type {
 
 function identity(raw: RawOrderListItem | RawOrderDetail) {
   return {
+    ...(raw.return_summary !== undefined ? { returnSummary: raw.return_summary } : {}),
     id: raw.id,
     orderNumber: raw.order_number,
     displayNumber: raw.display_number,
@@ -42,6 +43,7 @@ export function normalizeOrderDetail(value: unknown): OrderDetail {
     ...identity(raw),
     customer: raw.customer,
     ...(raw.affiliate ? { affiliate: raw.affiliate } : {}),
+    ...(raw.return_lines !== undefined ? { returnLines: raw.return_lines } : {}),
     shippingAddress: address
       ? {
           recipientName: address.recipient_name,

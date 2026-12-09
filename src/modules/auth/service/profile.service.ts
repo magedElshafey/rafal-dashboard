@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { $http } from '@/utils/http'
 import { countryProfileSchema } from '@/modules/countries/country-contract'
+import { returnAccessSchema } from '@/modules/return-requests/schemas/partial-return.schema'
 
 const profileSchema = z.object({
   success: z.literal(true),
@@ -13,6 +14,7 @@ const profileSchema = z.object({
     }),
     roles: z.unknown(),
     permissions: z.unknown(),
+    return_access: returnAccessSchema.optional(),
     ...countryProfileSchema.partial().shape,
   }),
 })

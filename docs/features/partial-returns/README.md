@@ -6,7 +6,7 @@
 - Canonical requirements synchronization: **Completed**.
 - Shared requirements version: **PR-REQ-0.1.0**.
 - Phase 01-E: **Canonical API contract synchronization completed** (2026-12-09).
-- Feature implementation: **Not started**. The existing Returns module remains a legacy request-level review implementation.
+- Dashboard Consumer Foundation: **Implemented** (2026-12-09); see [implementation status](implementation-status.md) for coverage, verification and integration boundaries. Existing screens remain on legacy reads; no new review, warehouse or refund UI is enabled.
 
 This is the existing feature documentation location. Its `designs/` and `references/` directories are retained; no parallel documentation hierarchy is required.
 
