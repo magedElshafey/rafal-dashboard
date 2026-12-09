@@ -7,12 +7,18 @@ import i18n from '@/config/i18'
 import { useAuth } from '@/store/auth'
 import { queryClient } from '@/lib/react-query/query-client'
 import { ordersService } from '@/modules/orders/api/orders.service'
+import { ordersKeys } from '@/modules/orders/queries/orders.keys'
 import { emptyOrdersFilters } from '@/modules/orders/utils/order-filters'
 import { observer } from '@/utils/observer'
 import { partialReturnsService as returns } from '../api/partial-returns.service'
 import { returnRequestsService as legacy } from '../api/return-requests.service'
 import { canActOnReturn } from '../utils/partial-return-access'
-import { returnScope, partialReturnsKeys, invalidateReturnCommand } from '../queries/partial-returns.keys'
+import {
+  returnScope,
+  isReturnScopeCurrent,
+  partialReturnsKeys,
+  invalidateReturnCommand,
+} from '../queries/partial-returns.keys'
 import {
   enabled,
   startSimulator,
@@ -114,6 +120,11 @@ describe.skipIf(!enabled)('Phase 02-E actual Dashboard → Storefront HTTP', () 
     expect(profile.permissions).toEqual(['returns.receive'])
     expect(profile.return_access?.read_scope).toBe('assigned_warehouses')
     expect(profile.return_access?.warehouse_ids).toHaveLength(1)
+    expect(useAuth.getState().returnAccess).toEqual(profile.return_access)
+    expect(useAuth.getState().effectivePermissions).toEqual(profile.permissions)
+    expect(useAuth.getState().countryProfile).toMatchObject({ assigned_countries: profile.assigned_countries })
+    expect(isReturnScopeCurrent(returnScope('SA'))).toBe(true)
+    expect(isReturnScopeCurrent(returnScope('AE'))).toBe(false)
   })
 
   it('runs R1/R2/R3 through real role logins, partial approval, receipt, refund and shared order/customer reads', async () => {
@@ -622,7 +633,12 @@ describe.skipIf(!enabled)('Phase 02-E actual Dashboard → Storefront HTTP', () 
       expect(Object.prototype.hasOwnProperty.call(wire, field)).toBe(false)
     await must('P1 before protected S10', syncProfile)
     const scope = returnScope('SA')
+    expect(isReturnScopeCurrent(scope)).toBe(true)
     queryClient.setQueryData(partialReturnsKeys.detail(scope, r.id), r)
+    const orderKey = ordersKeys.detail(r.order_id, 'SA')
+    await must('COD order before settlement', () =>
+      queryClient.fetchQuery({ queryKey: orderKey, queryFn: () => ordersService.show(r.order_id, undefined, 'SA') })
+    )
     expect(canActOnReturn(useAuth.getState(), r, 'view_bank_details')).toBe(true)
     const bank = await must('S10 reveal', () => returns.bankDetails(r.id, context))
     expect(bank.return_id).toBe(r.id)
@@ -638,8 +654,26 @@ describe.skipIf(!enabled)('Phase 02-E actual Dashboard → Storefront HTTP', () 
     ).toBe(false)
     await must('COD record', () => returns.refund(r.id, input, key(), context))
     await invalidateReturnCommand(queryClient, scope, r.id, r.order_id)
-    r = await staffDetail(r.id)
+    expect(queryClient.getQueryState(partialReturnsKeys.detail(scope, r.id))?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(orderKey)?.isInvalidated).toBe(true)
+    r = await queryClient.fetchQuery({
+      queryKey: partialReturnsKeys.detail(scope, r.id),
+      queryFn: () => staffDetail(r.id),
+    })
+    expect(r.status).toBe('refunded')
     expect(r.refund?.amount).toBe('162.00')
+    const settledOrder = await must('COD authoritative order reconciliation', () =>
+      queryClient.fetchQuery({ queryKey: orderKey, queryFn: () => ordersService.show(r.order_id, undefined, 'SA') })
+    )
+    expect(settledOrder.returnSummary?.refunded_total).toBe('162.00')
+    expect(
+      JSON.stringify(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data)
+      ).includes(bank.iban)
+    ).toBe(false)
     expect(await outcome(() => returns.bankDetails(r.id, context))).toMatchObject({
       ok: false,
       code: 'INVALID_TRANSITION',

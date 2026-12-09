@@ -1,5 +1,7 @@
 # Dashboard Consumer Foundation checkpoint
 
+Latest acceptance: Phase 02-E final shared HTTP verification below passed **12/12** on 2026-12-09. The earlier P1 blocker and 10/2 result are historical and superseded.
+
 Date: 2026-12-09. Foundation starting branch `dev`, HEAD `1fa6db681f2d161af56633ae779266b4b17b857a`, clean working tree. Foundation was subsequently committed at `6788383ceeadea68f835a5e17aaf51d9a8de96de`. No dependencies, routes, navigation, simulator, calculator or new workflow UI were added. The Phase 02-E checkpoint below supersedes the historical integration TODOs.
 
 ## Artifact integrity
@@ -153,3 +155,33 @@ Nonblocking observed responses: removed evidence retains a tombstone and returns
 - **Phase 04 is not ready.** Resolve P1, rerun the blocked real HTTP scenarios, then separately authorize UI implementation. No UI, routes, dependencies, contract amendments or Storefront modifications were made. Stop at Phase 02-E; no full feature completion is claimed.
 
 Suggested commit (not created): `test(return-requests): validate shared simulator HTTP integration`.
+
+## Phase 02-E: final shared HTTP acceptance
+
+Date: 2026-12-09. Dashboard started clean at `cee26fa3062fc478cba9dc1ce0fd53607f84ce6b`. **12 passed, 0 failed, 0 skipped** against the actual sibling simulator, including both previously blocked scenarios and all ten previously passing cases. No Dashboard production defect or new simulator defect was found.
+
+### Tested identity and integrity
+
+- Storefront: `D:\personal-projects\Rafal`, final clean HEAD `638e0f9c829622fae8a420e575bac36f7adf591e`. During initial inspection the P1 owner fix was staged on `4fac71056f1a0753f266a522fbdc6bcb8de33ff0`; the owner committed it during verification. Runtime content remained stable. No Storefront files were modified by this task.
+- Runtime fingerprint using the same six-file LF-normalized algorithm above: `3ED4CC519ECAF8F9117235EBE5CA6D60B34B325BC8AA8E07D83DFD2F5882E1D7`, checked before and after execution; per-case source stability assertions passed.
+- Both repositories still match requirements SHA-256 `92F39314E44314EFCEDA8565D78B0D0D4A254C566205A422B1EB39217E8BB664` and RC.2 contract SHA-256 `8C3C1F1369F398EE9D69C4E59ED04B27CF1F2F6C0EE257F6B8221E0DEA05291E`. No canonical artifact changed.
+- Reused the existing orchestration and installed Node 24.19.0 PATH workaround. Each case launched a fresh dedicated ephemeral-port process; all owned processes were stopped. No live backend, real provider or banking operation was used.
+
+### P1 and COD acceptance evidence
+
+The Storefront profile now uses the complete existing country representation and adds return access through `returnAccess()`. Actual `profileRequest()` and the unchanged strict country schema pass. Verified state matches returned permissions, assigned countries and return access; the assigned warehouse is preserved. SA scope is current and unauthorized AE scope is not. No country fields were made optional and no verified claims were fabricated.
+
+The synthetic COD scenario verifies finance capability, denial of S6 before protected reveal, authorized S10, ephemeral reveal validity, and absence of full banking fields in general raw responses. After reveal, S6 succeeds; the existing invalidation function marks both Return and Order detail caches stale. Canonical service-backed Query refetches show a Refunded return and matching order aggregate of **162.00 SAR**. Raw IBAN is absent from Query caches both before and after settlement. A further reveal after settlement is rejected. Logs and this checkpoint contain no banking values, credentials or attachment content.
+
+Only narrow assertions were added to the existing P1/COD cases to explicitly prove verified state, cache scope/invalidation and COD order reconciliation required by final acceptance. Test count remains 12; no harness or expected-result relaxation was introduced. Exact permissions, assignment checks, no Super Admin bypass, shared online lifecycle, evidence, concurrency, payment outcomes and legacy scenarios remain green.
+
+### Final checks and readiness
+
+- Original existing opt-in suite: **12/12 passed**. Full suite with the additional acceptance assertions: **12/12 passed**, using `$env:RAFAL_SHARED_HTTP='1'; yarn test src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts --maxWorkers=1`.
+- Changed-file formatting, test ESLint, `yarn typecheck` and `git diff --check` passed.
+- The earlier **412 isolated client-state regressions** remain prior evidence, distinct from these actual HTTP runs. No production Dashboard source changed, so the isolated suite and production build were not rerun for this acceptance task.
+- **No known shared HTTP blocker remains. Phase 04's local integration prerequisite is satisfied**, with UI implementation requiring a separate task. No Phase 04 UI or route activation was started; no commit, push or merge was performed.
+- Browser/manual QA remains pending: manager-to-warehouse-to-finance navigation, actor/country switching during pending work, English/Arabic/RTL, keyboard/mobile behavior, and bank reveal cleanup in real UI memory. Session/reveal expiry over elapsed time was not exercised. This is service-level HTTP acceptance, not browser or production acceptance.
+- Production limitations remain: the simulator has process-lifetime idempotency and synthetic payment/auth/banking behavior, not durable transactions/storage, production provider reconciliation, real guest verification, bank encryption/retention or malware-safe image decoding. Finance/Security/PO/backend production acceptance remains outstanding; no full feature completion is claimed.
+
+Changed files: the existing `partial-returns.shared-http.test.ts` and this checkpoint only. Suggested commit (not created): `test(return-requests): accept final shared HTTP integration`.
