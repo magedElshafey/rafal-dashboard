@@ -1,6 +1,7 @@
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 
 import { cleanQueryParams, type QueryParams } from '@/utils/query-params'
+import { assertSupportedLaravelRequest } from '@/utils/api/laravel-contract-guard'
 
 type TRequest = {
   url: string
@@ -28,7 +29,7 @@ type TBody = object | FormData | URLSearchParams
 function countryHeaders(countryCode?: string) {
   if (countryCode === undefined) return {}
   if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error('Invalid API country code')
-  return { 'X-Country-Code': countryCode }
+  return { 'X-Country': countryCode }
 }
 
 type TPost = TRequest & {
@@ -60,6 +61,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
       suppressSuccessNotification,
       suppressForbiddenRedirect,
     }: TGet) {
+      assertSupportedLaravelRequest(url, 'get')
       return instance<T>({
         url,
         paramsSerializer,
@@ -88,6 +90,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
       suppressSuccessNotification,
       suppressForbiddenRedirect,
     }: TPost) {
+      assertSupportedLaravelRequest(url, 'post')
       return instance<T>({
         url,
         paramsSerializer,
@@ -125,6 +128,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
       suppressSuccessNotification,
       suppressForbiddenRedirect,
     }: TPost) {
+      assertSupportedLaravelRequest(url, 'put')
       return instance<T>({
         url,
         paramsSerializer,
@@ -162,6 +166,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
       suppressSuccessNotification,
       suppressForbiddenRedirect,
     }: TPost) {
+      assertSupportedLaravelRequest(url, 'patch')
       return instance<T>({
         url,
         paramsSerializer,
@@ -196,6 +201,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
       suppressErrorNotification,
       suppressForbiddenRedirect,
     }: TDelete) {
+      assertSupportedLaravelRequest(url, 'delete')
       return instance<T>({
         url,
         paramsSerializer,

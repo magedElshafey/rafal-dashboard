@@ -83,21 +83,20 @@ export const affiliateCreateSchema = mutationSuccessSchema.extend({
 export const affiliateCodeSchema = successSchema.extend({
   data: z.object({ code: z.string().regex(/^[A-Za-z0-9]{4,20}$/) }),
 })
-// Both representations are evidenced by the approved guide extraction (general money strings / numeric settings example).
-const payout = z.union([
-  z.number().finite().min(0).max(10000),
-  z
-    .string()
-    .regex(/^\d+(?:\.\d+)?$/)
-    .refine((v) => Number(v) <= 10000),
-])
 export const affiliateSettingsResponseSchema = successSchema.extend({
   data: z.object({
     enabled: z.boolean(),
     applications_enabled: z.boolean(),
     customer_discount_percent: z.number().min(1).max(50),
     commission_percent: z.number().min(0.5).max(50),
-    min_payout: payout,
+    min_payouts: z.array(
+      z.object({
+        country_id: id,
+        country_code: z.string(),
+        currency: z.object({ code: z.string(), symbol: z.string(), decimals: z.number().int().nonnegative() }),
+        amount: z.string().regex(/^\d+(?:\.\d+)?$/),
+      })
+    ),
     terms_page_id: id.nullable(),
     terms_page: z
       .object({

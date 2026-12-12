@@ -66,7 +66,7 @@ describe('RC.2 HTTP service boundary (isolated Axios adapter)', () => {
     ).toHaveLength(1)
     expect(instance.getUri(requests[0])).toContain('status%5B%5D=requested&status%5B%5D=received')
     expect(requests[0].params.contract).toBe('partial_returns_v1')
-    expect(requests[0].headers.get('X-Country-Code')).toBe('SA')
+    expect(requests[0].headers.get('X-Country')).toBe('SA')
     expect(requests[0].signal).toBe(signal)
     response = legacy
     await returnRequestsService.show(legacy.data.id)

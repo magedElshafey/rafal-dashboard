@@ -69,7 +69,7 @@ describe.skipIf(!enabled)('Phase 02-E actual Dashboard → Storefront HTTP', () 
       const h = response.config.headers
       wireRequests.push({
         url: axiosInstance.getUri(response.config),
-        country: h.get('X-Country-Code'),
+        country: h.get('X-Country'),
         language: h.get('Accept-Language'),
         locale: h.get('X-Locale'),
         accept: h.get('Accept'),

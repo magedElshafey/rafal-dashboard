@@ -25,16 +25,6 @@ import { affiliateMessage, withAffiliateMessage } from '../utils/affiliate-feedb
 const silent = { suppressErrorNotification: true, suppressSuccessNotification: true }
 // An uncertain reset may already have changed credentials/sent SMS. Reads cannot clear this lock.
 const passwordResets = new Set<number>()
-function payoutRequestValue(value: string) {
-  const canonical = (text: string) =>
-    text
-      .replace(/^0+(?=\d)/, '')
-      .replace(/(\.\d*?)0+$/, '$1')
-      .replace(/\.$/, '')
-  const number = Number(value)
-  // Keep the documented numeric case; never round a more precise decimal draft.
-  return canonical(String(number)) === canonical(value) ? number : value
-}
 export function assertAffiliateAccess(action: AffiliateAction = 'view') {
   if (!isAffiliateFeatureEnabled || !canAccessAffiliate(action)) throw new Error('Affiliate access is unavailable')
 }
@@ -58,7 +48,12 @@ function settingsData(raw: ReturnType<typeof affiliateSettingsResponseSchema.par
     applicationsEnabled: raw.applications_enabled,
     customerDiscountPercentage: raw.customer_discount_percent,
     affiliateCommissionPercentage: raw.commission_percent,
-    minimumPayoutAmount: String(raw.min_payout),
+    minPayouts: raw.min_payouts.map((row) => ({
+      countryId: row.country_id,
+      countryCode: row.country_code,
+      currency: row.currency,
+      amount: String(row.amount),
+    })),
     termsPageId: raw.terms_page_id,
     ...(raw.terms_page && raw.terms_page.id === raw.terms_page_id
       ? { termsPage: { id: raw.terms_page.id, title: raw.terms_page.title, isPublished: raw.terms_page.is_published } }
@@ -95,7 +90,6 @@ export const affiliatesService = {
         applications_enabled: values.applicationsEnabled,
         customer_discount_percent: values.customerDiscountPercentage,
         commission_percent: values.affiliateCommissionPercentage,
-        min_payout: payoutRequestValue(values.minimumPayoutAmount),
         terms_page_id: values.termsPageId,
       },
       ...silent,

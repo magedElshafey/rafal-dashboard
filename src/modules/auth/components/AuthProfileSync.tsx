@@ -3,7 +3,7 @@ import { getI18n } from 'react-i18next'
 import { toast } from 'sonner'
 import { clearQueryClientAtAuthBoundary, queryClient } from '@/lib/react-query/query-client'
 import { authorizedCountries, countryProfileSchema } from '@/modules/countries/country-contract'
-import { previouslyManagedCountryAccess, rememberManagedCountryAccess } from '@/modules/countries/country-preference'
+import { rememberManagedCountryAccess } from '@/modules/countries/country-preference'
 import { useAuth } from '@/store/auth'
 import { profileRequest } from '../service/profile.service'
 
@@ -36,13 +36,6 @@ export function AuthProfileSync() {
           return false
         if (profile.admin.id !== snapshot.admin?.id) throw new Error('Unexpected staff identity')
         const scope = profile.country_access === undefined ? 'legacy' : countryProfileSchema.parse(profile)
-        if (
-          scope === 'legacy' &&
-          (current.countryProfile === 'managed-error' ||
-            (current.countryProfile && typeof current.countryProfile === 'object') ||
-            previouslyManagedCountryAccess(profile.admin.id))
-        )
-          throw new Error('Missing staff country claims')
         if (scope !== 'legacy') {
           rememberManagedCountryAccess(profile.admin.id)
           const codes = new Set(authorizedCountries(scope).map(({ code }) => code))

@@ -4,6 +4,13 @@ import axios from 'axios'
 import { createHttpClient } from '@/utils/create-http-client'
 
 describe('createHttpClient transport options', () => {
+  it('does not invoke Axios for an unavailable Laravel operation', () => {
+    const instance = vi.fn()
+    const client = createHttpClient(instance as never)
+    expect(() => client.get({ url: '/dashboard/announcement', countryCode: 'AE' })).toThrow('unavailable')
+    expect(instance).not.toHaveBeenCalled()
+  })
+
   it('forwards command headers and leaves multipart boundaries to the browser', () => {
     const instance = vi.fn()
     const client = createHttpClient(instance as never)
@@ -17,7 +24,7 @@ describe('createHttpClient transport options', () => {
     })
     expect(instance).toHaveBeenCalledWith(
       expect.objectContaining({
-        headers: { 'Idempotency-Key': 'synthetic-key', Accept: 'application/json', 'X-Country-Code': 'SA' },
+        headers: { 'Idempotency-Key': 'synthetic-key', Accept: 'application/json', 'X-Country': 'SA' },
         data,
       })
     )

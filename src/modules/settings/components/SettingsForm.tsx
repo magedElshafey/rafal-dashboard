@@ -1,18 +1,16 @@
 import { useMemo, useRef, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
-import { useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
+import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormInput } from '@/components/form'
-import { FormSwitch } from '@/components/form/FormSwitch'
 import { DashboardCard } from '@/components/shared/dashboard/atoms/DashboardCard'
 import { Button } from '@/components/ui/button'
 import { createSettingsSchema } from '@/modules/settings/schemas/settings.schema'
 import type { Settings, SettingsFormValues, SettingsUpdatePayload } from '@/modules/settings/types/settings.types'
 import { buildSettingsUpdatePayload } from '@/modules/settings/utils/settings.utils'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
-import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 
 type SettingsFormProps = {
   settings: Settings
@@ -40,79 +38,8 @@ function SettingsSection({ title, description, children }: SettingsSectionProps)
 
 function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
   const { t } = useTranslation()
-  const country = useDashboardCountry()
-  const currency = country?.currency ?? t('settings.units.currency')
-  const { control, setValue } = useFormContext<SettingsFormValues>()
-  const freeShippingEnabled = useWatch({ control, name: 'freeShippingEnabled' })
-  const giftWrapEnabled = useWatch({ control, name: 'giftWrapEnabled' })
-
   return (
     <div className="space-y-5">
-      {!country && <SettingsSection title={t('settings.sections.tax.title')} description={t('settings.sections.tax.description')}>
-        <FormInput
-          name="vatRate"
-          label={t('settings.fields.vatRate')}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={100}
-          step="any"
-          suffix={<span className="text-sm text-muted-foreground">%</span>}
-          disabled={isSubmitting}
-          required
-        />
-      </SettingsSection>}
-
-      <SettingsSection
-        title={t('settings.sections.shipping.title')}
-        description={t('settings.sections.shipping.description')}
-      >
-        <FormSwitch
-          name="freeShippingEnabled"
-          label={t('settings.fields.freeShippingEnabled')}
-          disabled={isSubmitting}
-          onChange={(enabled) => {
-            if (!enabled) {
-              setValue('freeShippingThreshold', null, { shouldDirty: true, shouldValidate: true, shouldTouch: true })
-            }
-          }}
-        />
-        <FormInput
-          name="freeShippingThreshold"
-          label={t('settings.fields.freeShippingThreshold')}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="any"
-          suffix={<span className="text-xs text-muted-foreground">{currency}</span>}
-          disabled={isSubmitting || !freeShippingEnabled}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('settings.sections.giftWrap.title')}
-        description={t('settings.sections.giftWrap.description')}
-      >
-        <FormSwitch
-          name="giftWrapEnabled"
-          label={t('settings.fields.giftWrapEnabled')}
-          disabled={isSubmitting}
-          onChange={(enabled) => {
-            if (!enabled) setValue('giftWrapFee', 0, { shouldDirty: true, shouldValidate: true, shouldTouch: true })
-          }}
-        />
-        <FormInput
-          name="giftWrapFee"
-          label={t('settings.fields.giftWrapFee')}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="any"
-          suffix={<span className="text-xs text-muted-foreground">{currency}</span>}
-          disabled={isSubmitting || !giftWrapEnabled}
-        />
-      </SettingsSection>
-
       <SettingsSection
         title={t('settings.sections.customerLimits.title')}
         description={t('settings.sections.customerLimits.description')}
@@ -186,7 +113,6 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
 
 export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormProps) {
   const { t } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
   const [formState, setFormState] = useState({ isDirty: false, isValid: false })
   const submissionLockRef = useRef(false)
   const schema = useMemo(
@@ -198,8 +124,8 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
         integer: t('settings.validation.integer'),
         minimumOne: t('settings.validation.minimumOne'),
         vatRange: t('settings.validation.vatRange'),
-      }, managed),
-    [t, managed]
+      }),
+    [t]
   )
 
   const handleSubmit = async (values: SettingsFormValues, methods: UseFormReturn<SettingsFormValues>) => {
@@ -207,16 +133,10 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
     submissionLockRef.current = true
     try {
       const payload = buildSettingsUpdatePayload(values, methods.formState.dirtyFields)
-      if (managed) delete payload.vatRate
       const updated = await onSubmit(payload)
       methods.reset(updated)
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
-        vat_rate: 'vatRate',
-        free_shipping_enabled: 'freeShippingEnabled',
-        free_shipping_threshold: 'freeShippingThreshold',
-        gift_wrap_enabled: 'giftWrapEnabled',
-        gift_wrap_fee: 'giftWrapFee',
         max_addresses_per_user: 'maxAddressesPerUser',
         otp_resend_cooldown_seconds: 'otpResendCooldownSeconds',
         guest_order_verification_minutes: 'guestOrderVerificationMinutes',

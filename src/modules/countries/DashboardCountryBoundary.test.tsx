@@ -11,6 +11,9 @@ import { useCountryLink, useDashboardCountry } from './dashboard-country'
 import type { Country, CountryProfile } from './country-contract'
 import { rememberCountry } from './country-preference'
 
+const listSelectableCountries = vi.hoisted(() => vi.fn())
+vi.mock('./countries.service', () => ({ listSelectableCountries }))
+
 const sa: Country = {
   code: 'SA',
   name: { ar: 'السعودية', en: 'Saudi Arabia' },
@@ -79,6 +82,7 @@ const profile: CountryProfile = {
 const scrollIntoView = Element.prototype.scrollIntoView
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
+  listSelectableCountries.mockResolvedValue([sa, ae])
 })
 afterEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView
@@ -92,14 +96,14 @@ describe('dashboard country selection', () => {
     'clears the selected edit record on country switch in %s',
     async (path) => {
       mount(`${path}?country=sa&edit=9&is_active=1`, profile)
-      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
+      fireEvent.keyDown(await screen.findByRole('combobox'), { key: 'ArrowDown' })
       const target = await screen.findByRole('option', { name: ae.name.ar })
       target.focus()
       fireEvent.keyDown(target, { key: 'Enter' })
       expect(await screen.findByText('?country=ae&is_active=1')).toBeInTheDocument()
     }
   )
-  it('resets operational form values and resource selections on a country switch', () => {
+  it('resets operational form values and resource selections on a country switch', async () => {
     useAuth.setState({ countryProfile: profile })
     function Form() {
       const [value, setValue] = useState('')
@@ -120,7 +124,7 @@ describe('dashboard country selection', () => {
         </MemoryRouter>
       </QueryClientProvider>
     )
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'SA warehouse 7' } })
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'SA warehouse 7' } })
     fireEvent.click(screen.getByRole('button', { name: 'Switch country' }))
     expect(screen.getByRole('textbox')).toHaveValue('')
   })
@@ -152,23 +156,20 @@ describe('dashboard country selection', () => {
     expect(await screen.findByText('?country=ae')).toBeInTheDocument()
   })
 
-  it('denies explicit unauthorized URLs and hides the switcher with one assignment', async () => {
-    rememberCountry(1, 'AE')
+  it('uses the Laravel directory even when historical staff assignments differ', async () => {
     mount('/dashboard/orders?country=ae', {
       ...profile,
       country_access: { mode: 'specific', country_codes: ['SA'] },
     })
-    expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Open roles' }))
-    expect(await screen.findByText('?country=sa')).toBeInTheDocument()
+    expect(await screen.findByText('?country=ae')).toBeInTheDocument()
+    expect(listSelectableCountries).toHaveBeenCalled()
   })
 
-  it('blocks incomplete operational screens and revalidates on assignment updates', () => {
+  it('blocks incomplete operational screens while using the public directory', async () => {
     mount('/dashboard/testimonials?country=ae', profile)
+    await screen.findByRole('status')
     expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument()
     act(() => useAuth.setState({ countryProfile: { ...profile, assigned_countries: [sa] } }))
-    expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
   })
 })

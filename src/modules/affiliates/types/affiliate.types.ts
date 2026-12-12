@@ -62,10 +62,16 @@ export type AffiliateSettings = {
   applicationsEnabled: boolean
   customerDiscountPercentage: number
   affiliateCommissionPercentage: number
-  minimumPayoutAmount: string
+  minimumPayoutAmount?: string
+  minPayouts?: Array<{
+    countryId: number
+    countryCode: string
+    currency: { code: string; symbol: string; decimals: number }
+    amount: string
+  }>
   termsPageId: number | null
 }
-export type AffiliateSettingsFormValues = Omit<AffiliateSettings, 'termsPage'>
+export type AffiliateSettingsFormValues = Omit<AffiliateSettings, 'termsPage' | 'minimumPayoutAmount' | 'minPayouts'>
 export type UpdateAffiliateSettingsPayload = Omit<AffiliateSettingsFormValues, 'termsPageId'> & { termsPageId: number }
 export type AffiliateCodeSuggestion = { code: string }
 export type AffiliateListItem = Pick<

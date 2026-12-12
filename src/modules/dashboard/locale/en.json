@@ -1,6 +1,23 @@
 {
   "dashboard": {
     "countryManagement": {
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "dialCode": "Dial code",
+      "timezone": "Timezone",
+      "defaultLocale": "Default language",
+      "freeShippingEnabled": "Free shipping enabled",
+      "freeShippingThreshold": "Free shipping threshold",
+      "giftWrapEnabled": "Gift wrap enabled",
+      "giftWrapFee": "Gift wrap fee",
+      "affiliateMinPayout": "Affiliate minimum payout",
+      "sortOrder": "Sort order",
+      "active": "Active",
+      "default": "Default country",
+      "no": "No",
+      "delete": "Delete country",
+      "deleteConfirm": "Delete {{name}}? Countries with attached records cannot be deleted.",
+      "createDetails": "Enter the country's currency, tax and store settings.",
       "viewNamed": "View {{name}}",
       "checks": {
         "odoo": "Odoo company and mapping",

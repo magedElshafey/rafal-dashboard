@@ -163,7 +163,7 @@ export async function raw(
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'Accept-Language': 'en',
-    'X-Country-Code': options.country ?? 'SA',
+    'X-Country': options.country ?? 'SA',
     Authorization: `Bearer ${options.staff ? useAuth.getState().token : `rafal-local-customer-${options.customer ?? 901}`}`,
   }
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey

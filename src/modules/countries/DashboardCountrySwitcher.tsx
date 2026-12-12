@@ -2,17 +2,24 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { useAuth } from '@/store/auth'
-import { authorizedCountries, type Country } from './country-contract'
+import { useQuery } from '@tanstack/react-query'
+import type { Country } from './country-contract'
+import { listSelectableCountries } from './countries.service'
 import { withCountry } from './dashboard-country'
 import { CircleFlag } from 'react-circle-flags'
 import { Routes } from '@/routes/routes'
 
 export function DashboardCountrySwitcher() {
   const profile = useAuth((state) => state.countryProfile)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const directory = useQuery({
+    queryKey: ['countries', 'directory', i18n.language],
+    queryFn: ({ signal }) => listSelectableCountries(signal),
+    enabled: profile !== null && profile !== 'error' && profile !== 'managed-error',
+  })
   const location = useLocation()
   const navigate = useNavigate()
-  const countries = profile && typeof profile === 'object' ? authorizedCountries(profile) : []
+  const countries = directory.data ?? []
   if (countries.length < 2) return null
   const selected = new URLSearchParams(location.search).get('country')?.toUpperCase()
   const country = countries.find(({ code }) => code === selected)

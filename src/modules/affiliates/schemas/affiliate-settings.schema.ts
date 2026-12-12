@@ -29,12 +29,6 @@ export function createAffiliateSettingsSchema(
     applicationsEnabled: yup.boolean().required(),
     customerDiscountPercentage: percentage(1, messages),
     affiliateCommissionPercentage: percentage(0.5, messages),
-    minimumPayoutAmount: yup
-      .string()
-      .trim()
-      .required(messages.required)
-      .matches(/^\d+(?:\.\d+)?$/, messages.payoutFormat)
-      .test('range', messages.payoutPositive, (v) => v !== undefined && Number(v) >= 0 && Number(v) <= 10000),
     termsPageId: yup
       .number()
       .nullable()

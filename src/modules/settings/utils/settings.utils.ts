@@ -7,11 +7,6 @@ export function buildSettingsUpdatePayload(
   dirtyFields: Partial<Readonly<FieldNamesMarkedBoolean<SettingsFormValues>>>
 ): SettingsUpdatePayload {
   const payload: SettingsUpdatePayload = {}
-  if (dirtyFields.vatRate && values.vatRate !== null) payload.vatRate = values.vatRate
-  if (dirtyFields.freeShippingEnabled) payload.freeShippingEnabled = values.freeShippingEnabled
-  if (dirtyFields.freeShippingThreshold) payload.freeShippingThreshold = values.freeShippingThreshold
-  if (dirtyFields.giftWrapEnabled) payload.giftWrapEnabled = values.giftWrapEnabled
-  if (dirtyFields.giftWrapFee && values.giftWrapFee !== null) payload.giftWrapFee = values.giftWrapFee
   if (dirtyFields.maxAddressesPerUser) payload.maxAddressesPerUser = values.maxAddressesPerUser
   if (dirtyFields.otpResendCooldownSeconds) {
     payload.otpResendCooldownSeconds = values.otpResendCooldownSeconds
@@ -21,13 +16,6 @@ export function buildSettingsUpdatePayload(
   }
   if (dirtyFields.lowStockThreshold) payload.lowStockThreshold = values.lowStockThreshold
   if (dirtyFields.returnWindowDays) payload.returnWindowDays = values.returnWindowDays
-
-  if (dirtyFields.freeShippingEnabled && !values.freeShippingEnabled) {
-    payload.freeShippingThreshold = null
-  }
-  if (dirtyFields.giftWrapEnabled && !values.giftWrapEnabled) {
-    payload.giftWrapFee = 0
-  }
 
   return payload
 }

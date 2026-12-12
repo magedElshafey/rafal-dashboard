@@ -1,6 +1,23 @@
 {
   "dashboard": {
     "countryManagement": {
+      "nameAr": "الاسم بالعربية",
+      "nameEn": "الاسم بالإنجليزية",
+      "dialCode": "مفتاح الاتصال",
+      "timezone": "المنطقة الزمنية",
+      "defaultLocale": "اللغة الافتراضية",
+      "freeShippingEnabled": "تفعيل الشحن المجاني",
+      "freeShippingThreshold": "حد الشحن المجاني",
+      "giftWrapEnabled": "تفعيل تغليف الهدايا",
+      "giftWrapFee": "رسوم تغليف الهدايا",
+      "affiliateMinPayout": "الحد الأدنى لصرف العمولة",
+      "sortOrder": "ترتيب العرض",
+      "active": "نشطة",
+      "default": "الدولة الافتراضية",
+      "no": "لا",
+      "delete": "حذف الدولة",
+      "deleteConfirm": "حذف {{name}}؟ لا يمكن حذف دولة مرتبطة بسجلات.",
+      "createDetails": "أدخل العملة والضريبة وإعدادات المتجر الخاصة بالدولة.",
       "viewNamed": "عرض {{name}}",
       "checks": {
         "odoo": "شركة وربط Odoo",

@@ -31,7 +31,7 @@ const settings = {
   applications_enabled: true,
   customer_discount_percent: 10,
   commission_percent: 5,
-  min_payout: '100.00',
+  min_payouts: [{ country_id: 1, country_code: 'SA', currency: { code: 'SAR', symbol: 'SAR', decimals: 2 }, amount: '100.00' }],
   terms_page_id: 2,
   terms_page: { id: 2 },
 }
@@ -40,7 +40,7 @@ const values = {
   applicationsEnabled: true,
   customerDiscountPercentage: 10,
   affiliateCommissionPercentage: 5,
-  minimumPayoutAmount: '100.00',
+  minPayouts: [{ countryId: 1, countryCode: 'SA', currency: { code: 'SAR', symbol: 'SAR', decimals: 2 }, amount: '100.00' }],
   termsPageId: 2,
 }
 const create = {
@@ -340,7 +340,7 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
     await expect(affiliatesService.suspend(1, reason)).rejects.toThrow()
     expect(http.post).not.toHaveBeenCalled()
   })
-  it('maps documented settings and sends all six PUT fields with no version', async () => {
+  it('maps read-only country minimums and sends five PUT fields', async () => {
     http.get.mockResolvedValue(ok(settings))
     http.put.mockResolvedValue(ok(settings))
     expect(await affiliatesService.getSettings()).toEqual(values)
@@ -350,19 +350,14 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
       applications_enabled: true,
       customer_discount_percent: 10,
       commission_percent: 5,
-      min_payout: 100,
       terms_page_id: 2,
     })
   })
-  it('supports the documented numeric minimum and non-null page case', async () => {
-    http.get.mockResolvedValue(ok({ ...settings, min_payout: 100 }))
-    http.put.mockResolvedValue(ok({ ...settings, min_payout: 0 }))
-    expect((await affiliatesService.getSettings()).minimumPayoutAmount).toBe('100')
-    expect((await affiliatesService.updateSettings({ ...values, minimumPayoutAmount: '0' })).minimumPayoutAmount).toBe(
-      '0'
-    )
-    expect(http.put.mock.calls[0][0].data).toMatchObject({ min_payout: 0, terms_page_id: 2 })
-    expect(Object.keys(http.put.mock.calls[0][0].data)).toHaveLength(6)
+  it('does not submit country minimums through affiliate settings', async () => {
+    http.put.mockResolvedValue(ok(settings))
+    await affiliatesService.updateSettings(values)
+    expect(http.put.mock.calls[0][0].data).not.toHaveProperty('min_payout')
+    expect(Object.keys(http.put.mock.calls[0][0].data)).toHaveLength(5)
   })
   it('preserves null from GET without inventing a default page', async () => {
     http.get.mockResolvedValue(ok({ ...settings, terms_page_id: null, terms_page: null }))
@@ -375,7 +370,7 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
       applications_enabled: false,
       customer_discount_percent: 10,
       commission_percent: 10,
-      min_payout: 100,
+      min_payouts: settings.min_payouts,
       terms_page_id: null,
       terms_page: null,
     }
@@ -395,7 +390,6 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
       applications_enabled: false,
       customer_discount_percent: 10,
       commission_percent: 10,
-      min_payout: 100,
       terms_page_id: 9,
     })
     const after = await affiliatesService.getSettings()
@@ -418,17 +412,8 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
       applications_enabled: true,
       customer_discount_percent: 10,
       commission_percent: 5,
-      min_payout: 100,
       terms_page_id: 2,
     })
-  })
-  it('does not round a precise decimal settings amount when constructing PUT', async () => {
-    const amount = '0.1000000000000000001'
-    http.put.mockResolvedValue(ok({ ...settings, min_payout: amount }))
-    expect(
-      (await affiliatesService.updateSettings({ ...values, minimumPayoutAmount: amount })).minimumPayoutAmount
-    ).toBe(amount)
-    expect(http.put.mock.calls[0][0].data.min_payout).toBe(amount)
   })
   it('preserves server terms-page 422 validation errors for a locally valid request', async () => {
     const error = {

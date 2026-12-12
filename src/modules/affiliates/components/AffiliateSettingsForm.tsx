@@ -108,14 +108,6 @@ function Fields({
           disabled={disabled}
           required
         />
-        <FormInput
-          name="minimumPayoutAmount"
-          inputMode="decimal"
-          dir="ltr"
-          label={t('affiliates.settings.fields.minimumPayoutAmount')}
-          disabled={disabled}
-          required
-        />
         <FormSelect
           name="termsPageId"
           label={t('affiliates.settings.fields.termsPageId')}
@@ -206,17 +198,9 @@ export function AffiliateSettingsForm({ settings, isSubmitting, canWrite = false
           applications_enabled: 'applicationsEnabled',
           customer_discount_percent: 'customerDiscountPercentage',
           commission_percent: 'affiliateCommissionPercentage',
-          min_payout: 'minimumPayoutAmount',
           terms_page_id: 'termsPageId',
         },
-        [
-          'enabled',
-          'applications_enabled',
-          'customer_discount_percent',
-          'commission_percent',
-          'min_payout',
-          'terms_page_id',
-        ]
+        ['enabled', 'applications_enabled', 'customer_discount_percent', 'commission_percent', 'terms_page_id']
       )
     } finally {
       lock.current = false

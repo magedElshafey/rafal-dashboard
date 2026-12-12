@@ -9,7 +9,6 @@ export function toAffiliateSettingsFormValues(settings: AffiliateSettings): Affi
     applicationsEnabled: settings.applicationsEnabled,
     customerDiscountPercentage: settings.customerDiscountPercentage,
     affiliateCommissionPercentage: settings.affiliateCommissionPercentage,
-    minimumPayoutAmount: settings.minimumPayoutAmount,
     termsPageId: settings.termsPageId,
   }
 }
@@ -23,6 +22,5 @@ export function buildAffiliateSettingsPayload(
   return {
     ...toAffiliateSettingsFormValues(values),
     termsPageId,
-    minimumPayoutAmount: values.minimumPayoutAmount.trim(),
   }
 }

@@ -1,0 +1,873 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index f2f8bbb..1038e51 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -45,3 +45,22 @@ Use the matching skill when its workflow applies:
+ - `$scoped-verifier` — scoped validation without broad refactoring.
+ - `$diff-reviewer` — review the current Git diff only.
+ - `$incident-debugger` — reproduce and fix lifecycle, race-condition, stale-state, SDK, iframe, or production incidents.
++
++## Engineering and Context Efficiency
++
++- Prioritize fast, correct delivery over architectural exploration.
++- Read only files relevant to the assigned task.
++- Do not repeatedly audit the repository or reread historical documentation.
++- Continue from the current implementation.
++- Prefer existing components, utilities and architectural patterns.
++- Avoid unnecessary abstractions, defensive parsing and runtime validation.
++- Handle nullable and optional presentation fields gracefully.
++- Preserve critical commerce, financial and security invariants.
++- Implement directly without producing lengthy plans.
++- Run focused tests and TypeScript only unless broader validation is requested.
++- Avoid repeated production builds.
++- Do not perform browser automation unless explicitly requested.
++- Manual smoke testing is owned by the developer.
++- Keep final reports concise, maximum 15 lines.
++- Do not reproduce large diffs in the final report.
++- Do not commit, push, merge or deploy without approval.
+diff --git a/src/modules/countries/CountryManagementPage.tsx b/src/modules/countries/CountryManagementPage.tsx
+index 5fa0e1d..521d11f 100644
+--- a/src/modules/countries/CountryManagementPage.tsx
++++ b/src/modules/countries/CountryManagementPage.tsx
+@@ -1,455 +1,176 @@
+-import { useState, useRef, type ReactNode } from 'react'
++import { useState } from 'react'
++import { Link, useNavigate, useParams } from 'react-router-dom'
+ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+-import { Link, useParams, useNavigate } from 'react-router-dom'
+-import { CircleFlag } from 'react-circle-flags'
+-import { Eye } from 'lucide-react'
+-import { DashboardCardActions } from '@/components/shared/dashboard/molecules/DashboardCardAction/DashboardCardAction'
+-import { DashboardCard } from '@/components/shared/dashboard/atoms/DashboardCard'
+-import {
+-  ResponsiveDataFact,
+-  ResponsiveDataTable,
+-  ResponsiveDataTableRow,
+-} from '@/components/shared/data-display/ResponsiveDataLayout'
+ import { useTranslation } from 'react-i18next'
+ import { isAxiosError } from 'axios'
++import { CircleFlag } from 'react-circle-flags'
++import { FormWrapper } from '@/components/core/FormWrapper'
++import { FormInput } from '@/components/form/FormInput'
++import { FormCheckbox } from '@/components/form/FormCheckbox'
++import { FormSelect } from '@/components/form/FormSelect'
+ import { Button } from '@/components/ui/button'
+-import { Badge } from '@/components/ui/badge'
+ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+ import { TableCell, TableRow } from '@/components/ui/table'
++import { DashboardCard } from '@/components/shared/dashboard/atoms/DashboardCard'
+ import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
++import { ResponsiveDataTable, ResponsiveDataTableRow } from '@/components/shared/data-display/ResponsiveDataLayout'
+ import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
+ import { RouteLoadingFallback } from '@/components/shared/RouteLoadingFallback'
+-import { FormWrapper } from '@/components/core/FormWrapper'
+-import { FormSelect } from '@/components/form/FormSelect'
+-import { FormTextArea } from '@/components/form/FormTextArea'
++import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
+ import { useAuth } from '@/store/auth'
+ import { Routes } from '@/routes/routes'
+ import { getApiErrorMessage } from '@/utils/error/api-error.helpers'
+-import { canManageCountries, useCanManageCountries } from './country-management-access'
+-import {
+-  countryManagementService as service,
+-  canLaunchCountry,
+-  pauseReasonSchema,
+-  type ManagedCountry,
+-  type CountryCommand,
+-} from './country-management.service'
+-import { useCountryLink, withCountry } from './dashboard-country'
+-import { authorizedCountries, countryCodeSchema } from './country-contract'
+-import { CountryContactForm } from './CountryContactForm'
++import { laravelCountriesService as service, type CountryWrite, type LaravelCountry } from './laravel-countries.service'
+ 
+-function useRefreshCountry() {
+-  const client = useQueryClient()
+-  const session = useRef(useAuth((state) => state.sessionVersion)).current
+-  return (code: string) => {
+-    if (session !== useAuth.getState().sessionVersion || !canManageCountries(useAuth.getState()))
+-      return Promise.resolve()
+-    return Promise.all([
+-      client.invalidateQueries({ queryKey: ['country-management', 'list'] }),
+-      client.invalidateQueries({ queryKey: ['country-management', 'detail', code] }),
+-      client.invalidateQueries({ queryKey: ['countries', 'assignable'] }),
+-      client.invalidateQueries({ queryKey: ['staff-profile', session], exact: true }),
+-    ])
+-  }
++type FormValues = Omit<CountryWrite, 'vat_rate' | 'sort_order'> & { vat_rate: string; sort_order: string }
++const currencies = ['SAR', 'AED', 'KWD', 'BHD', 'OMR', 'QAR', 'JOD', 'EGP']
++const initial: FormValues = {
++  code: '', name: { ar: '', en: '' }, currency_code: 'SAR', dial_code: '', timezone: '', default_locale: 'ar',
++  vat_rate: '0', free_shipping_enabled: false, free_shipping_threshold: null, gift_wrap_enabled: false,
++  gift_wrap_fee: null, affiliate_min_payout: '0.00', is_active: false, is_default: false, sort_order: '0',
+ }
++const valuesFrom = (country: LaravelCountry): FormValues => ({
++  ...country, vat_rate: String(country.vat_rate), sort_order: String(country.sort_order),
++})
++const toWrite = (values: FormValues): CountryWrite => ({
++  ...values,
++  code: values.code.toUpperCase().trim(),
++  name: { ar: values.name.ar.trim(), en: values.name.en.trim() },
++  dial_code: values.dial_code.trim(),
++  timezone: values.timezone.trim(),
++  vat_rate: Number(values.vat_rate),
++  sort_order: Number(values.sort_order),
++  free_shipping_threshold: values.free_shipping_threshold || null,
++  gift_wrap_fee: values.gift_wrap_fee || null,
++})
+ 
+-function CountryStatus({ status }: { status: ManagedCountry['status'] }) {
++function ErrorText({ error }: { error: unknown }) {
+   const { t } = useTranslation()
+-  return <Badge variant={status === 'live' ? 'success' : 'outline'}>{t(`dashboard.countryManagement.${status}`)}</Badge>
++  if (!error) return null
++  return <p role="alert" className="text-destructive">{getApiErrorMessage(error, t('dashboard.countryManagement.error'),
++    isAxiosError(error) && [409, 422].includes(error.response?.status ?? 0))}</p>
+ }
+ 
+-function CountryName({ country }: { country: ManagedCountry }) {
+-  return (
+-    <span className="inline-flex items-center gap-2">
+-      <CircleFlag countryCode={country.code.toLowerCase()} height={24} width={24} aria-label={country.name.ar} />
+-      {country.name.ar}
+-    </span>
+-  )
+-}
+-
+-function RequestError({ error }: { error: unknown }) {
++function CountryForm({ country, onSaved }: { country?: LaravelCountry; onSaved: (value: LaravelCountry) => void }) {
+   const { t } = useTranslation()
+-  const useMessage = isAxiosError(error) && [409, 422].includes(error.response?.status ?? 0)
+-  return error ? (
+-    <p role="alert">{getApiErrorMessage(error, t('dashboard.countryManagement.error'), useMessage)}</p>
+-  ) : null
+-}
+-
+-function CreateCountry({ countries }: { countries: ManagedCountry[] }) {
+-  const { t } = useTranslation()
+-  const [open, setOpen] = useState(false)
+-  const lock = useRef(false)
+-  const refresh = useRefreshCountry()
+-  const supported = useQuery({
+-    queryKey: ['country-management', 'supported'],
+-    queryFn: ({ signal }) => service.supported(signal),
+-    enabled: open,
+-  })
+-  const choices = (supported.data ?? []).filter((option) => !countries.some(({ code }) => code === option.code))
++  const client = useQueryClient()
++  const canWrite = useAuth((state) => hasStaffPermission(state, country ? 'countries.update' : 'countries.create'))
+   const mutation = useMutation({
+-    mutationFn: (code: string) => {
+-      if (!canManageCountries(useAuth.getState()) || !choices.some((choice) => choice.code === code))
+-        throw new Error('Country creation is unavailable')
+-      return service.create(code)
+-    },
+-    onSuccess: async (country) => {
+-      await refresh(country.code)
+-      setOpen(false)
++    mutationFn: (values: FormValues) => country
++      ? service.update(country.id, toWrite(values), country)
++      : service.create(toWrite(values)),
++    onSuccess: (saved) => {
++      client.setQueryData(['laravel-countries', 'detail', saved.id], saved)
++      void client.invalidateQueries({ queryKey: ['laravel-countries', 'list'] })
++      onSaved(saved)
+     },
+   })
+-  return (
+-    <Dialog
+-      open={open}
+-      onOpenChange={(value) => {
+-        if (!lock.current) {
+-          mutation.reset()
+-          setOpen(value)
+-        }
+-      }}
+-    >
+-      <DialogTrigger asChild>
+-        <Button>{t('dashboard.countryManagement.create')}</Button>
+-      </DialogTrigger>
+-      <DialogContent>
+-        <DialogTitle>{t('dashboard.countryManagement.create')}</DialogTitle>
+-        <DialogDescription>{t('dashboard.countryManagement.createInfo')}</DialogDescription>
+-        {supported.isError && (
+-          <QueryStateNotice
+-            kind="loading-error"
+-            isRetrying={supported.isFetching}
+-            onRetry={() => void supported.refetch()}
+-          />
+-        )}
+-        <FormWrapper<{ code: string }>
+-          defaultValues={{ code: '' }}
+-          submissionDisabled={mutation.isPending}
+-          className="space-y-4"
+-          onSubmit={async ({ code }, methods) => {
+-            if (lock.current) return
+-            if (!choices.some((choice) => choice.code === code)) {
+-              methods.setError('code', { message: t('dashboard.countryManagement.choose') })
+-              return
+-            }
+-            lock.current = true
+-            try {
+-              await mutation.mutateAsync(code)
+-            } catch {
+-              /* Feedback is rendered inline. */
+-            } finally {
+-              lock.current = false
+-            }
+-          }}
+-        >
+-          <FormSelect
+-            name="code"
+-            valueKey="code"
+-            labelKey="label"
+-            label={t('dashboard.country.label')}
+-            required
+-            data={choices.map(({ code, name, currency }) => ({ code, label: `${name.ar} · ${code} · ${currency}` }))}
+-            isLoading={supported.isLoading}
+-            disabled={mutation.isPending || supported.isError}
+-          />
+-          <RequestError error={mutation.error} />
+-          <Button type="submit" disabled={!choices.length || mutation.isPending}>
+-            {t('dashboard.countryManagement.create')}
+-          </Button>
+-        </FormWrapper>
+-      </DialogContent>
+-    </Dialog>
+-  )
++  return <FormWrapper<FormValues>
++    defaultValues={country ? valuesFrom(country) : initial}
++    submissionDisabled={!canWrite || mutation.isPending}
++    onSubmit={async (values, methods) => {
++      const result = await mutation.mutateAsync(values).catch(() => null)
++      if (result) methods.reset(valuesFrom(result))
++    }}
++    className="space-y-4"
++  >
++    <div className="grid gap-4 sm:grid-cols-2">
++      <FormInput name="code" label={t('dashboard.countryManagement.code')} required maxLength={2} disabled={Boolean(country) || mutation.isPending} dir="ltr" />
++      <FormSelect name="currency_code" label={t('dashboard.countryManagement.currency')} required
++        data={currencies.map((code) => ({ code, label: code }))} valueKey="code" labelKey="label"
++        disabled={Boolean(country) || mutation.isPending} />
++      <FormInput name="name.ar" label={t('dashboard.countryManagement.nameAr')} required disabled={mutation.isPending} />
++      <FormInput name="name.en" label={t('dashboard.countryManagement.nameEn')} required disabled={mutation.isPending} dir="ltr" />
++      <FormInput name="dial_code" label={t('dashboard.countryManagement.dialCode')} required disabled={mutation.isPending} dir="ltr" />
++      <FormInput name="timezone" label={t('dashboard.countryManagement.timezone')} required disabled={mutation.isPending} dir="ltr" />
++      <FormSelect name="default_locale" label={t('dashboard.countryManagement.defaultLocale')} required
++        data={[{ code: 'ar', label: t('dashboard.countryManagement.ar') }, { code: 'en', label: t('dashboard.countryManagement.en') }]}
++        valueKey="code" labelKey="label" disabled={mutation.isPending} />
++      <FormInput name="vat_rate" label={t('dashboard.countryManagement.vat')} type="number" min={0} max={100} step="any" required disabled={mutation.isPending} dir="ltr" />
++      <FormInput name="free_shipping_threshold" label={t('dashboard.countryManagement.freeShippingThreshold')} inputMode="decimal" disabled={mutation.isPending} dir="ltr" />
++      <FormInput name="gift_wrap_fee" label={t('dashboard.countryManagement.giftWrapFee')} inputMode="decimal" disabled={mutation.isPending} dir="ltr" />
++      <FormInput name="affiliate_min_payout" label={t('dashboard.countryManagement.affiliateMinPayout')} inputMode="decimal" required disabled={mutation.isPending} dir="ltr" />
++      <FormInput name="sort_order" label={t('dashboard.countryManagement.sortOrder')} type="number" min={0} step={1} required disabled={mutation.isPending} dir="ltr" />
++    </div>
++    <div className="grid gap-3 sm:grid-cols-2">
++      <FormCheckbox name="free_shipping_enabled" label={t('dashboard.countryManagement.freeShippingEnabled')} disabled={mutation.isPending} />
++      <FormCheckbox name="gift_wrap_enabled" label={t('dashboard.countryManagement.giftWrapEnabled')} disabled={mutation.isPending} />
++      <FormCheckbox name="is_active" label={t('dashboard.countryManagement.active')} disabled={mutation.isPending || country?.is_default} />
++      <FormCheckbox name="is_default" label={t('dashboard.countryManagement.default')} disabled={mutation.isPending} />
++    </div>
++    <ErrorText error={mutation.error} />
++    {canWrite && <Button type="submit" disabled={mutation.isPending}>{t(country ? 'dashboard.content.save' : 'dashboard.countryManagement.create')}</Button>}
++  </FormWrapper>
+ }
+ 
+ function CountryList() {
+   const { t } = useTranslation()
++  const [open, setOpen] = useState(false)
++  const canCreate = useAuth((state) => hasStaffPermission(state, 'countries.create'))
++  const query = useQuery({ queryKey: ['laravel-countries', 'list'], queryFn: ({ signal }) => service.list(signal) })
+   const navigate = useNavigate()
+-  const link = useCountryLink(Routes.countries)
+-  const query = useQuery({ queryKey: ['country-management', 'list'], queryFn: ({ signal }) => service.list(signal) })
+-  return (
+-    <main className="space-y-4">
+-      <DashboardPageHeader
+-        title={t('dashboard.countryManagement.title')}
+-        actions={query.data && !query.isError ? <CreateCountry countries={query.data} /> : null}
+-      />
+-      {query.isPending ? (
+-        <RouteLoadingFallback />
+-      ) : query.isError ? (
+-        <QueryStateNotice kind="loading-error" isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
+-      ) : (
+-        <ResponsiveDataTable
+-          aria-label={t('dashboard.countryManagement.title')}
+-          columns={['name', 'code', 'currency', 'status', 'main', 'odoo', 'details'].map((field) => ({
+-            id: field,
+-            header: t(`dashboard.countryManagement.${field}`),
+-          }))}
+-        >
+-          {!query.data.length && (
+-            <TableRow>
+-              <TableCell colSpan={7}>{t('dashboard.countryManagement.empty')}</TableCell>
+-            </TableRow>
+-          )}
+-          {query.data.map((country) => (
+-            <ResponsiveDataTableRow key={country.code} className="[&>td]:text-start [&>td]:px-5 [&>td]:py-4">
+-              <TableCell>
+-                <CountryName country={country} />
+-              </TableCell>
+-              <TableCell>
+-                <bdi>{country.code}</bdi>
+-              </TableCell>
+-              <TableCell>
+-                <bdi>{country.currency}</bdi>
+-              </TableCell>
+-              <TableCell>
+-                <CountryStatus status={country.status} />
+-              </TableCell>
+-              <TableCell>{country.is_main ? t('dashboard.countryManagement.main') : '—'}</TableCell>
+-              <TableCell>
+-                {t(
+-                  country.odoo.mapping_complete && country.odoo.has_company
+-                    ? 'dashboard.countryManagement.complete'
+-                    : 'dashboard.countryManagement.incomplete'
+-                )}
+-              </TableCell>
+-              <TableCell>
+-                <DashboardCardActions
+-                  triggerLabel={t('dashboard.countryManagement.details')}
+-                  actions={[
+-                    {
+-                      id: 'view',
+-                      label: t('dashboard.countryManagement.details'),
+-                      accessibleLabel: t('dashboard.countryManagement.viewNamed', { name: country.name.ar }),
+-                      icon: Eye,
+-                      onClick: () => navigate(link.replace(Routes.countries, Routes.countryDetailPath(country.code))),
+-                    },
+-                  ]}
+-                />
+-              </TableCell>
+-            </ResponsiveDataTableRow>
+-          ))}
+-        </ResponsiveDataTable>
+-      )}
+-    </main>
+-  )
++  return <main className="space-y-4">
++    <DashboardPageHeader title={t('dashboard.countryManagement.title')} actions={canCreate && <Dialog open={open} onOpenChange={setOpen}>
++      <DialogTrigger asChild><Button>{t('dashboard.countryManagement.create')}</Button></DialogTrigger>
++      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
++        <DialogTitle>{t('dashboard.countryManagement.create')}</DialogTitle>
++        <DialogDescription>{t('dashboard.countryManagement.createDetails')}</DialogDescription>
++        <CountryForm onSaved={() => setOpen(false)} />
++      </DialogContent>
++    </Dialog>} />
++    {query.isPending ? <RouteLoadingFallback /> : query.isError ?
++      <QueryStateNotice kind="loading-error" isRetrying={query.isFetching} onRetry={() => void query.refetch()} /> :
++      <ResponsiveDataTable aria-label={t('dashboard.countryManagement.title')}
++        columns={['name', 'code', 'currency', 'active', 'default', 'details'].map((field) => ({ id: field, header: t(`dashboard.countryManagement.${field}`) }))}>
++        {!query.data.length && <TableRow><TableCell colSpan={6}>{t('dashboard.countryManagement.empty')}</TableCell></TableRow>}
++        {query.data.map((country) => <ResponsiveDataTableRow key={country.id}>
++          <TableCell><span className="inline-flex items-center gap-2"><CircleFlag countryCode={country.code.toLowerCase()} width={22} height={22} aria-hidden="true" />{country.name.ar}</span></TableCell>
++          <TableCell><bdi>{country.code}</bdi></TableCell>
++          <TableCell><bdi>{country.currency.code}</bdi></TableCell>
++          <TableCell>{t(country.is_active ? 'dashboard.countryManagement.yes' : 'dashboard.countryManagement.no')}</TableCell>
++          <TableCell>{t(country.is_default ? 'dashboard.countryManagement.yes' : 'dashboard.countryManagement.no')}</TableCell>
++          <TableCell><Button variant="outline" onClick={() => navigate(Routes.countryDetailPath(String(country.id)))}>{t('dashboard.countryManagement.details')}</Button></TableCell>
++        </ResponsiveDataTableRow>)}
++      </ResponsiveDataTable>}
++  </main>
+ }
+ 
+-function Transition({
+-  country,
+-  command,
+-  disabled,
+-}: {
+-  country: ManagedCountry
+-  command: CountryCommand
+-  disabled: boolean
+-}) {
++function CountryDetail({ id }: { id: number }) {
+   const { t } = useTranslation()
+-  const [open, setOpen] = useState(false)
+-  const lock = useRef(false)
+-  const refresh = useRefreshCountry()
+-  const mutation = useMutation({
+-    mutationFn: ({ code, reason }: { code: string; reason: string }) => {
+-      if (!canManageCountries(useAuth.getState()) || disabled || (command === 'pause' && country.is_main))
+-        throw new Error('Country transition unavailable')
+-      return service.transition(code, command, reason)
+-    },
+-    onSuccess: async (_, { code }) => {
+-      await refresh(code)
+-      setOpen(false)
+-    },
+-  })
+-  return (
+-    <Dialog
+-      open={open}
+-      onOpenChange={(value) => {
+-        if (!lock.current) {
+-          mutation.reset()
+-          setOpen(value)
+-        }
+-      }}
+-    >
+-      <DialogTrigger asChild>
+-        <Button disabled={disabled}>{t(`dashboard.countryManagement.${command}`)}</Button>
+-      </DialogTrigger>
++  const client = useQueryClient()
++  const canDelete = useAuth((state) => hasStaffPermission(state, 'countries.delete'))
++  const navigate = useNavigate()
++  const query = useQuery({ queryKey: ['laravel-countries', 'detail', id], queryFn: ({ signal }) => service.detail(id, signal) })
++  const mutation = useMutation({ mutationFn: () => service.delete(id), onSuccess: () => {
++    client.removeQueries({ queryKey: ['laravel-countries', 'detail', id] })
++    void client.invalidateQueries({ queryKey: ['laravel-countries', 'list'] })
++    navigate(Routes.countries)
++  } })
++  const [confirm, setConfirm] = useState(false)
++  if (query.isPending) return <RouteLoadingFallback />
++  if (query.isError || !query.data) return <QueryStateNotice kind="loading-error" isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
++  const country = query.data
++  return <main className="space-y-5">
++    <DashboardPageHeader title={country.name.ar} actions={<Button asChild variant="outline"><Link to={Routes.countries}>{t('dashboard.countryManagement.title')}</Link></Button>} />
++    <DashboardCard padding="lg"><CountryForm key={country.id} country={country} onSaved={() => undefined} /></DashboardCard>
++    {canDelete && !country.is_default && <Dialog open={confirm} onOpenChange={setConfirm}>
++      <DialogTrigger asChild><Button variant="destructive">{t('dashboard.countryManagement.delete')}</Button></DialogTrigger>
+       <DialogContent>
+-        <DialogTitle>{t(`dashboard.countryManagement.${command}`)}</DialogTitle>
+-        <DialogDescription>
+-          {t(`dashboard.countryManagement.${command}Info`, { name: country.name.ar })}
+-        </DialogDescription>
+-        <FormWrapper<{ reason: string }>
+-          defaultValues={{ reason: '' }}
+-          className="space-y-4"
+-          submissionDisabled={mutation.isPending || disabled}
+-          onSubmit={async ({ reason }, methods) => {
+-            if (lock.current || disabled) return
+-            if (command === 'pause' && !pauseReasonSchema.safeParse(reason).success) {
+-              methods.setError('reason', { message: t('dashboard.countryManagement.reasonLength') })
+-              return
+-            }
+-            lock.current = true
+-            try {
+-              await mutation.mutateAsync({ code: country.code, reason })
+-            } catch {
+-              /* Feedback is rendered inline. */
+-            } finally {
+-              lock.current = false
+-            }
+-          }}
+-        >
+-          {command === 'pause' && (
+-            <FormTextArea name="reason" label={t('dashboard.countryManagement.reason')} required maxLength={250} />
+-          )}
+-          <RequestError error={mutation.error} />
+-          <Button type="submit" disabled={mutation.isPending || disabled}>
+-            {t(`dashboard.countryManagement.${command}`)}
+-          </Button>
+-        </FormWrapper>
++        <DialogTitle>{t('dashboard.countryManagement.delete')}</DialogTitle>
++        <DialogDescription>{t('dashboard.countryManagement.deleteConfirm', { name: country.name.ar })}</DialogDescription>
++        <ErrorText error={mutation.error} />
++        <Button variant="destructive" disabled={mutation.isPending} onClick={() => mutation.mutate()}>{t('dashboard.countryManagement.delete')}</Button>
+       </DialogContent>
+-    </Dialog>
+-  )
+-}
+-
+-const setupRoutes: Record<string, string> = {
+-  coverage: Routes.cities,
+-  warehouse: Routes.warehouses,
+-  shipping: Routes.shippingMethods,
+-  products: Routes.products,
+-}
+-
+-function CountryDetail({ code }: { code: string }) {
+-  const { t } = useTranslation()
+-  const back = useCountryLink(Routes.countries)
+-  const canConfigure = useAuth(
+-    (state) =>
+-      state.countryProfile &&
+-      typeof state.countryProfile === 'object' &&
+-      authorizedCountries(state.countryProfile).some((country) => country.code === code)
+-  )
+-  const countryQuery = useQuery({
+-    queryKey: ['country-management', 'detail', code],
+-    queryFn: ({ signal }) => service.detail(code, signal),
+-  })
+-  const checklist = useQuery({
+-    queryKey: ['country-management', 'detail', code, 'checklist'],
+-    queryFn: ({ signal }) => service.checklist(code, signal),
+-  })
+-  const country = countryQuery.data
+-  if (countryQuery.isPending) return <RouteLoadingFallback />
+-  if (countryQuery.isError || !country)
+-    return (
+-      <QueryStateNotice
+-        kind="loading-error"
+-        isRetrying={countryQuery.isFetching}
+-        onRetry={() => void countryQuery.refetch()}
+-      />
+-    )
+-  const mapped = country.odoo.has_company && country.odoo.mapping_complete
+-  const facts: [string, ReactNode][] = [
+-    ['code', <bdi>{country.code}</bdi>],
+-    ['currency', <bdi>{country.currency}</bdi>],
+-    ['languages', country.languages.map((language) => t(`dashboard.countryManagement.${language}`)).join('، ')],
+-    ['status', <CountryStatus status={country.status} />],
+-    ['main', country.is_main ? t('dashboard.countryManagement.yes') : '—'],
+-    [
+-      'odoo',
+-      <>
+-        {t(mapped ? 'dashboard.countryManagement.complete' : 'dashboard.countryManagement.incomplete')}
+-        {!country.odoo.has_company && <span className="block">{t('dashboard.countryManagement.noCompany')}</span>}
+-      </>,
+-    ],
+-    [
+-      'vat',
+-      mapped && country.vat_rate !== null
+-        ? `${country.vat_rate}%${country.odoo.vat_inclusive ? ` · ${t('dashboard.countryManagement.inclusive')}` : ''}`
+-        : '—',
+-    ],
+-    ['taxId', mapped ? country.odoo.vat_registration_number || '—' : '—'],
+-  ]
+-  const ready = canLaunchCountry(country, checklist.isError || checklist.isFetching ? undefined : checklist.data)
+-  const command = country.status === 'draft' ? 'launch' : country.status === 'paused' ? 'resume' : 'pause'
+-  return (
+-    <main className="space-y-5">
+-      <DashboardPageHeader
+-        title={<CountryName country={country} />}
+-        actions={
+-          <Button variant="outline" asChild>
+-            <Link to={back}>{t('dashboard.countryManagement.title')}</Link>
+-          </Button>
+-        }
+-      />
+-      <DashboardCard padding="lg">
+-        <dl className="grid gap-x-8 gap-y-6 text-start sm:grid-cols-2 lg:grid-cols-4">
+-          {facts.map(([label, value]) => (
+-            <ResponsiveDataFact key={label} label={t(`dashboard.countryManagement.${label}`)}>
+-              {value}
+-            </ResponsiveDataFact>
+-          ))}
+-        </dl>
+-      </DashboardCard>
+-      {canConfigure && <CountryContactForm key={code} code={code} />}
+-      {!mapped && <p>{t('dashboard.countryManagement.integrationPending')}</p>}
+-      {country.odoo.warning && <p role="status">{country.odoo.warning}</p>}
+-      <section className="space-y-3 rounded-xl border bg-card p-5">
+-        <h2 className="font-semibold">{t('dashboard.countryManagement.checklist')}</h2>
+-        {checklist.isPending ? (
+-          <RouteLoadingFallback />
+-        ) : checklist.isError ? (
+-          <QueryStateNotice
+-            kind="loading-error"
+-            isRetrying={checklist.isFetching}
+-            onRetry={() => void checklist.refetch()}
+-          />
+-        ) : (
+-          <>
+-            <p role="status">
+-              {t(
+-                checklist.data.eligible_to_launch
+-                  ? 'dashboard.countryManagement.ready'
+-                  : 'dashboard.countryManagement.notReady'
+-              )}
+-            </p>
+-            <ul className="divide-y divide-border">
+-              {checklist.data.items.map((item) => (
+-                <li
+-                  key={item.code}
+-                  className="grid gap-3 py-4 text-start sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-center"
+-                >
+-                  <span>
+-                    {t(`dashboard.countryManagement.checks.${item.code}`, { defaultValue: item.description })}
+-                  </span>
+-                  <div className="grid grid-cols-3 items-center gap-2">
+-                    <Badge variant={item.state === 'pass' ? 'success' : 'outline'}>
+-                      {t(`dashboard.countryManagement.${item.state}`)}
+-                    </Badge>
+-                    <Badge variant="outline">{t(`dashboard.countryManagement.${item.severity}`)}</Badge>
+-                    {canConfigure && setupRoutes[item.code] && (
+-                      <Button variant="link" asChild>
+-                        <Link to={setupRoutes[item.code] + withCountry('', code)}>
+-                          {t('dashboard.countryManagement.configure')}
+-                        </Link>
+-                      </Button>
+-                    )}
+-                  </div>
+-                </li>
+-              ))}
+-            </ul>
+-          </>
+-        )}
+-        {!(command === 'pause' && country.is_main) && (
+-          <Transition key={command} command={command} country={country} disabled={command === 'launch' && !ready} />
+-        )}
+-      </section>
+-    </main>
+-  )
++    </Dialog>}
++  </main>
+ }
+ 
+ export default function CountryManagementPage() {
+   const { t } = useTranslation()
+-  const allowed = useCanManageCountries()
++  const canView = useAuth((state) => hasStaffPermission(state, 'countries.view'))
+   const { code } = useParams()
+-  if (!allowed) return <p role="alert">{t('dashboard.countryManagement.forbidden')}</p>
+-  if (!code) return <CountryList />
+-  const parsed = countryCodeSchema.safeParse(code.toUpperCase())
+-  return parsed.success ? (
+-    <CountryDetail key={parsed.data} code={parsed.data} />
+-  ) : (
+-    <p role="alert">{t('dashboard.countryManagement.error')}</p>
+-  )
++  if (!canView) return <p role="alert">{t('dashboard.countryManagement.forbidden')}</p>
++  if (code === undefined) return <CountryList />
++  const id = Number(code)
++  return Number.isSafeInteger(id) && id > 0 ? <CountryDetail id={id} /> : <p role="alert">{t('dashboard.countryManagement.error')}</p>
+ }
+diff --git a/src/modules/countries/country-http.test.ts b/src/modules/countries/country-http.test.ts
+index aba0767..ba87006 100644
+--- a/src/modules/countries/country-http.test.ts
++++ b/src/modules/countries/country-http.test.ts
+@@ -6,11 +6,11 @@ it('passes explicit country and cancellation to Axios and keeps shared requests
+   const adapter = vi.fn(async (config) => ({ config, status: 200, statusText: 'OK', headers: {}, data: {} }))
+   const client = createHttpClient(axios.create({ adapter }))
+   const signal = new AbortController().signal
+-  await client.get({ url: '/dashboard/orders', countryCode: 'AE', signal })
+-  await client.patch({ url: '/dashboard/orders/1/status', countryCode: 'SA', data: { status: 'confirmed' } })
++  await client.get({ url: '/dashboard/regions', countryCode: 'AE', signal })
++  await client.patch({ url: '/dashboard/regions/1', countryCode: 'SA', data: { name: 'Riyadh' } })
+   await client.get({ url: '/dashboard/roles' })
+-  expect(adapter.mock.calls[0][0].headers.get('X-Country-Code')).toBe('AE')
++  expect(adapter.mock.calls[0][0].headers.get('X-Country')).toBe('AE')
+   expect(adapter.mock.calls[0][0].signal).toBe(signal)
+-  expect(adapter.mock.calls[1][0].headers.get('X-Country-Code')).toBe('SA')
+-  expect(adapter.mock.calls[2][0].headers.has('X-Country-Code')).toBe(false)
++  expect(adapter.mock.calls[1][0].headers.get('X-Country')).toBe('SA')
++  expect(adapter.mock.calls[2][0].headers.has('X-Country')).toBe(false)
+ })
+diff --git a/src/modules/countries/country-management-access.ts b/src/modules/countries/country-management-access.ts
+index e3739bd..069733e 100644
+--- a/src/modules/countries/country-management-access.ts
++++ b/src/modules/countries/country-management-access.ts
+@@ -2,5 +2,5 @@ import { useAuth } from '@/store/auth'
+ import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
+ 
+ export const canManageCountries = (state: ReturnType<typeof useAuth.getState>) =>
+-  hasStaffPermission(state, 'countries.manage')
++  hasStaffPermission(state, 'countries.view')
+ export const useCanManageCountries = () => useAuth(canManageCountries)
+diff --git a/src/modules/dashboard/locale/ar.json b/src/modules/dashboard/locale/ar.json
+index fc343a4..9843bb0 100644
+--- a/src/modules/dashboard/locale/ar.json
++++ b/src/modules/dashboard/locale/ar.json
+@@ -1,6 +1,23 @@
+ {
+   "dashboard": {
+     "countryManagement": {
++      "nameAr": "الاسم بالعربية",
++      "nameEn": "الاسم بالإنجليزية",
++      "dialCode": "مفتاح الاتصال",
++      "timezone": "المنطقة الزمنية",
++      "defaultLocale": "اللغة الافتراضية",
++      "freeShippingEnabled": "تفعيل الشحن المجاني",
++      "freeShippingThreshold": "حد الشحن المجاني",
++      "giftWrapEnabled": "تفعيل تغليف الهدايا",
++      "giftWrapFee": "رسوم تغليف الهدايا",
++      "affiliateMinPayout": "الحد الأدنى لصرف العمولة",
++      "sortOrder": "ترتيب العرض",
++      "active": "نشطة",
++      "default": "الدولة الافتراضية",
++      "no": "لا",
++      "delete": "حذف الدولة",
++      "deleteConfirm": "حذف {{name}}؟ لا يمكن حذف دولة مرتبطة بسجلات.",
++      "createDetails": "أدخل العملة والضريبة وإعدادات المتجر الخاصة بالدولة.",
+       "viewNamed": "عرض {{name}}",
+       "checks": {
+         "odoo": "شركة وربط Odoo",
+diff --git a/src/modules/dashboard/locale/en.json b/src/modules/dashboard/locale/en.json
+index 09ba565..757c0d7 100644
+--- a/src/modules/dashboard/locale/en.json
++++ b/src/modules/dashboard/locale/en.json
+@@ -1,6 +1,23 @@
+ {
+   "dashboard": {
+     "countryManagement": {
++      "nameAr": "Arabic name",
++      "nameEn": "English name",
++      "dialCode": "Dial code",
++      "timezone": "Timezone",
++      "defaultLocale": "Default language",
++      "freeShippingEnabled": "Free shipping enabled",
++      "freeShippingThreshold": "Free shipping threshold",
++      "giftWrapEnabled": "Gift wrap enabled",
++      "giftWrapFee": "Gift wrap fee",
++      "affiliateMinPayout": "Affiliate minimum payout",
++      "sortOrder": "Sort order",
++      "active": "Active",
++      "default": "Default country",
++      "no": "No",
++      "delete": "Delete country",
++      "deleteConfirm": "Delete {{name}}? Countries with attached records cannot be deleted.",
++      "createDetails": "Enter the country's currency, tax and store settings.",
+       "viewNamed": "View {{name}}",
+       "checks": {
+         "odoo": "Odoo company and mapping",
+diff --git a/src/modules/return-requests/__tests__/partial-returns.service.test.ts b/src/modules/return-requests/__tests__/partial-returns.service.test.ts
+index 1413f6e..0b366f2 100644
+--- a/src/modules/return-requests/__tests__/partial-returns.service.test.ts
++++ b/src/modules/return-requests/__tests__/partial-returns.service.test.ts
+@@ -66,7 +66,7 @@ describe('RC.2 HTTP service boundary (isolated Axios adapter)', () => {
+     ).toHaveLength(1)
+     expect(instance.getUri(requests[0])).toContain('status%5B%5D=requested&status%5B%5D=received')
+     expect(requests[0].params.contract).toBe('partial_returns_v1')
+-    expect(requests[0].headers.get('X-Country-Code')).toBe('SA')
++    expect(requests[0].headers.get('X-Country')).toBe('SA')
+     expect(requests[0].signal).toBe(signal)
+     response = legacy
+     await returnRequestsService.show(legacy.data.id)
+diff --git a/src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts b/src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts
+index 26465be..1bb8fc4 100644
+--- a/src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts
++++ b/src/modules/return-requests/__tests__/partial-returns.shared-http.test.ts
+@@ -69,7 +69,7 @@ describe.skipIf(!enabled)('Phase 02-E actual Dashboard → Storefront HTTP', ()
+       const h = response.config.headers
+       wireRequests.push({
+         url: axiosInstance.getUri(response.config),
+-        country: h.get('X-Country-Code'),
++        country: h.get('X-Country'),
+         language: h.get('Accept-Language'),
+         locale: h.get('X-Locale'),
+         accept: h.get('Accept'),
+diff --git a/src/modules/return-requests/__tests__/shared-http.helpers.ts b/src/modules/return-requests/__tests__/shared-http.helpers.ts
+index fc1dc2d..2fac37b 100644
+--- a/src/modules/return-requests/__tests__/shared-http.helpers.ts
++++ b/src/modules/return-requests/__tests__/shared-http.helpers.ts
+@@ -163,7 +163,7 @@ export async function raw(
+   const headers: Record<string, string> = {
+     Accept: 'application/json',
+     'Accept-Language': 'en',
+-    'X-Country-Code': options.country ?? 'SA',
++    'X-Country': options.country ?? 'SA',
+     Authorization: `Bearer ${options.staff ? useAuth.getState().token : `rafal-local-customer-${options.customer ?? 901}`}`,
+   }
+   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey
+diff --git a/src/routes/privateRoutes/index.tsx b/src/routes/privateRoutes/index.tsx
+index ac6663e..08b333e 100644
+--- a/src/routes/privateRoutes/index.tsx
++++ b/src/routes/privateRoutes/index.tsx
+@@ -17,10 +17,10 @@ const BlogPostsPage = lazy(() => import('@/modules/blogs/pages/BlogPostsPage'))
+ const DashboardPage = lazy(() => import('@/modules/dashboard/pages/DashboardPage'))
+ const OrdersPage = lazy(() => import('@/modules/orders/pages/OrdersPage'))
+ const OrderDetailPage = lazy(() => import('@/modules/orders/pages/OrderDetailPage'))
+-const ReturnRequestsPage = lazy(() => import('@/modules/return-requests/pages/NegotiatedReturnsPage'))
++const ReturnRequestsPage = lazy(() => import('@/modules/return-requests/pages/ReturnRequestsPage'))
+ const ContactMessagesPage = lazy(() => import('@/modules/contact-messages/pages/ContactMessagesPage'))
+ const ContactMessageDetailPage = lazy(() => import('@/modules/contact-messages/pages/ContactMessageDetailPage'))
+-const ReturnRequestDetailPage = lazy(() => import('@/modules/return-requests/pages/NegotiatedReturnDetailPage'))
++const ReturnRequestDetailPage = lazy(() => import('@/modules/return-requests/pages/ReturnRequestDetailPage'))
+ const RolesPage = lazy(() => import('@/modules/roles/pages/RolesPage'))
+ const AdminsPage = lazy(() => import('@/modules/admins/pages/AdminsPage'))
+ const BannersPage = lazy(() => import('@/modules/banners/pages/BannersPage'))
+@@ -29,7 +29,6 @@ const CategoryDetailsPage = lazy(() => import('@/modules/categories/pages/Catego
+ const WarehousesPage = lazy(() => import('@/modules/warehouses/pages/WarehousesPage'))
+ const InventoryPage = lazy(() => import('@/modules/inventory/pages/InventoryPage'))
+ const WarehouseInventoryPage = lazy(() => import('@/modules/warehouses/pages/WarehouseInventoryPage'))
+-const ExpectedReturnsPage = lazy(() => import('@/modules/return-requests/pages/ExpectedReturnsPage'))
+ const RegionsPage = lazy(() => import('@/modules/regions/pages/RegionsPage'))
+ const CitiesPage = lazy(() => import('@/modules/cities/pages/CitiesPage'))
+ const SettingsPage = lazy(() => import('@/modules/settings/pages/SettingsPage'))
+@@ -98,7 +97,6 @@ export const PrivateRoutes: RouteObject[] = [
+       { path: Routes.warehouses, Component: WarehousesPage },
+       { path: Routes.inventory, Component: InventoryPage },
+       { path: Routes.warehouseInventory, Component: WarehouseInventoryPage },
+-      { path: Routes.warehouseExpectedReturns, Component: ExpectedReturnsPage },
+       { path: Routes.regions, Component: RegionsPage },
+       { path: Routes.cities, Component: CitiesPage },
+       { path: Routes.settings, Component: SettingsPage },
+diff --git a/src/utils/create-http-client.test.ts b/src/utils/create-http-client.test.ts
+index cda9091..e3230db 100644
+--- a/src/utils/create-http-client.test.ts
++++ b/src/utils/create-http-client.test.ts
+@@ -4,6 +4,13 @@ import axios from 'axios'
+ import { createHttpClient } from '@/utils/create-http-client'
+ 
+ describe('createHttpClient transport options', () => {
++  it('does not invoke Axios for an unavailable Laravel operation', () => {
++    const instance = vi.fn()
++    const client = createHttpClient(instance as never)
++    expect(() => client.get({ url: '/dashboard/announcement', countryCode: 'AE' })).toThrow('unavailable')
++    expect(instance).not.toHaveBeenCalled()
++  })
++
+   it('forwards command headers and leaves multipart boundaries to the browser', () => {
+     const instance = vi.fn()
+     const client = createHttpClient(instance as never)
+@@ -17,7 +24,7 @@ describe('createHttpClient transport options', () => {
+     })
+     expect(instance).toHaveBeenCalledWith(
+       expect.objectContaining({
+-        headers: { 'Idempotency-Key': 'synthetic-key', Accept: 'application/json', 'X-Country-Code': 'SA' },
++        headers: { 'Idempotency-Key': 'synthetic-key', Accept: 'application/json', 'X-Country': 'SA' },
+         data,
+       })
+     )
+diff --git a/src/utils/create-http-client.ts b/src/utils/create-http-client.ts
+index a89927d..888a527 100644
+--- a/src/utils/create-http-client.ts
++++ b/src/utils/create-http-client.ts
+@@ -1,6 +1,7 @@
+ import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
+ 
+ import { cleanQueryParams, type QueryParams } from '@/utils/query-params'
++import { assertSupportedLaravelRequest } from '@/utils/api/laravel-contract-guard'
+ 
+ type TRequest = {
+   url: string
+@@ -28,7 +29,7 @@ type TBody = object | FormData | URLSearchParams
+ function countryHeaders(countryCode?: string) {
+   if (countryCode === undefined) return {}
+   if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error('Invalid API country code')
+-  return { 'X-Country-Code': countryCode }
++  return { 'X-Country': countryCode }
+ }
+ 
+ type TPost = TRequest & {
+@@ -60,6 +61,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
+       suppressSuccessNotification,
+       suppressForbiddenRedirect,
+     }: TGet) {
++      assertSupportedLaravelRequest(url, 'get')
+       return instance<T>({
+         url,
+         paramsSerializer,
+@@ -88,6 +90,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
+       suppressSuccessNotification,
+       suppressForbiddenRedirect,
+     }: TPost) {
++      assertSupportedLaravelRequest(url, 'post')
+       return instance<T>({
+         url,
+         paramsSerializer,
+@@ -125,6 +128,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
+       suppressSuccessNotification,
+       suppressForbiddenRedirect,
+     }: TPost) {
++      assertSupportedLaravelRequest(url, 'put')
+       return instance<T>({
+         url,
+         paramsSerializer,
+@@ -162,6 +166,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
+       suppressSuccessNotification,
+       suppressForbiddenRedirect,
+     }: TPost) {
++      assertSupportedLaravelRequest(url, 'patch')
+       return instance<T>({
+         url,
+         paramsSerializer,
+@@ -196,6 +201,7 @@ export function createHttpClient(instance: AxiosInstance): IHttp {
+       suppressErrorNotification,
+       suppressForbiddenRedirect,
+     }: TDelete) {
++      assertSupportedLaravelRequest(url, 'delete')
+       return instance<T>({
+         url,
+         paramsSerializer,

@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
 import { DashboardNavItem } from '@/modules/dashboard/layout/DashboardNavItem'
 import type { DashboardNavigationItem } from '@/modules/dashboard/layout/dashboard-navigation'
+import { Routes } from '@/routes/routes'
+import { useAuth } from '@/store/auth'
 
 const item: DashboardNavigationItem = {
   to: '/dashboard/products',
@@ -36,5 +38,20 @@ describe('DashboardNavItem', () => {
     )
 
     expect(screen.getByRole('link')).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows country management to a verified Super Admin without explicit country permissions', () => {
+    useAuth.setState({ isAuthenticated: true, verifiedRoles: ['Super Admin'], effectivePermissions: [] })
+    render(
+      <MemoryRouter initialEntries={[Routes.countries]}>
+        <DashboardNavItem
+          item={{ ...item, to: Routes.countries, labelKey: 'dashboard.countryManagement.navigation' }}
+          collapsed={false}
+          onNavigate={vi.fn()}
+        />
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('link', { name: /countries/i })).toBeInTheDocument()
+    useAuth.setState({ isAuthenticated: false, verifiedRoles: null, effectivePermissions: null })
   })
 })

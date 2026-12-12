@@ -29,7 +29,6 @@ const initial: AffiliateSettings = {
   applicationsEnabled: true,
   customerDiscountPercentage: 10,
   affiliateCommissionPercentage: 5,
-  minimumPayoutAmount: '100.00',
   termsPageId: 2,
 }
 function wrap(element: React.ReactNode) {

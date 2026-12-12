@@ -1,9 +1,9 @@
 export type Settings = {
-  vatRate: number | null
-  freeShippingEnabled: boolean
-  freeShippingThreshold: number | null
-  giftWrapEnabled: boolean
-  giftWrapFee: number
+  vatRate?: number | null
+  freeShippingEnabled?: boolean
+  freeShippingThreshold?: number | null
+  giftWrapEnabled?: boolean
+  giftWrapFee?: number
   maxAddressesPerUser: number
   otpResendCooldownSeconds: number
   guestOrderVerificationMinutes: number
@@ -11,18 +11,21 @@ export type Settings = {
   returnWindowDays: number
 }
 
-export type SettingsFormValues = Omit<Settings, 'giftWrapFee'> & { giftWrapFee: number | null }
+export type SettingsFormValues = Settings
 
-export type SettingsUpdatePayload = Partial<Omit<Settings, 'giftWrapFee' | 'vatRate'>> & { giftWrapFee?: number; vatRate?: number }
+export type SettingsUpdatePayload = Partial<Omit<Settings, 'giftWrapFee' | 'vatRate'>> & {
+  giftWrapFee?: number
+  vatRate?: number
+}
 
 export type ApiBoolean = boolean | 0 | 1
 
 export type RawSettings = {
-  vat_rate: number | null
-  free_shipping_enabled: ApiBoolean
-  free_shipping_threshold: number | null
-  gift_wrap_enabled: ApiBoolean
-  gift_wrap_fee: number
+  vat_rate?: number | null
+  free_shipping_enabled?: ApiBoolean
+  free_shipping_threshold?: number | null
+  gift_wrap_enabled?: ApiBoolean
+  gift_wrap_fee?: number
   max_addresses_per_user: number
   max_cart_item_quantity?: number
   otp_resend_cooldown_seconds: number
