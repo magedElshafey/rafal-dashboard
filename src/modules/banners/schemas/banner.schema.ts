@@ -31,6 +31,7 @@ const optionalDate = (message: string) =>
 
 export function createBannerSchema(mode: 'create' | 'edit', hasExistingImage: boolean, messages: Messages) {
   return yup.object<BannerFormValues>({
+    countryId: yup.number().nullable().default(null),
     title: yup.object({
       ar: yup.string().trim().required(messages.titleArRequired),
       en: yup.string().trim().defined(),

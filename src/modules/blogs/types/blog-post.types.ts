@@ -4,6 +4,8 @@ import type { ImageUploadValue } from '@/components/form/image-upload/image-uplo
 export type RawBlogPost = z.infer<typeof rawBlogPostSchema>
 export type BlogPost = {
   id: number
+  countryId?: number | null
+  country?: { id: number; code: string; name?: string | { ar: string; en: string } } | null
   slug: string
   title: { ar: string; en?: string }
   excerpt: { ar: string; en?: string }
@@ -28,6 +30,7 @@ export type BlogPostsFilters = {
   sortDir: 'asc' | 'desc' | null
 }
 export type BlogPostFormValues = {
+  countryId?: number | null
   slug: string
   title: { ar: string; en: string }
   excerpt: { ar: string; en: string }

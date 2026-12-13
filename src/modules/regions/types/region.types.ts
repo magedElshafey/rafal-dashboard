@@ -3,6 +3,7 @@ import type { LocalizedName } from '@/types/localized-name.types'
 
 export type Region = {
   id: number
+  country_id?: number
   name: LocalizedName
   code: string | null
   is_active: boolean
@@ -13,6 +14,7 @@ export type Region = {
 }
 
 export type RegionFormValues = {
+  countryId?: number | null
   name: LocalizedName
   code: string
   sortOrder: number | null
@@ -20,6 +22,7 @@ export type RegionFormValues = {
 }
 
 export type RegionPayload = {
+  countryId?: number | null
   name: LocalizedName
   code?: string
   sortOrder?: number | null

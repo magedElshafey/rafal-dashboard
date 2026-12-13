@@ -27,6 +27,7 @@ const FORM_ID = 'category-form'
 function toPayload(values: CategoryFormValues): CategoryPayload {
   if (values.parent_id !== null) {
     return {
+      country_id: values.countryId,
       parent_id: values.parent_id,
       name: values.name,
       is_active: values.is_active,
@@ -37,6 +38,7 @@ function toPayload(values: CategoryFormValues): CategoryPayload {
   const description = values.description.ar || values.description.en ? values.description : null
   const image = values.image.files[0]
   return {
+    country_id: values.countryId,
     parent_id: values.parent_id,
     name: values.name,
     description,
@@ -48,6 +50,7 @@ function toPayload(values: CategoryFormValues): CategoryPayload {
 
 function toFormValues(category: Category): CategoryFormValues {
   return {
+    countryId: category.country_id ?? null,
     parent_id: category.parent_id,
     name: { ...category.name },
     description: category.description ? { ...category.description } : { ar: '', en: '' },
@@ -80,7 +83,7 @@ export function CategoryDrawer({ open, mode, categoryId, onOpenChange }: Categor
     try {
       if (mode === 'create') {
         await createCategory.mutateAsync(toPayload(values))
-        methods.reset(EMPTY_CATEGORY_FORM_VALUES)
+        methods.reset({ ...EMPTY_CATEGORY_FORM_VALUES, countryId: values.countryId })
         if (intent === 'create-another') {
           window.requestAnimationFrame(() => methods.setFocus('name.ar'))
           return

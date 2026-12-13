@@ -20,6 +20,8 @@ export type BannersFilters = {
 
 export type Banner = {
   id: number
+  country_id?: number | null
+  country?: { id: number; code: string; name?: string | LocalizedTitle } | null
   placement: BannerPlacement
   title: LocalizedTitle
   link_url: string | null
@@ -39,6 +41,7 @@ export type Banner = {
 }
 
 export type BannerPayload = {
+  country_id?: number | null
   title: LocalizedTitle
   position: BannerPosition
   product_id: number | null
@@ -54,6 +57,7 @@ export type BannerPayload = {
 }
 
 export type BannerFormValues = Omit<BannerPayload, 'position' | 'starts_at' | 'ends_at' | 'image' | 'image_en'> & {
+  countryId?: number | null
   englishImage?: ImageUploadValue
   destination_type: BannerDestinationType | ''
   position: BannerPosition | ''

@@ -2,7 +2,8 @@ import { useMemo, type BaseSyntheticEvent } from 'react'
 import { useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
-import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
+import { useDashboardCountryRecords } from '@/modules/countries/useDashboardCountryRecord'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormInput, FormSelect, FormTextArea } from '@/components/form'
@@ -14,6 +15,7 @@ import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 export type CouponSubmitIntent = 'create' | 'create-another' | 'edit'
 
 export const EMPTY_COUPON_FORM_VALUES: CouponFormValues = {
+  countryId: null,
   code: '',
   name: { ar: '', en: '' },
   description: { ar: '', en: '' },
@@ -32,7 +34,9 @@ export const EMPTY_COUPON_FORM_VALUES: CouponFormValues = {
 
 type Props = {
   formId: string
+  defaultToSelected?: boolean
   initialValues: CouponFormValues
+  countryLocked?: boolean
   resetValuesKey: string | number
   isSubmitting: boolean
   onFormStateChange: (state: { isDirty: boolean; isValid: boolean }) => void
@@ -43,10 +47,29 @@ type Props = {
   ) => void | Promise<void>
 }
 
+function CouponCountryField({ disabled, defaultToSelected }: { disabled: boolean; defaultToSelected: boolean }) {
+  const { getValues, setValue } = useFormContext<CouponFormValues>()
+  return (
+    <CountryOwnershipField
+      required
+      disabled={disabled}
+      defaultToSelected={defaultToSelected}
+      onChange={() => {
+        if (getValues('type') === 'fixed') setValue('value', '', { shouldDirty: true, shouldValidate: true })
+        setValue('maxDiscountAmount', null, { shouldDirty: true, shouldValidate: true })
+        setValue('minOrderAmount', null, { shouldDirty: true, shouldValidate: true })
+      }}
+    />
+  )
+}
+
 function DiscountFields({ isSubmitting }: { isSubmitting: boolean }) {
   const { t } = useTranslation()
   const { control, setValue } = useFormContext<CouponFormValues>()
   const type = useWatch({ control, name: 'type' })
+  const countryId = useWatch({ control, name: 'countryId' })
+  const countries = useDashboardCountryRecords()
+  const currency = countries.data?.find((country) => country.id === countryId)?.currency
   const typeOptions = [
     { value: 'percent', label: t('coupons.types.percent') },
     { value: 'fixed', label: t('coupons.types.fixed') },
@@ -71,7 +94,7 @@ function DiscountFields({ isSubmitting }: { isSubmitting: boolean }) {
       <FormInput
         name="value"
         label={t(type === 'percent' ? 'coupons.fields.percentValue' : 'coupons.fields.fixedValue')}
-        type="number"
+        type={type === 'percent' ? 'number' : 'text'}
         inputMode="decimal"
         step="any"
         min={type === 'percent' ? 0 : undefined}
@@ -84,7 +107,7 @@ function DiscountFields({ isSubmitting }: { isSubmitting: boolean }) {
         <FormInput
           name="maxDiscountAmount"
           label={t('coupons.fields.maxDiscountAmount')}
-          type="number"
+          type="text"
           inputMode="decimal"
           step="any"
           dir="ltr"
@@ -94,12 +117,17 @@ function DiscountFields({ isSubmitting }: { isSubmitting: boolean }) {
       <FormInput
         name="minOrderAmount"
         label={t('coupons.fields.minOrderAmount')}
-        type="number"
+        type="text"
         inputMode="decimal"
         step="any"
         dir="ltr"
         disabled={isSubmitting}
       />
+      {currency && (
+        <p className="text-sm text-muted-foreground">
+          {currency.code} · {currency.decimals}
+        </p>
+      )}
     </div>
   )
 }
@@ -107,6 +135,8 @@ function DiscountFields({ isSubmitting }: { isSubmitting: boolean }) {
 export function CouponForm({
   formId,
   initialValues,
+  defaultToSelected = false,
+  countryLocked = false,
   resetValuesKey,
   isSubmitting,
   onFormStateChange,
@@ -139,6 +169,7 @@ export function CouponForm({
         error,
         methods.setError,
         {
+          country_id: 'countryId',
           code: 'code',
           'name.ar': 'name.ar',
           'name[ar]': 'name.ar',
@@ -186,7 +217,7 @@ export function CouponForm({
           {t('coupons.sections.basic')}
         </h2>
         <FormInput name="code" label={t('coupons.fields.code')} dir="ltr" required autoFocus disabled={isSubmitting} />
-        <ContentCountryLabel />
+        <CouponCountryField disabled={isSubmitting || countryLocked} defaultToSelected={defaultToSelected} />
         <ContentLanguageFields
           arabic={
             <>

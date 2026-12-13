@@ -25,10 +25,11 @@ import {
 import { Routes } from '@/routes/routes'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
-import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
 import { useCountryLink } from '@/modules/countries/dashboard-country'
 
 export const EMPTY_STATIC_PAGE_FORM_VALUES: StaticPageFormValues = {
+  countryId: null,
   slug: '',
   title: { ar: '', en: '' },
   content: { ar: '', en: '' },
@@ -36,6 +37,7 @@ export const EMPTY_STATIC_PAGE_FORM_VALUES: StaticPageFormValues = {
 }
 
 const API_FIELD_ALIASES = {
+  country_id: 'countryId',
   slug: 'slug',
   'title.ar': 'title.ar',
   'title[ar]': 'title.ar',
@@ -147,7 +149,7 @@ export function StaticPageForm(props: Props) {
       className="space-y-5"
     >
       <DashboardCard className="space-y-5" padding="lg">
-        <ContentCountryLabel />
+        <CountryOwnershipField disabled={props.isSubmitting} defaultToSelected={props.mode === 'create'} />
         <h2 className="text-lg font-semibold text-foreground">{t('staticPages.sections.basic')}</h2>
         <SlugField disabled={props.isSubmitting} />
         <FormSwitch name="isPublished" label={t('staticPages.fields.isPublished')} disabled={props.isSubmitting} />

@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { BlogPost } from '@/modules/blogs/types/blog-post.types'
+import { ContentOwnershipBadge } from '@/modules/countries/ContentOwnershipBadge'
 function Cover({ url }: { url: string }) {
   const { t } = useTranslation()
   const [failed, setFailed] = useState(false)
@@ -61,6 +62,7 @@ export function BlogPostsList({ items = [], loading = false }: { items?: BlogPos
             {fallback && <>{t(contentLocale === 'ar' ? 'blogPosts.arabicFallback' : 'blogPosts.englishFallback')} · </>}
             {t('blogPosts.readingTime', { count: item.readingTimeMinutes })}
           </span>
+          <ContentOwnershipBadge countryId={item.countryId} country={item.country} />
         </span>
       </span>
     )

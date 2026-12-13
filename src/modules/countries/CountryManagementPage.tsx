@@ -21,6 +21,7 @@ import { useAuth } from '@/store/auth'
 import { Routes } from '@/routes/routes'
 import { getApiErrorMessage } from '@/utils/error/api-error.helpers'
 import { laravelCountriesService as service, type CountryWrite, type LaravelCountry } from './laravel-countries.service'
+import { useDashboardCountryRecords } from './useDashboardCountryRecord'
 
 type FormValues = Omit<CountryWrite, 'vat_rate' | 'sort_order'> & { vat_rate: string; sort_order: string }
 const currencies = ['SAR', 'AED', 'KWD', 'BHD', 'OMR', 'QAR', 'JOD', 'EGP']
@@ -243,7 +244,7 @@ function CountryList() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const canCreate = useAuth((state) => canAccessStaffAction(state, 'countries.create'))
-  const query = useQuery({ queryKey: ['laravel-countries', 'list'], queryFn: ({ signal }) => service.list(signal) })
+  const query = useDashboardCountryRecords()
   const navigate = useNavigate()
   return (
     <main className="space-y-4">

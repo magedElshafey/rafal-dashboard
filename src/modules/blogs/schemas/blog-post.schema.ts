@@ -10,6 +10,15 @@ import type { ImageUploadValue } from '@/components/form/image-upload/image-uplo
 const localizedContent = z.object({ ar: z.string(), en: z.string().optional() })
 export const rawBlogPostSchema = z.object({
   id: blogCategoryIdSchema,
+  country_id: z.number().int().positive().nullable().optional(),
+  country: z
+    .object({
+      id: z.number(),
+      code: z.string(),
+      name: z.union([z.string(), z.object({ ar: z.string(), en: z.string() })]).optional(),
+    })
+    .nullable()
+    .optional(),
   slug: z.string(),
   title: localizedContent,
   excerpt: localizedContent,
@@ -36,6 +45,7 @@ export function createBlogPostFormSchema(
   const text = () => yup.string().trim().required(required)
   return yup
     .object({
+      countryId: yup.number().nullable().default(null),
       slug: text(),
       title: yup.object({
         ar: text(),

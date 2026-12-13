@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { couponsService } from '@/modules/coupons/api/coupons.service'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
 import { couponsKeys } from '@/modules/coupons/queries/coupons.keys'
 import type { Coupon, CouponUpdatePayload } from '@/modules/coupons/types/coupon.types'
 import CouponsPage from '@/modules/coupons/pages/CouponsPage'
@@ -27,12 +28,13 @@ HTMLElement.prototype.releasePointerCapture = vi.fn()
 
 const coupon = (overrides: Partial<Coupon> = {}): Coupon => ({
   id: 1,
+  countryId: 1,
   code: 'WELCOME',
   name: { ar: 'ترحيب', en: 'Welcome' },
   description: { ar: null, en: 'First order' },
   type: 'percent',
   value: 10,
-  maxDiscountAmount: 150,
+  maxDiscountAmount: '150.00',
   minOrderAmount: null,
   startsAt: null,
   endsAt: null,
@@ -48,12 +50,13 @@ const coupon = (overrides: Partial<Coupon> = {}): Coupon => ({
 })
 
 const fullUpdatePayload = (overrides: Partial<CouponUpdatePayload> = {}): CouponUpdatePayload => ({
+  countryId: 1,
   code: 'WELCOME',
   name: { ar: 'ترحيب', en: 'Welcome' },
   description: { ar: null, en: 'First order' },
   type: 'percent',
   value: 10,
-  maxDiscountAmount: 150,
+  maxDiscountAmount: '150.00',
   minOrderAmount: null,
   startsAt: null,
   endsAt: null,
@@ -136,6 +139,14 @@ describe('CouponsPage', () => {
     vi.restoreAllMocks()
     coupons = [coupon()]
     installServiceFixtures()
+    vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([
+      {
+        id: 1,
+        code: 'SA',
+        name: { ar: 'السعودية', en: 'Saudi Arabia' },
+        currency: { code: 'SAR', symbol: 'ر.س', decimals: 2 },
+      } as LaravelCountry,
+    ])
     toastMocks.success.mockReset()
     toastMocks.error.mockReset()
     await i18n.changeLanguage('en')
@@ -292,6 +303,15 @@ describe('CouponsPage', () => {
     expect(submit).toBeDisabled()
     await user.click(submit)
     expect(update).not.toHaveBeenCalled()
+  })
+
+  it('keeps the country immutable after coupon usage', async () => {
+    coupons = [coupon({ usagesCount: 1 })]
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findAllByText('Welcome')
+    await openAction(user, 'Edit')
+    expect(screen.getByRole('combobox', { name: 'Country' })).toBeDisabled()
   })
 
   it('clears max discount and sends the full body when switching from percent to fixed', async () => {

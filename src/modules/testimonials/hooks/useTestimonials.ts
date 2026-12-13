@@ -6,12 +6,23 @@ import {
   emptyTestimonialsFilters,
   validTestimonialsCreatedRange,
 } from '@/modules/testimonials/utils/testimonial-filters'
+import { useContentCountryFilter } from '@/modules/countries/useContentCountryFilter'
 
 export function useTestimonials(filters: TestimonialsFilters = emptyTestimonialsFilters) {
-  return useInfinitePaginatedQuery({
-    queryKey: testimonialsKeys.list(filters),
-    queryFn: (page, signal) => testimonialsService.list(page, signal, filters),
-    enabled: validTestimonialsCreatedRange(filters),
+  const { code, countryId, enabled, all, pending, directoryError, retryDirectory } = useContentCountryFilter()
+  const query = useInfinitePaginatedQuery({
+    queryKey: [...testimonialsKeys.list(filters), code, all ? 'all' : countryId],
+    queryFn: (page, signal) => {
+      if (code && !all && !countryId) throw new Error('Country directory unavailable')
+      return testimonialsService.list(page, signal, filters, code, countryId)
+    },
+    enabled: validTestimonialsCreatedRange(filters) && enabled,
     retry: false,
   })
+  return {
+    ...query,
+    isLoading: query.isLoading || pending,
+    isError: query.isError || directoryError,
+    refetch: directoryError ? retryDirectory : query.refetch,
+  }
 }

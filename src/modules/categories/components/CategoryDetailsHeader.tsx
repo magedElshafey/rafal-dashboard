@@ -11,7 +11,10 @@ import { Routes } from '@/routes/routes'
 
 export function CategoryDetailsHeader({ category, loading = false }: { category?: Category; loading?: boolean }) {
   const { t, i18n } = useTranslation()
-  const name = category?.name[i18n.language.startsWith('ar') ? 'ar' : 'en'].trim() || t('categories.details.title')
+  const name =
+    category?.name[i18n.language.startsWith('ar') ? 'ar' : 'en'].trim() ||
+    category?.name.ar.trim() ||
+    t('categories.details.title')
 
   return (
     <div className="relative">

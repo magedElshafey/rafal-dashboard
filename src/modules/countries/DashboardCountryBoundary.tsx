@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
 import { listSelectableCountries } from './countries.service'
 import { readCountryPreferences, rememberCountry } from './country-preference'
+import { queryTimes } from '@/lib/react-query/query-times'
 import { allowsDashboardRoute, DashboardCountry, isOperationalCountryRoute, withCountry } from './dashboard-country'
 
 export function DashboardCountryBoundary({ children }: { children: ReactNode }) {
@@ -20,6 +21,7 @@ export function DashboardCountryBoundary({ children }: { children: ReactNode }) 
     queryKey: ['countries', 'directory', i18n.language],
     queryFn: ({ signal }) => listSelectableCountries(signal),
     enabled: profile !== null && profile !== 'error' && profile !== 'managed-error',
+    staleTime: queryTimes.long,
   })
   const staffId = useAuth((state) => state.admin?.id)
   const values = new URLSearchParams(location.search).getAll('country')

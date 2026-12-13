@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { type UseFormReturn, useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormCheckbox } from '@/components/form/FormCheckbox'
@@ -34,6 +35,7 @@ type CategoryFormProps = {
 }
 
 export const EMPTY_CATEGORY_FORM_VALUES: CategoryFormValues = {
+  countryId: null,
   parent_id: null,
   name: { ar: '', en: '' },
   description: { ar: '', en: '' },
@@ -49,23 +51,81 @@ function MainCategoryOnly({ children }: { children: ReactNode }) {
   return isSubcategory ? null : <AnimatedContent animationKey="main-category-field">{children}</AnimatedContent>
 }
 
+function CategoryCountryField({ disabled, defaultToSelected }: { disabled: boolean; defaultToSelected: boolean }) {
+  const { setValue } = useFormContext<CategoryFormValues>()
+  return (
+    <CountryOwnershipField
+      disabled={disabled}
+      defaultToSelected={defaultToSelected}
+      onChange={() => setValue('parent_id', null, { shouldDirty: true, shouldValidate: true })}
+    />
+  )
+}
+
+function CategoryParentField({
+  category,
+  categories,
+  query,
+  disabled,
+  language,
+}: {
+  category?: Category
+  categories: Category[]
+  query: ReturnType<typeof useCategories>
+  disabled: boolean
+  language: 'ar' | 'en'
+}) {
+  const { t } = useTranslation()
+  const { control } = useFormContext<CategoryFormValues>()
+  const countryId = useWatch({ control, name: 'countryId' }) ?? null
+  const selectable = categories.filter(
+    (item) => item.id !== category?.id && (item.country_id ?? null) === countryId && item.parent_id === null
+  )
+  const currentParentLoaded = selectable.some((item) => item.id === category?.parent_id)
+  const options = [
+    { value: 'root', label: t('categories.parent.root') },
+    ...selectable.map((item) => ({ value: String(item.id), label: item.name[language] || item.name.ar })),
+    ...((category?.country_id ?? null) === countryId &&
+    category?.parent_id !== null &&
+    category?.parent_id !== undefined &&
+    !currentParentLoaded
+      ? [{ value: String(category.parent_id), label: t('categories.parent.idFallback', { id: category.parent_id }) }]
+      : []),
+  ]
+  return (
+    <FormSelect
+      name="parent_id"
+      label={t('categories.fields.parent')}
+      data={options}
+      valueKey="value"
+      labelKey="label"
+      serializeValue={(value) => (value === null || value === undefined ? 'root' : String(value))}
+      deserializeValue={(value) => (value === 'root' || value === '' ? null : Number(value))}
+      disabled={disabled}
+      isLoading={query.isLoading}
+      isFetchingNextPage={query.isFetchingNextPage}
+      hasNextPage={query.hasNextPage}
+      onLoadMore={query.fetchNextPage}
+      isError={query.isError || query.isFetchNextPageError}
+      isRetrying={query.isFetching}
+      onRetry={query.isFetchNextPageError ? query.fetchNextPage : () => query.refetch()}
+      emptyMessage={t('categories.parent.empty')}
+      loadingMessage={t('categories.parent.loading')}
+      loadMoreMessage={t('categories.parent.loadMore')}
+      errorMessage={t('categories.parent.error')}
+      retryLabel={t('categories.parent.retry')}
+    />
+  )
+}
+
 export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChange, onSubmit }: CategoryFormProps) {
   const { t, i18n } = useTranslation()
-  const categoriesQuery = useCategories()
+  const categoriesQuery = useCategories(undefined, true)
   const categories = useMemo(
     () => categoriesQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [categoriesQuery.data]
   )
   const language = i18n.language.startsWith('ar') ? 'ar' : 'en'
-  const selectableCategories = categories.filter((item) => item.id !== category?.id)
-  const currentParentLoaded = selectableCategories.some((item) => item.id === category?.parent_id)
-  const parentOptions = [
-    { value: 'root', label: t('categories.parent.root') },
-    ...selectableCategories.map((item) => ({ value: String(item.id), label: item.name[language] })),
-    ...(category?.parent_id !== null && category?.parent_id !== undefined && !currentParentLoaded
-      ? [{ value: String(category.parent_id), label: t('categories.parent.idFallback', { id: category.parent_id }) }]
-      : []),
-  ]
   const schema = useMemo(
     () =>
       createCategorySchema(mode, Boolean(category?.image_url), {
@@ -82,6 +142,7 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
     () =>
       category
         ? {
+            countryId: category.country_id ?? null,
             parent_id: category.parent_id,
             name: { ...category.name },
             description: category.description ? { ...category.description } : { ar: '', en: '' },
@@ -92,7 +153,6 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
         : EMPTY_CATEGORY_FORM_VALUES,
     [category]
   )
-  const hasParentError = categoriesQuery.isError || categoriesQuery.isFetchNextPageError
 
   const handleSubmit = async (
     values: CategoryFormValues,
@@ -110,6 +170,7 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
       await onSubmit(normalized, intent, methods)
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
+        country_id: 'countryId',
         'name[ar]': 'name.ar',
         'name[en]': 'name.en',
         'description[ar]': 'description.ar',
@@ -133,32 +194,18 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
       onFormStateChange={({ isDirty }) => onDirtyChange(isDirty)}
       onSubmit={handleSubmit}
     >
+      <CategoryCountryField disabled={isSubmitting} defaultToSelected={mode === 'create'} />
       <ContentLanguageFields
         shared
         arabic={<FormInput name="name.ar" label={t('categories.fields.nameAr')} dir="rtl" required autoFocus />}
         english={<FormInput name="name.en" label={t('categories.fields.nameEn')} dir="ltr" />}
       />
-      <FormSelect
-        name="parent_id"
-        label={t('categories.fields.parent')}
-        data={parentOptions}
-        valueKey="value"
-        labelKey="label"
-        serializeValue={(value) => (value === null || value === undefined ? 'root' : String(value))}
-        deserializeValue={(value) => (value === 'root' || value === '' ? null : Number(value))}
+      <CategoryParentField
+        category={category}
+        categories={categories}
+        query={categoriesQuery}
         disabled={isSubmitting}
-        isLoading={categoriesQuery.isLoading}
-        isFetchingNextPage={categoriesQuery.isFetchingNextPage}
-        hasNextPage={categoriesQuery.hasNextPage}
-        onLoadMore={categoriesQuery.fetchNextPage}
-        isError={hasParentError}
-        isRetrying={categoriesQuery.isFetching}
-        onRetry={categoriesQuery.isFetchNextPageError ? categoriesQuery.fetchNextPage : () => categoriesQuery.refetch()}
-        emptyMessage={t('categories.parent.empty')}
-        loadingMessage={t('categories.parent.loading')}
-        loadMoreMessage={t('categories.parent.loadMore')}
-        errorMessage={t('categories.parent.error')}
-        retryLabel={t('categories.parent.retry')}
+        language={language}
       />
       <MainCategoryOnly>
         <FormImageUploader<CategoryFormValues>
@@ -167,7 +214,9 @@ export function CategoryForm({ formId, mode, category, isSubmitting, onDirtyChan
           mode="single"
           accept="image/*"
           existingImages={
-            category?.image_url ? [{ id: category.id, url: category.image_url, alt: category.name[language] }] : []
+            category?.image_url
+              ? [{ id: category.id, url: category.image_url, alt: category.name[language] || category.name.ar }]
+              : []
           }
           allowExistingRemoval={false}
           previewFit="contain"

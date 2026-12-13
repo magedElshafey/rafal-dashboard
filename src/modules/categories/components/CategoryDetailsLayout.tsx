@@ -30,7 +30,7 @@ export function CategoryDetailsLayout({ category }: { category?: Category }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language.startsWith('ar') ? 'ar' : 'en'
   const locale = resolveAppLocale(i18n.language)
-  const name = category?.name[language].trim() || t('categories.details.title')
+  const name = category?.name[language].trim() || category?.name.ar.trim() || t('categories.details.title')
   const number = (value: number | undefined) =>
     value === undefined ? '—' : new Intl.NumberFormat(locale).format(value)
   const date = (value: string | undefined) => formatDateTime(value, { locale }) || '—'

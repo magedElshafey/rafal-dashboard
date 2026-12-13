@@ -20,6 +20,7 @@ export function getLocalizedCouponValue(value: LocalizedName | LocalizedNullable
 
 export function toCouponFormValues(coupon: Coupon): CouponFormValues {
   return {
+    countryId: coupon.countryId ?? null,
     code: coupon.code,
     name: { ...coupon.name },
     description: { ar: coupon.description.ar ?? '', en: coupon.description.en ?? '' },
@@ -39,6 +40,7 @@ export function toCouponFormValues(coupon: Coupon): CouponFormValues {
 
 export function buildCouponCreatePayload(values: CouponFormValues): CouponCreatePayload {
   return {
+    countryId: values.countryId ?? null,
     code: values.code.trim(),
     name: { ar: values.name.ar.trim(), en: values.name.en.trim() },
     description: { ar: emptyToNull(values.description.ar), en: emptyToNull(values.description.en) },

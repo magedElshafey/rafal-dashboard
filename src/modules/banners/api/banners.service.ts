@@ -53,6 +53,8 @@ export function serializeBanner(payload: BannerPayload) {
     throw new Error('Invalid banner destination or position')
   }
   const body = new FormData()
+  if (payload.country_id !== undefined)
+    body.set('country_id', payload.country_id === null ? '' : String(payload.country_id))
   body.set('position', payload.position)
   // Existing Laravel multipart convention: an empty field clears a nullable ID.
   body.set('product_id', product === null ? '' : String(product))
@@ -72,11 +74,17 @@ export function serializeBanner(payload: BannerPayload) {
 }
 
 const bannersHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: BannersFilters = emptyBannersFilters, countryCode?: string) {
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: BannersFilters = emptyBannersFilters,
+    countryCode?: string,
+    countryId?: number
+  ) {
     const response = await $http.get<RawBannersIndexResponse>({
       url: '/dashboard/banners',
       ...countryRequest(countryCode),
-      query: { ...serializeBannersFilters(filters), page },
+      query: { ...serializeBannersFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
       signal,
       suppressErrorNotification: true,
     })
@@ -129,9 +137,10 @@ export const bannersService = {
     page: number,
     signal?: AbortSignal,
     filters: BannersFilters = emptyBannersFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<Banner>> {
-    const response = await bannersHttpTransport.list(page, signal, filters, countryCode)
+    const response = await bannersHttpTransport.list(page, signal, filters, countryCode, countryId)
     const items = response.data.map(normalizeBanner)
     return {
       items,

@@ -30,6 +30,7 @@ import {
 import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
 import { Routes } from '@/routes/routes'
+import { ContentListScopeToggle } from '@/modules/countries/ContentListScopeToggle'
 
 type CategoriesPageProps = { routeMode?: 'create' | 'edit' }
 
@@ -88,7 +89,7 @@ function CategoriesContent({ routeMode, routeId }: CategoriesPageProps & { route
     if (!categoryToDelete || deleteCategory.isPending || deleteLockRef.current) return
     deleteLockRef.current = true
     try {
-      await deleteCategory.mutateAsync(categoryToDelete.id)
+      await deleteCategory.mutateAsync(categoryToDelete)
       deleteAlertRef.current?.close()
       setCategoryToDelete(null)
     } catch {
@@ -97,11 +98,14 @@ function CategoriesContent({ routeMode, routeId }: CategoriesPageProps & { route
       deleteLockRef.current = false
     }
   }
-  const deleteName = categoryToDelete?.name[i18n.language.startsWith('ar') ? 'ar' : 'en'] ?? ''
+  const deleteName = categoryToDelete
+    ? categoryToDelete.name[i18n.language.startsWith('ar') ? 'ar' : 'en'] || categoryToDelete.name.ar
+    : ''
 
   return (
     <main className="min-w-0 space-y-4">
       <DashboardPageHeader title={t('categories.title')} actions={createButton} />
+      <ContentListScopeToggle />
       <FiltersWrapper
         showSearch={false}
         filterNames={categoryFilterNames}
@@ -172,22 +176,24 @@ function CategoriesContent({ routeMode, routeId }: CategoriesPageProps & { route
         </TableProvider>
       </QueryStateBoundary>
 
-      <CategoryDrawer
-        open={Boolean(routeMode) || drawer.open}
-        mode={routeMode ?? drawer.mode}
-        categoryId={routeMode ? routeId : drawer.entityId}
-        onOpenChange={
-          routeMode
-            ? (open) => {
-                if (!open)
-                  navigate(
-                    routeMode === 'edit' && routeId !== null ? Routes.categoryDetailPath(routeId) : Routes.categories,
-                    { replace: true }
-                  )
-              }
-            : drawer.setOpen
-        }
-      />
+      {(Boolean(routeMode) || drawer.open) && (
+        <CategoryDrawer
+          open={Boolean(routeMode) || drawer.open}
+          mode={routeMode ?? drawer.mode}
+          categoryId={routeMode ? routeId : drawer.entityId}
+          onOpenChange={
+            routeMode
+              ? (open) => {
+                  if (!open)
+                    navigate(
+                      routeMode === 'edit' && routeId !== null ? Routes.categoryDetailPath(routeId) : Routes.categories,
+                      { replace: true }
+                    )
+                }
+              : drawer.setOpen
+          }
+        />
+      )}
       <DeleteAlert
         ref={deleteAlertRef}
         title={t('categories.delete.title')}

@@ -11,6 +11,9 @@ import { categoriesService } from '@/modules/categories/api/categories.service'
 import CategoriesPage from '@/modules/categories/pages/CategoriesPage'
 import CategoryDetailsPage from '@/modules/categories/pages/CategoryDetailsPage'
 import { categoriesKeys } from '@/modules/categories/queries/categories.keys'
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
+import type { Country } from '@/modules/countries/country-contract'
 import type { CategoriesFilters, Category, CategoryPayload } from '@/modules/categories/types/category.types'
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -115,19 +118,21 @@ function installCategoryServiceFixtures() {
   })
 }
 
-function renderPage(initialEntry = '/dashboard/categories') {
+function renderPage(initialEntry = '/dashboard/categories', selectedCountry: Country | null = null) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
   const result = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route path="/dashboard/categories" element={<CategoriesPage />} />
-          <Route path="/dashboard/categories/new" element={<CategoriesPage routeMode="create" />} />
-          <Route path="/dashboard/categories/:id/edit" element={<CategoriesPage routeMode="edit" />} />
-          <Route path="/dashboard/categories/:id" element={<CategoryDetailsPage />} />
-        </Routes>
+        <DashboardCountry.Provider value={selectedCountry}>
+          <Routes>
+            <Route path="/dashboard/categories" element={<CategoriesPage />} />
+            <Route path="/dashboard/categories/new" element={<CategoriesPage routeMode="create" />} />
+            <Route path="/dashboard/categories/:id/edit" element={<CategoriesPage routeMode="edit" />} />
+            <Route path="/dashboard/categories/:id" element={<CategoryDetailsPage />} />
+          </Routes>
+        </DashboardCountry.Provider>
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -170,6 +175,37 @@ describe('CategoriesPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     useAuth.setState({ isAuthenticated: false, effectivePermissions: null })
+  })
+
+  it('shows unfiltered shared and AE rows in All Content after an exact empty SA response', async () => {
+    const selected = { code: 'SA', name: { ar: 'السعودية', en: 'Saudi Arabia' } } as Country
+    vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([{ id: 1, code: 'SA' } as LaravelCountry])
+    const shared = { ...category(21), country_id: null, country: null, name: { ar: 'مشترك', en: '' } }
+    const ae = { ...category(22), country_id: 2, country: { id: 2, code: 'AE' }, name: { ar: 'الإمارات', en: '' } }
+    const list = vi
+      .mocked(categoriesService.list)
+      .mockImplementation(async (_filters, page, _signal, _code, countryId) => ({
+        items: countryId === 1 ? [] : [shared, ae],
+        paginate: {
+          current_page: page,
+          total_pages: 1,
+          per_page: 15,
+          total: countryId === 1 ? 0 : 2,
+          count: countryId === 1 ? 0 : 2,
+          next_page_url: null,
+          prev_page_url: null,
+        },
+        extra: null,
+      }))
+    const user = userEvent.setup()
+    renderPage('/dashboard/categories?country=sa', selected)
+    expect(await screen.findByText('No categories yet')).toBeInTheDocument()
+    expect(list).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'All content' }))
+    expect(await screen.findAllByText('مشترك')).toHaveLength(2)
+    expect(screen.getAllByText('الإمارات')).toHaveLength(2)
+    expect(screen.getAllByText(i18n.t('dashboard.content.shared')).length).toBeGreaterThan(0)
+    expect(list.mock.calls.at(-1)?.[4]).toBeUndefined()
   })
 
   it('adds named keyboard-operable View navigation while retaining Edit and Delete actions', async () => {
@@ -385,6 +421,7 @@ describe('CategoriesPage', () => {
     await user.click(screen.getByRole('button', { name: /^Create$/ }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(create).toHaveBeenCalledWith({
+      country_id: null,
       parent_id: 1,
       name: { ar: 'قسم فرعي', en: 'Child Category' },
       is_active: true,
@@ -460,6 +497,7 @@ describe('CategoriesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Update' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(update).toHaveBeenCalledWith(1, {
+      country_id: null,
       parent_id: null,
       name: { ar: 'مجوهرات', en: 'Fine Jewelry' },
       description: expect.any(Object),

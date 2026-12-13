@@ -4,6 +4,8 @@ import type { LocalizedName } from '@/types/localized-name.types'
 
 export type Testimonial = {
   id: number
+  countryId?: number | null
+  country?: { id: number; code: string; name?: string | LocalizedName } | null
   name: LocalizedName
   title: LocalizedName
   comment: LocalizedName
@@ -16,6 +18,7 @@ export type Testimonial = {
 }
 
 export type TestimonialFormValues = {
+  countryId?: number | null
   name: LocalizedName
   title: LocalizedName
   comment: LocalizedName
@@ -26,6 +29,7 @@ export type TestimonialFormValues = {
 }
 
 export type TestimonialWritePayload = {
+  countryId?: number | null
   name: LocalizedName
   title: LocalizedName
   comment: LocalizedName
@@ -37,6 +41,8 @@ export type TestimonialWritePayload = {
 
 export type RawTestimonial = {
   id: number
+  country_id?: number | null
+  country?: { id: number; code: string; name?: string | LocalizedName } | null
   name: LocalizedName
   title: LocalizedName
   comment: LocalizedName

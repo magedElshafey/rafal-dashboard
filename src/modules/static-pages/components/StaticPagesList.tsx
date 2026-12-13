@@ -13,6 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { StaticPageActions } from '@/modules/static-pages/components/StaticPageActions'
 import type { StaticPage } from '@/modules/static-pages/types/static-page.types'
+import { ContentOwnershipBadge } from '@/modules/countries/ContentOwnershipBadge'
 import { getLocalizedStaticPageTitle } from '@/modules/static-pages/utils/static-page.utils'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 
@@ -57,6 +58,7 @@ export function StaticPagesList({ pages, onEdit }: Props) {
                 <ResponsiveDataTableCell className="max-w-64 whitespace-normal font-medium">
                   <bdi dir="auto">{displayTitle}</bdi>
                   <MissingTranslationBadge values={[page.title.en, page.content.en]} />
+                  <ContentOwnershipBadge countryId={page.countryId} country={page.country} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
                   <code className="break-all text-xs">{page.slug}</code>
@@ -83,6 +85,7 @@ export function StaticPagesList({ pages, onEdit }: Props) {
                 <>
                   <bdi dir="auto">{displayTitle}</bdi>
                   <MissingTranslationBadge values={[page.title.en, page.content.en]} />
+                  <ContentOwnershipBadge countryId={page.countryId} country={page.country} />
                 </>
               }
               subtitle={page.slug}

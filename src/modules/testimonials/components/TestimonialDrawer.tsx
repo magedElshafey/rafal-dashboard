@@ -47,7 +47,7 @@ export function TestimonialDrawer({ open, mode, testimonial, onOpenChange }: Pro
       const payload = buildTestimonialPayload(values)
       if (mode === 'create') {
         await createTestimonial.mutateAsync(payload)
-        methods.reset(EMPTY_TESTIMONIAL_FORM_VALUES)
+        methods.reset({ ...EMPTY_TESTIMONIAL_FORM_VALUES, countryId: values.countryId })
         if (intent === 'create-another') window.requestAnimationFrame(() => methods.setFocus('name.ar'))
         else onOpenChange(false)
       } else {

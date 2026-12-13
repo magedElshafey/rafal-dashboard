@@ -10,6 +10,7 @@ type Messages = {
 export function createStaticPageSchema(messages: Messages) {
   const optionalText = yup.string().defined()
   return yup.object({
+    countryId: yup.number().nullable().default(null),
     slug: yup
       .string()
       .defined()

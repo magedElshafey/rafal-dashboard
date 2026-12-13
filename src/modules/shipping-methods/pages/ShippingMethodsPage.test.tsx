@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { shippingMethodsService } from '@/modules/shipping-methods/api/shipping-methods.service'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
 import type {
   RawShippingMethod,
   ShippingMethod,
@@ -151,6 +152,8 @@ async function openAction(user: ReturnType<typeof userEvent.setup>, name: string
 }
 
 async function fillRequiredCreateFields(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('combobox', { name: 'Country' }))
+  await user.click(await screen.findByRole('option', { name: /Saudi Arabia/ }))
   await user.type(screen.getByRole('textbox', { name: /^Code/ }), 'same-day')
   await user.type(screen.getByRole('textbox', { name: /Arabic Name/ }), 'نفس اليوم')
   await user.click(screen.getAllByRole('tab', { name: 'English' })[0])
@@ -167,6 +170,14 @@ describe('ShippingMethodsPage', () => {
     vi.restoreAllMocks()
     shippingMethods = []
     installServiceFixtures()
+    vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([
+      {
+        id: 1,
+        code: 'SA',
+        name: { ar: 'السعودية', en: 'Saudi Arabia' },
+        currency: { code: 'SAR', symbol: 'ر.س', decimals: 2 },
+      } as LaravelCountry,
+    ])
     toastMocks.success.mockReset()
     toastMocks.error.mockReset()
     await i18n.changeLanguage('en')
@@ -266,7 +277,7 @@ describe('ShippingMethodsPage', () => {
     expect(screen.getByRole('textbox', { name: /Arabic ETA label/ })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /English ETA label/ })).not.toBeInTheDocument()
     await fillRequiredCreateFields(user)
-    const price = screen.getByRole('spinbutton', { name: /^Price/ })
+    const price = screen.getByRole('textbox', { name: /^Price/ })
     await user.clear(price)
     await user.type(price, '30.5')
     await user.type(screen.getByRole('spinbutton', { name: /Sort Order/ }), '-1')
@@ -274,10 +285,11 @@ describe('ShippingMethodsPage', () => {
     await user.dblClick(screen.getByRole('button', { name: 'Create & Create Another' }))
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith({
+        countryId: 1,
         code: 'same-day',
         name: { ar: 'نفس اليوم', en: 'Same Day' },
         etaLabel: { ar: '٣-٥ أيام عمل', en: '3-5 business days' },
-        price: 30.5,
+        price: '30.5',
         isPickup: false,
         isActive: true,
         sortOrder: -1,
@@ -289,7 +301,7 @@ describe('ShippingMethodsPage', () => {
     expect(screen.getByRole('textbox', { name: /Arabic ETA label/ })).toHaveValue('')
     await user.click(screen.getAllByRole('tab', { name: 'English' })[1])
     expect(screen.getByRole('textbox', { name: /English ETA label/ })).toHaveValue('')
-    expect(screen.getByRole('spinbutton', { name: /^Price/ })).toHaveValue(0)
+    expect(screen.getByRole('textbox', { name: /^Price/ })).toHaveValue('0')
     expect(screen.getByRole('switch', { name: 'Pickup from Branch' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Active' })).toBeChecked()
     expect(screen.getByRole('spinbutton', { name: /Sort Order/ })).toHaveValue(null)

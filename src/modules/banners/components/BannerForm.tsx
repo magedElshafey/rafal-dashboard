@@ -14,7 +14,7 @@ import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 import { BannerDestinationFields } from './BannerDestinationFields'
 import { bannerPositions } from '../types/banner.types'
 import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
-import { ContentCountryLabel } from '@/modules/countries/ContentCountryLabel'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
 
 export type BannerSubmitIntent = 'create' | 'create-another' | 'edit'
 
@@ -32,6 +32,7 @@ type BannerFormProps = {
 }
 
 export const EMPTY_BANNER_FORM_VALUES: BannerFormValues = {
+  countryId: null,
   title: { ar: '', en: '' },
   platform: 'both',
   position: '',
@@ -75,6 +76,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
     () =>
       banner
         ? {
+            countryId: banner.country_id ?? null,
             title: { ...banner.title },
             platform: banner.platform,
             position: banner.position ?? '',
@@ -115,6 +117,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
       await onSubmit(normalized, intent, methods)
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
+        country_id: 'countryId',
         'title[ar]': 'title.ar',
         'title[en]': 'title.en',
         starts_at: 'starts_at',
@@ -137,7 +140,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
       onFormStateChange={({ isDirty }) => onDirtyChange(isDirty)}
       onSubmit={handleSubmit}
     >
-      <ContentCountryLabel />
+      <CountryOwnershipField disabled={isSubmitting} defaultToSelected={mode === 'create'} />
       <ContentLanguageFields
         arabic={<FormInput name="title.ar" label={t('banners.fields.titleAr')} dir="rtl" required autoFocus />}
         english={

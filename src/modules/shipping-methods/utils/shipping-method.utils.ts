@@ -15,6 +15,7 @@ export function getLocalizedShippingMethodValue(value: LocalizedName, language: 
 
 export function toShippingMethodFormValues(method: ShippingMethod): ShippingMethodFormValues {
   return {
+    countryId: method.countryId ?? null,
     code: method.code,
     name: { ...method.name },
     etaLabel: { ...method.etaLabel },
@@ -40,12 +41,16 @@ export function buildShippingMethodUpdatePayload(
   if (dirty.etaLabel?.ar) payload.etaLabelAr = values.etaLabel.ar.trim()
   if (dirty.etaLabel?.en) payload.etaLabelEn = values.etaLabel.en.trim()
   if (dirty.price) payload.price = values.price
+  if (dirty.countryId) {
+    payload.countryId = values.countryId
+    payload.price = values.price
+  }
   if (dirty.isPickup) payload.isPickup = values.isPickup
   if (dirty.isActive) payload.isActive = values.isActive
   if (dirty.sortOrder) {
     if (values.sortOrder === null) throw new Error('A dirty Shipping Method sort order must be numeric.')
     payload.sortOrder = values.sortOrder
   }
-  if (dirty.isPickup && values.isPickup) payload.price = 0
+  if (dirty.isPickup && values.isPickup) payload.price = '0'
   return payload
 }

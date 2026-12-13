@@ -13,6 +13,7 @@ export function getLocalizedTestimonialValue(value: LocalizedName, language: str
 
 export function toTestimonialFormValues(testimonial: Testimonial): TestimonialFormValues {
   return {
+    countryId: testimonial.countryId ?? null,
     name: { ...testimonial.name },
     title: { ...testimonial.title },
     comment: { ...testimonial.comment },
@@ -29,6 +30,7 @@ export function buildTestimonialPayload(values: TestimonialFormValues): Testimon
   }
   const avatar = values.avatar.files[0]
   return {
+    countryId: values.countryId ?? null,
     name: { ar: values.name.ar.trim(), en: values.name.en.trim() },
     title: { ar: values.title.ar.trim(), en: values.title.en.trim() },
     comment: { ar: values.comment.ar.trim(), en: values.comment.en.trim() },

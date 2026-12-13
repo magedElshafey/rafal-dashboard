@@ -8,6 +8,7 @@ import { listSelectableCountries } from './countries.service'
 import { withCountry } from './dashboard-country'
 import { CircleFlag } from 'react-circle-flags'
 import { Routes } from '@/routes/routes'
+import { queryTimes } from '@/lib/react-query/query-times'
 
 export function DashboardCountrySwitcher() {
   const profile = useAuth((state) => state.countryProfile)
@@ -16,6 +17,7 @@ export function DashboardCountrySwitcher() {
     queryKey: ['countries', 'directory', i18n.language],
     queryFn: ({ signal }) => listSelectableCountries(signal),
     enabled: profile !== null && profile !== 'error' && profile !== 'managed-error',
+    staleTime: queryTimes.long,
   })
   const location = useLocation()
   const navigate = useNavigate()

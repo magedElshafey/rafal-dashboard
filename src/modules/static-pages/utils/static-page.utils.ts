@@ -15,6 +15,7 @@ export function getLocalizedStaticPageTitle(page: StaticPage, language: string, 
 
 export function toStaticPageFormValues(page: StaticPage): StaticPageFormValues {
   return {
+    countryId: page.countryId ?? null,
     slug: page.slug,
     title: { ar: page.title.ar ?? '', en: page.title.en ?? '' },
     content: { ar: page.content.ar ?? '', en: page.content.en ?? '' },
@@ -24,6 +25,7 @@ export function toStaticPageFormValues(page: StaticPage): StaticPageFormValues {
 
 export function buildStaticPageCreatePayload(values: StaticPageFormValues): StaticPageCreatePayload {
   return {
+    countryId: values.countryId ?? null,
     slug: normalizeStaticPageSlug(values.slug),
     title: { ar: values.title.ar.trim(), en: values.title.en.trim() },
     content: { ar: values.content.ar.trim(), en: values.content.en.trim() },
@@ -43,6 +45,7 @@ export function buildStaticPageUpdatePayload({
   slugWasEdited,
 }: BuildStaticPageUpdatePayloadOptions): StaticPageUpdatePayload {
   return {
+    countryId: values.countryId === undefined ? (originalPage.countryId ?? null) : values.countryId,
     slug: slugWasEdited ? normalizeStaticPageSlug(values.slug) : originalPage.slug,
     title: { ar: values.title.ar.trim(), en: values.title.en.trim() },
     content: { ar: values.content.ar.trim(), en: values.content.en.trim() },

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import FiltersWrapper from '@/components/filters/FiltersWrapper'
+import { ContentListScopeToggle } from '@/modules/countries/ContentListScopeToggle'
 import DeleteAlert, { type DeleteAlertRef } from '@/components/shared/DeleteAlert'
 import { ResponsiveDataLayout } from '@/components/shared/data-display/ResponsiveDataLayout'
 import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
@@ -114,6 +115,7 @@ function TestimonialsContent() {
         description={t('testimonials.description')}
         actions={createButton}
       />
+      <ContentListScopeToggle />
       <div className="mb-4">
         <FiltersWrapper
           showSearch={false}

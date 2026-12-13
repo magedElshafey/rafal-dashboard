@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { CategoryActions } from '@/modules/categories/components/CategoryActions'
 import { CategoryImage } from '@/modules/categories/components/CategoryImage'
 import type { Category } from '@/modules/categories/types/category.types'
+import { ContentOwnershipBadge } from '@/modules/countries/ContentOwnershipBadge'
 
 type CategoriesListProps = {
   categories: readonly Category[]
@@ -41,7 +42,7 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
     if (category.parent_id === null) return t('categories.hierarchy.root')
     const parent = byId.get(category.parent_id)
     return parent
-      ? t('categories.hierarchy.childOf', { name: parent.name[language] })
+      ? t('categories.hierarchy.childOf', { name: parent.name[language] || parent.name.ar })
       : t('categories.hierarchy.childId', { id: category.parent_id })
   }
 
@@ -50,7 +51,7 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
       <ResponsiveDataDesktop>
         <ResponsiveDataTable columns={columns}>
           {categories.map((category) => {
-            const name = category.name[language]
+            const name = category.name[language] || category.name.ar
             return (
               <ResponsiveDataTableRow key={category.id}>
                 <ResponsiveDataTableCell>
@@ -59,6 +60,7 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
                 <ResponsiveDataTableCell className="max-w-64 whitespace-normal font-medium text-content-primary">
                   <span className="break-words">{name}</span>
                   <MissingTranslationBadge values={[category.name.en]} />
+                  <ContentOwnershipBadge countryId={category.country_id} country={category.country} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell className="max-w-52 whitespace-normal">
                   <span className="break-words text-content-secondary">{hierarchyLabel(category)}</span>
@@ -91,7 +93,7 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
 
       <ResponsiveDataMobileCards>
         {categories.map((category) => {
-          const name = category.name[language]
+          const name = category.name[language] || category.name.ar
           return (
             <ResponsiveDataMobileCard
               key={category.id}
@@ -99,6 +101,7 @@ export function CategoriesList({ categories, onEdit, onDelete, actionsDisabled =
                 <>
                   {name}
                   <MissingTranslationBadge values={[category.name.en]} />
+                  <ContentOwnershipBadge countryId={category.country_id} country={category.country} />
                 </>
               }
               subtitle={category.slug}

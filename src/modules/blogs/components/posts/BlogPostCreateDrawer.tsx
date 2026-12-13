@@ -10,7 +10,9 @@ import { getApiErrorMessage } from '@/utils/error/api-error.helpers'
 import { useCreateBlogPost } from '@/modules/blogs/hooks/posts/useCreateBlogPost'
 import { createBlogPostFormSchema } from '@/modules/blogs/schemas/blog-post.schema'
 import type { BlogPostFormValues } from '@/modules/blogs/types/blog-post.types'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
 const empty: BlogPostFormValues = {
+  countryId: null,
   slug: '',
   title: { ar: '', en: '' },
   excerpt: { ar: '', en: '' },
@@ -61,7 +63,7 @@ export function BlogPostCreateDrawer({ open, onOpenChange }: { open: boolean; on
           setError(null)
           try {
             await mutation.mutateAsync(values)
-            methods.reset(empty)
+            methods.reset({ ...empty, countryId: values.countryId })
             const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter as HTMLElement | null
             if (submitter?.dataset.submitIntent === 'create-another')
               window.requestAnimationFrame(() => methods.setFocus('title.ar'))
@@ -69,6 +71,7 @@ export function BlogPostCreateDrawer({ open, onOpenChange }: { open: boolean; on
           } catch (failure) {
             setError(getApiErrorMessage(failure, t('blogPosts.createError')))
             applyApiValidationErrors(failure, methods.setError, {
+              country_id: 'countryId',
               slug: 'title.en',
               category_id: 'categoryId',
               title: 'title.ar',
@@ -93,6 +96,7 @@ export function BlogPostCreateDrawer({ open, onOpenChange }: { open: boolean; on
         }}
       >
         {error && <p role="alert">{error}</p>}
+        <CountryOwnershipField disabled={mutation.isPending} defaultToSelected />
         {(['ar', 'en'] as const).map((language) => (
           <fieldset key={language} className="space-y-4">
             <legend className="mb-3 font-semibold">

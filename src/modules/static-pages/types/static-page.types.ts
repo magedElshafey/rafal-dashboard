@@ -7,6 +7,8 @@ export type StaticPageLocalizedText = {
 
 export type StaticPage = {
   id: number
+  countryId?: number | null
+  country?: { id: number; code: string; name?: string | { ar: string; en: string } } | null
   slug: string
   title: StaticPageLocalizedText
   content: StaticPageLocalizedText
@@ -17,6 +19,7 @@ export type StaticPage = {
 }
 
 export type StaticPageFormValues = {
+  countryId?: number | null
   slug: string
   title: { ar: string; en: string }
   content: { ar: string; en: string }
@@ -38,6 +41,8 @@ export type PagesFilters = {
 
 export type RawStaticPage = {
   id: number
+  country_id?: number | null
+  country?: StaticPage['country']
   slug: string
   title: Partial<Record<'ar' | 'en', string | null>>
   content: Partial<Record<'ar' | 'en', string | null>>

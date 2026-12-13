@@ -7,9 +7,11 @@ import { FormCheckbox, FormInput, FormSortOrder } from '@/components/form'
 import { createRegionSchema } from '@/modules/regions/schemas/region.schema'
 import type { RegionFormValues, RegionPayload } from '@/modules/regions/types/region.types'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
 
 export type RegionSubmitIntent = 'create' | 'create-another' | 'edit'
 export const EMPTY_REGION_FORM_VALUES: RegionFormValues = {
+  countryId: null,
   name: { ar: '', en: '' },
   code: '',
   sortOrder: null,
@@ -18,6 +20,7 @@ export const EMPTY_REGION_FORM_VALUES: RegionFormValues = {
 
 type Props = {
   formId: string
+  mode?: 'create' | 'edit'
   initialValues: RegionFormValues
   resetValuesKey: string | number
   isSubmitting: boolean
@@ -29,7 +32,15 @@ type Props = {
   ) => void | Promise<void>
 }
 
-export function RegionForm({ formId, initialValues, resetValuesKey, isSubmitting, onDirtyChange, onSubmit }: Props) {
+export function RegionForm({
+  formId,
+  mode = 'create',
+  initialValues,
+  resetValuesKey,
+  isSubmitting,
+  onDirtyChange,
+  onSubmit,
+}: Props) {
   const { t } = useTranslation()
   const schema = useMemo(
     () =>
@@ -45,11 +56,16 @@ export function RegionForm({ formId, initialValues, resetValuesKey, isSubmitting
     methods: UseFormReturn<RegionFormValues>,
     event?: BaseSyntheticEvent
   ) => {
+    if (mode === 'create' && !values.countryId) {
+      methods.setError('countryId', { message: t('dashboard.content.country') })
+      return
+    }
     const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter as HTMLElement | null
     const intent = (submitter?.dataset.submitIntent ?? 'create') as RegionSubmitIntent
     try {
       await onSubmit(
         {
+          ...(mode === 'create' ? { countryId: values.countryId } : {}),
           name: { ar: values.name.ar.trim(), en: values.name.en.trim() },
           code: values.code.trim() || undefined,
           sortOrder: values.sortOrder ?? undefined,
@@ -60,6 +76,7 @@ export function RegionForm({ formId, initialValues, resetValuesKey, isSubmitting
       )
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
+        country_id: 'countryId',
         'name[ar]': 'name.ar',
         'name[en]': 'name.en',
         code: 'code',
@@ -81,6 +98,7 @@ export function RegionForm({ formId, initialValues, resetValuesKey, isSubmitting
       onFormStateChange={({ isDirty }) => onDirtyChange(isDirty)}
       onSubmit={handleSubmit}
     >
+      {mode === 'create' && <CountryOwnershipField required disabled={isSubmitting} defaultToSelected />}
       <div className="grid gap-5 sm:grid-cols-2">
         <FormInput
           name="name.ar"

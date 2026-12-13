@@ -5,6 +5,8 @@ export type LocalizedText = { ar: string; en: string }
 
 export type Category = {
   id: number
+  country_id?: number | null
+  country?: { id: number; code: string; name?: string | LocalizedText } | null
   parent_id: number | null
   name: LocalizedText
   slug: string
@@ -18,6 +20,7 @@ export type Category = {
 }
 
 type BaseCategoryPayload = {
+  country_id?: number | null
   name: LocalizedText
   is_active: boolean
   sort_order: number
@@ -38,6 +41,7 @@ export type CategoryPayload = BaseCategoryPayload &
   )
 
 export type CategoryFormValues = {
+  countryId: number | null
   parent_id: number | null
   name: LocalizedText
   description: LocalizedText
@@ -46,7 +50,12 @@ export type CategoryFormValues = {
   image: ImageUploadValue
 }
 
-export type RawCategory = Omit<Category, 'parent_id' | 'sort_order' | 'description' | 'children_count'> & {
+export type RawCategory = Omit<
+  Category,
+  'parent_id' | 'sort_order' | 'description' | 'children_count' | 'country_id' | 'name'
+> & {
+  country_id?: number | null
+  name: Partial<LocalizedText>
   parent_id: number | string | null
   sort_order: number | string
   description: LocalizedText | [] | null

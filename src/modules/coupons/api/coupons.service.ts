@@ -28,14 +28,16 @@ export function normalizeCoupon(raw: RawCoupon): Coupon {
   if (raw.type !== 'percent' && raw.type !== 'fixed') throw new Error('Coupon type is unavailable')
   return {
     id: raw.id,
+    countryId: raw.country_id,
+    currency: raw.currency,
     code: raw.code,
     name: { ...raw.name },
     description: { ...raw.description },
     type: raw.type,
-    value: normalizeNumber(raw.value, 'value'),
+    value: raw.type === 'percent' ? normalizeNumber(raw.value, 'value') : String(raw.value),
     maxDiscountAmount:
-      raw.type === 'percent' ? normalizeNullableNumber(raw.max_discount_amount, 'max discount amount') : null,
-    minOrderAmount: normalizeNullableNumber(raw.min_order_amount, 'minimum order amount'),
+      raw.type === 'percent' && raw.max_discount_amount !== null ? String(raw.max_discount_amount) : null,
+    minOrderAmount: raw.min_order_amount === null ? null : String(raw.min_order_amount),
     startsAt: raw.starts_at,
     endsAt: raw.ends_at,
     isPublic: Boolean(raw.is_public),
@@ -50,12 +52,15 @@ export function normalizeCoupon(raw: RawCoupon): Coupon {
 }
 
 export function serializeCouponCreate(payload: CouponCreatePayload) {
+  if (!Number.isSafeInteger(payload.countryId) || Number(payload.countryId) <= 0)
+    throw new Error('Coupon country is required')
   return {
+    country_id: payload.countryId,
     code: payload.code.trim(),
     name: { ar: payload.name.ar.trim(), en: payload.name.en.trim() },
     description: { ...payload.description },
     type: payload.type,
-    value: payload.value,
+    value: payload.type === 'percent' ? Number(payload.value) : String(payload.value),
     ...(payload.type === 'percent' ? { max_discount_amount: payload.maxDiscountAmount } : {}),
     min_order_amount: payload.minOrderAmount,
     starts_at: payload.startsAt,
@@ -69,12 +74,15 @@ export function serializeCouponCreate(payload: CouponCreatePayload) {
 }
 
 export function serializeCouponUpdate(payload: CouponUpdatePayload) {
+  if (!Number.isSafeInteger(payload.countryId) || Number(payload.countryId) <= 0)
+    throw new Error('Coupon country is required')
   return {
+    country_id: payload.countryId,
     code: payload.code.trim(),
     name: { ar: payload.name.ar.trim(), en: payload.name.en.trim() },
     description: { ...payload.description },
     type: payload.type,
-    value: payload.value,
+    value: payload.type === 'percent' ? Number(payload.value) : String(payload.value),
     max_discount_amount: payload.type === 'fixed' ? null : payload.maxDiscountAmount,
     min_order_amount: payload.minOrderAmount,
     starts_at: payload.startsAt,
@@ -107,13 +115,14 @@ export const couponsService = {
     page: number,
     signal?: AbortSignal,
     filters: CouponsFilters = emptyCouponsFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<Coupon>> {
     const response = (
       await $http.get<CouponsIndexResponse>({
         url: '/dashboard/coupons',
         ...countryRequest(countryCode),
-        query: { ...serializeCouponsFilters(filters), page },
+        query: { ...serializeCouponsFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })

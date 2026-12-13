@@ -1,17 +1,16 @@
 import { useFieldArray, useFormContext, useFormState } from 'react-hook-form'
-import { useQuery } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { FormInput, FormSelect } from '@/components/form'
 import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
-import { laravelCountriesService } from '@/modules/countries/laravel-countries.service'
+import { useDashboardCountryRecords, dashboardCountryRecordsKey } from '@/modules/countries/useDashboardCountryRecord'
 import type { ProductPriceRow, VariantPriceRow } from '../utils/product-pricing'
 import type { ProductDetail } from '../types/product.types'
 
-export const productPriceCountriesKey = ['laravel-countries', 'list'] as const
+export const productPriceCountriesKey = dashboardCountryRecordsKey
 export function useProductPriceCountries() {
-  return useQuery({ queryKey: productPriceCountriesKey, queryFn: ({ signal }) => laravelCountriesService.list(signal) })
+  return useDashboardCountryRecords()
 }
 
 export function ProductPriceFields({

@@ -15,6 +15,7 @@ import {
 } from '@/modules/testimonials/utils/testimonial-filters'
 import { toApiBoolean } from '@/utils/api/serialize-api-boolean'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 
 function normalizeNumber(value: number | string, field: string) {
   const normalized = Number(value)
@@ -25,6 +26,8 @@ function normalizeNumber(value: number | string, field: string) {
 export function normalizeTestimonial(raw: RawTestimonial): Testimonial {
   return {
     id: raw.id,
+    ...(raw.country_id !== undefined ? { countryId: raw.country_id } : {}),
+    ...(raw.country !== undefined ? { country: raw.country } : {}),
     name: { ...raw.name },
     title: { ...raw.title },
     comment: { ...raw.comment },
@@ -39,6 +42,8 @@ export function normalizeTestimonial(raw: RawTestimonial): Testimonial {
 
 export function serializeTestimonial(payload: TestimonialWritePayload) {
   const body = new FormData()
+  if (payload.countryId !== undefined)
+    body.set('country_id', payload.countryId === null ? '' : String(payload.countryId))
   body.set('name[ar]', payload.name.ar.trim())
   body.set('name[en]', payload.name.en.trim())
   body.set('title[ar]', payload.title.ar.trim())
@@ -56,12 +61,15 @@ export const testimonialsService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: TestimonialsFilters = emptyTestimonialsFilters
+    filters: TestimonialsFilters = emptyTestimonialsFilters,
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<Testimonial>> {
     const response = (
       await $http.get<TestimonialsIndexResponse>({
         url: '/dashboard/testimonials',
-        query: { ...serializeTestimonialsFilters(filters), page },
+        ...countryRequest(countryCode),
+        query: { ...serializeTestimonialsFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })

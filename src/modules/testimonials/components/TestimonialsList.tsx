@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { TestimonialActions } from '@/modules/testimonials/components/TestimonialActions'
 import type { Testimonial } from '@/modules/testimonials/types/testimonial.types'
+import { ContentOwnershipBadge } from '@/modules/countries/ContentOwnershipBadge'
 import { getLocalizedTestimonialValue } from '@/modules/testimonials/utils/testimonial.utils'
 
 type Props = {
@@ -91,6 +92,7 @@ export function TestimonialsList({ testimonials, onEdit, onDelete, actionsDisabl
                       <p className="break-words text-sm text-muted-foreground">
                         <bdi dir="auto">{title}</bdi>
                       </p>
+                      <ContentOwnershipBadge countryId={testimonial.countryId} country={testimonial.country} />
                     </div>
                   </div>
                 </ResponsiveDataTableCell>
@@ -136,6 +138,9 @@ export function TestimonialsList({ testimonials, onEdit, onDelete, actionsDisabl
                   <ResponsiveDataFact label={t('testimonials.fields.rating')}>{rating(testimonial)}</ResponsiveDataFact>
                   <ResponsiveDataFact label={t('testimonials.fields.status')}>
                     {published(testimonial)}
+                  </ResponsiveDataFact>
+                  <ResponsiveDataFact label={t('dashboard.content.country')}>
+                    <ContentOwnershipBadge countryId={testimonial.countryId} country={testimonial.country} />
                   </ResponsiveDataFact>
                   <ResponsiveDataFact label={t('testimonials.fields.sortOrder')}>
                     {numberFormatter.format(testimonial.sortOrder)}

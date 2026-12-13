@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { isAxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
 import FiltersWrapper from '@/components/filters/FiltersWrapper'
+import { ContentListScopeToggle } from '@/modules/countries/ContentListScopeToggle'
 import { ResponsiveDataLayout } from '@/components/shared/data-display/ResponsiveDataLayout'
 import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -50,6 +51,7 @@ function Content() {
   return (
     <main className="min-w-0 space-y-4">
       <DashboardPageHeader title={t('blogPosts.title')} actions={create} />
+      <ContentListScopeToggle />
       <BlogNavigation />
       <FiltersWrapper
         searchLabel={t('blogPosts.search')}

@@ -13,6 +13,12 @@ export type CouponValidationMessages = {
 }
 
 export function createCouponSchema(messages: CouponValidationMessages) {
+  const money = yup
+    .string()
+    .transform((value, originalValue) => (originalValue === '' ? null : value))
+    .nullable()
+    .defined()
+    .test('money', messages.validNumber, (value) => value === null || /^\d+(?:\.\d+)?$/.test(value))
   const nullableNumber = yup
     .number()
     .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
@@ -22,6 +28,7 @@ export function createCouponSchema(messages: CouponValidationMessages) {
     .test('finite', messages.validNumber, (value) => value === null || Number.isFinite(value))
 
   return yup.object<CouponFormValues>({
+    countryId: yup.number().positive().required(messages.required),
     code: yup.string().trim().required(messages.required),
     name: yup.object({
       ar: yup.string().trim().required(messages.required),
@@ -30,16 +37,17 @@ export function createCouponSchema(messages: CouponValidationMessages) {
     description: yup.object({ ar: yup.string().defined(), en: yup.string().defined() }),
     type: yup.mixed<'percent' | 'fixed'>().oneOf(['percent', 'fixed']).required(messages.required),
     value: yup
-      .number()
-      .transform((value, originalValue) => (originalValue === '' ? Number.NaN : value))
-      .typeError(messages.validNumber)
+      .mixed<number | string>()
       .required(messages.required)
-      .test('finite', messages.validNumber, Number.isFinite)
+      .test('valid-value', messages.validNumber, function (value) {
+        if (value === '' || value === null || value === undefined) return false
+        return this.parent.type === 'percent' ? Number.isFinite(Number(value)) : /^\d+(?:\.\d+)?$/.test(String(value))
+      })
       .test('percent-range', messages.percentRange, function (value) {
-        return this.parent.type !== 'percent' || (value >= 0 && value <= 100)
+        return this.parent.type !== 'percent' || (Number(value) >= 0 && Number(value) <= 100)
       }),
-    maxDiscountAmount: nullableNumber,
-    minOrderAmount: nullableNumber,
+    maxDiscountAmount: money,
+    minOrderAmount: money,
     startsAt: yup
       .string()
       .defined()

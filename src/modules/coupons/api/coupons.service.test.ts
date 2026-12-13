@@ -34,12 +34,13 @@ const rawCoupon: RawCoupon = {
 }
 
 const createPayload: CouponCreatePayload = {
+  countryId: 1,
   code: ' WELCOME ',
   name: { ar: ' ترحيب ', en: ' Welcome ' },
   description: { ar: null, en: 'First order' },
   type: 'percent',
   value: 10,
-  maxDiscountAmount: 150,
+  maxDiscountAmount: '150',
   minOrderAmount: null,
   startsAt: null,
   endsAt: '2026-10-01T00:00:00.000Z',
@@ -79,7 +80,7 @@ describe('couponsService', () => {
     expect(result.paginate).toMatchObject({ current_page: 2, total_pages: 3, per_page: 15, total: 31 })
     expect(result.items[0]).toMatchObject({
       value: 10,
-      maxDiscountAmount: 150,
+      maxDiscountAmount: '150',
       minOrderAmount: null,
       isPublic: true,
       isActive: true,
@@ -128,7 +129,7 @@ describe('couponsService', () => {
   it('normalizes fixed Coupons without surfacing a legacy max discount', () => {
     expect(normalizeCoupon({ ...rawCoupon, type: 'fixed', max_discount_amount: 999 })).toMatchObject({
       type: 'fixed',
-      value: 10,
+      value: '10',
       maxDiscountAmount: null,
     })
   })
@@ -151,7 +152,8 @@ describe('couponsService', () => {
       is_public: 1,
       is_active: 0,
       new_customers_only: 1,
-      max_discount_amount: 150,
+      country_id: 1,
+      max_discount_amount: '150',
     })
     expect(httpMocks.put).toHaveBeenCalledWith({
       url: '/dashboard/coupons/1',
@@ -160,8 +162,9 @@ describe('couponsService', () => {
         name: { ar: 'ترحيب', en: 'Welcome' },
         description: { ar: null, en: 'First order' },
         type: 'percent',
+        country_id: 1,
         value: 10,
-        max_discount_amount: 150,
+        max_discount_amount: '150',
         min_order_amount: null,
         starts_at: '2026-10-01 10:30:00',
         ends_at: null,
@@ -183,7 +186,7 @@ describe('couponsService', () => {
     expect(serializeCouponUpdate(fixed)).toMatchObject({
       code: 'WELCOME',
       type: 'fixed',
-      value: 10,
+      value: '10',
       max_discount_amount: null,
       min_order_amount: null,
       is_active: 0,

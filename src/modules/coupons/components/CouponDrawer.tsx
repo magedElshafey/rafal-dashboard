@@ -46,7 +46,7 @@ export function CouponDrawer({ open, mode, coupon, onOpenChange }: Props) {
     try {
       if (mode === 'create') {
         await createCoupon.mutateAsync(buildCouponCreatePayload(values))
-        methods.reset(EMPTY_COUPON_FORM_VALUES)
+        methods.reset({ ...EMPTY_COUPON_FORM_VALUES, countryId: values.countryId })
         if (intent === 'create-another') window.requestAnimationFrame(() => methods.setFocus('code'))
         else onOpenChange(false)
       } else {
@@ -79,6 +79,8 @@ export function CouponDrawer({ open, mode, coupon, onOpenChange }: Props) {
           key={`${mode}-${coupon?.id ?? 'new'}-${open}`}
           formId={FORM_ID}
           initialValues={initialValues}
+          defaultToSelected={mode === 'create'}
+          countryLocked={mode === 'edit' && Boolean(coupon?.usagesCount)}
           resetValuesKey={`${mode}-${coupon?.id ?? 'new'}`}
           isSubmitting={isSubmitting}
           onFormStateChange={handleFormStateChange}

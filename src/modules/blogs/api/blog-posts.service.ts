@@ -1,6 +1,7 @@
 import { normalizeSlug } from '@/utils/slug'
 import { $http } from '@/utils/http'
 import { toApiBoolean } from '@/utils/api/serialize-api-boolean'
+import { countryRequest } from '@/modules/countries/country-operation'
 import { blogCategoryIdSchema } from '@/modules/blogs/schemas/blog-category.schema'
 import { blogPostsEnvelopeSchema, isBlogCover } from '@/modules/blogs/schemas/blog-post.schema'
 import type { BlogPost, BlogPostFormValues, BlogPostsFilters, RawBlogPost } from '@/modules/blogs/types/blog-post.types'
@@ -8,6 +9,8 @@ import { serializeBlogPostsFilters, validBlogPublishedRange } from '@/modules/bl
 export function normalizeBlogPost(raw: RawBlogPost): BlogPost {
   return {
     id: raw.id,
+    countryId: raw.country_id ?? null,
+    country: raw.country ?? null,
     slug: raw.slug,
     title: raw.title,
     excerpt: raw.excerpt,
@@ -25,6 +28,7 @@ export function normalizeBlogPost(raw: RawBlogPost): BlogPost {
 export function serializeBlogPostCreate(values: BlogPostFormValues) {
   if (values.cover.files.length !== 1 || !isBlogCover(values.cover.files[0])) throw new Error('Invalid blog cover')
   const body = new FormData()
+  if (values.countryId !== undefined) body.set('country_id', values.countryId === null ? '' : String(values.countryId))
   // English keys follow the product requirement; live acceptance/persistence still needs verification.
   const fields = {
     slug: normalizeSlug(values.title.en),
@@ -49,12 +53,19 @@ export function serializeBlogPostCreate(values: BlogPostFormValues) {
   return body
 }
 export const blogPostsService = {
-  async list(filters: BlogPostsFilters, page: number, signal?: AbortSignal): Promise<PaginatedData<BlogPost>> {
+  async list(
+    filters: BlogPostsFilters,
+    page: number,
+    signal?: AbortSignal,
+    countryCode?: string,
+    countryId?: number
+  ): Promise<PaginatedData<BlogPost>> {
     blogCategoryIdSchema.parse(page)
     if (!validBlogPublishedRange(filters)) throw new Error('Invalid blog publication range')
     const response = await $http.get({
       url: '/dashboard/blog-posts',
-      query: { ...serializeBlogPostsFilters(filters), page },
+      ...countryRequest(countryCode),
+      query: { ...serializeBlogPostsFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
       signal,
       suppressErrorNotification: true,
       suppressForbiddenRedirect: true,

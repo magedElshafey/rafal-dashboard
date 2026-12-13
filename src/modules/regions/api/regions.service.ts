@@ -13,6 +13,7 @@ import { $http } from '@/utils/http'
 
 export function serializeRegion(payload: RegionPayload) {
   const body = new FormData()
+  if (payload.countryId !== undefined && payload.countryId !== null) body.set('country_id', String(payload.countryId))
   body.set('name[ar]', payload.name.ar.trim())
   body.set('name[en]', payload.name.en.trim())
   const code = payload.code?.trim()
@@ -33,12 +34,18 @@ function normalizeResponse(response: RawRegionResponse): RegionResponse {
 }
 
 const regionsHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: RegionsFilters = emptyRegionsFilters, countryCode?: string) {
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: RegionsFilters = emptyRegionsFilters,
+    countryCode?: string,
+    countryId?: number
+  ) {
     return (
       await $http.get<RegionsIndexResponse>({
         url: '/dashboard/regions',
         ...countryRequest(countryCode),
-        query: { ...serializeRegionsFilters(filters), page },
+        query: { ...serializeRegionsFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })
@@ -85,9 +92,10 @@ export const regionsService = {
     page: number,
     signal?: AbortSignal,
     filters: RegionsFilters = emptyRegionsFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<ReturnType<typeof normalizeRegion>>> {
-    const response = await regionsHttpTransport.list(page, signal, filters, countryCode)
+    const response = await regionsHttpTransport.list(page, signal, filters, countryCode, countryId)
     const items = response.data.map(normalizeRegion)
     return {
       items,

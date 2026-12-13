@@ -11,6 +11,7 @@ import type {
 } from '@/modules/categories/types/category.types'
 import { serializeCategoriesFilters } from '@/modules/categories/utils/category-filters'
 import { $http } from '@/utils/http'
+import { countryRequest } from '@/modules/countries/country-operation'
 
 function normalizeResponse(response: RawCategoryResponse): CategoryResponse {
   return { ...response, data: normalizeCategory(response.data) }
@@ -18,6 +19,8 @@ function normalizeResponse(response: RawCategoryResponse): CategoryResponse {
 
 export function serializeCategory(payload: CategoryPayload) {
   const body = new FormData()
+  if (payload.country_id !== undefined)
+    body.set('country_id', payload.country_id === null ? '' : String(payload.country_id))
   body.set('name[ar]', payload.name.ar)
   body.set('name[en]', payload.name.en)
   body.set('is_active', payload.is_active ? '1' : '0')
@@ -34,10 +37,11 @@ export function serializeCategory(payload: CategoryPayload) {
 }
 
 const categoriesHttpTransport = {
-  async list(filters: CategoriesFilters, page: number, signal?: AbortSignal) {
+  async list(filters: CategoriesFilters, page: number, signal?: AbortSignal, countryCode?: string, countryId?: number) {
     const response = await $http.get<RawCategoriesIndexResponse>({
       url: '/dashboard/categories',
-      query: { ...serializeCategoriesFilters(filters), page },
+      ...countryRequest(countryCode),
+      query: { ...serializeCategoriesFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
       signal,
       suppressErrorNotification: true,
     })
@@ -82,8 +86,23 @@ const categoriesHttpTransport = {
 }
 
 export const categoriesService = {
-  async list(filters: CategoriesFilters, page: number, signal?: AbortSignal): Promise<PaginatedData<Category>> {
-    const response = await categoriesHttpTransport.list(filters, page, signal)
+  async list(
+    filters: CategoriesFilters,
+    page: number,
+    signal?: AbortSignal,
+    countryCode?: string,
+    countryId?: number
+  ): Promise<PaginatedData<Category>> {
+    const response = await categoriesHttpTransport.list(filters, page, signal, countryCode, countryId)
+    if (
+      response.success !== true ||
+      !Array.isArray(response.data) ||
+      !response.meta ||
+      !Number.isFinite(response.meta.current_page) ||
+      !Number.isFinite(response.meta.last_page) ||
+      !Number.isFinite(response.meta.total)
+    )
+      throw new Error('Invalid categories response')
     const items = response.data.map(normalizeCategory)
     return {
       items,

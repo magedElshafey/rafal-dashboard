@@ -143,4 +143,26 @@ describe('categories service boundary', () => {
       suppressErrorNotification: true,
     })
   })
+
+  it('maps shared and country-owned Laravel rows with missing English names and empty descriptions', async () => {
+    httpMocks.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        message: 'ok',
+        data: [
+          { ...rawCategory, id: 21, country_id: null, country: null, name: { ar: 'مشترك' }, description: [] },
+          { ...rawCategory, id: 22, country_id: 2, country: { id: 2, code: 'AE' }, name: { ar: 'الإمارات' } },
+        ],
+        meta: { current_page: 1, last_page: 1, per_page: 15, total: 2 },
+      },
+    })
+    const result = await categoriesService.list(emptyCategoriesFilters, 1, undefined, 'SA')
+    expect(result.items).toMatchObject([
+      { id: 21, country_id: null, country: null, name: { ar: 'مشترك', en: '' }, description: null },
+      { id: 22, country_id: 2, country: { id: 2, code: 'AE' }, name: { ar: 'الإمارات', en: '' } },
+    ])
+    expect(httpMocks.get).toHaveBeenCalledWith(expect.objectContaining({ query: { page: 1 } }))
+    httpMocks.get.mockResolvedValueOnce({ data: { success: true, data: null } })
+    await expect(categoriesService.list(emptyCategoriesFilters, 1)).rejects.toThrow('Invalid categories response')
+  })
 })

@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { BannerActions } from '@/modules/banners/components/BannerActions'
 import { BannerSchedule } from '@/modules/banners/components/BannerSchedule'
 import type { Banner } from '@/modules/banners/types/banner.types'
+import { ContentOwnershipBadge } from '@/modules/countries/ContentOwnershipBadge'
 
 type BannersListProps = {
   banners: readonly Banner[]
@@ -54,6 +55,7 @@ export function BannersList({ banners, onEdit, onDelete, actionsDisabled = false
                 <ResponsiveDataTableCell className="max-w-64 whitespace-normal font-medium text-content-primary">
                   <span className="break-words">{title}</span>
                   <MissingTranslationBadge values={[banner.title.en, banner.image_en_url]} />
+                  <ContentOwnershipBadge countryId={banner.country_id} country={banner.country} />
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
                   <Badge variant="secondary">{t(`banners.placements.${banner.placement}`)}</Badge>
@@ -92,6 +94,7 @@ export function BannersList({ banners, onEdit, onDelete, actionsDisabled = false
                 <>
                   {title}
                   <MissingTranslationBadge values={[banner.title.en, banner.image_en_url]} />
+                  <ContentOwnershipBadge countryId={banner.country_id} country={banner.country} />
                 </>
               }
               actions={

@@ -53,7 +53,7 @@ export function ShippingMethodDrawer({ open, mode, shippingMethod, onOpenChange 
     try {
       if (mode === 'create') {
         await createShippingMethod.mutateAsync(buildShippingMethodCreatePayload(values))
-        methods.reset(EMPTY_SHIPPING_METHOD_FORM_VALUES)
+        methods.reset({ ...EMPTY_SHIPPING_METHOD_FORM_VALUES, countryId: values.countryId })
         if (intent === 'create-another') window.requestAnimationFrame(() => methods.setFocus('code'))
         else onOpenChange(false)
       } else {

@@ -21,13 +21,15 @@ export type LocalizedNullableText = {
 
 export type Coupon = {
   id: number
+  countryId?: number | null
+  currency?: { code: string; symbol: string; decimals: number }
   code: string
   name: LocalizedName
   description: LocalizedNullableText
   type: CouponType
-  value: number
-  maxDiscountAmount: number | null
-  minOrderAmount: number | null
+  value: number | string
+  maxDiscountAmount: string | number | null
+  minOrderAmount: string | number | null
   startsAt: string | null
   endsAt: string | null
   isPublic: boolean
@@ -41,13 +43,14 @@ export type Coupon = {
 }
 
 export type CouponFormValues = {
+  countryId?: number | null
   code: string
   name: LocalizedName
   description: LocalizedName
   type: CouponType
-  value: number
-  maxDiscountAmount: number | null
-  minOrderAmount: number | null
+  value: number | string
+  maxDiscountAmount: string | number | null
+  minOrderAmount: string | number | null
   startsAt: string
   endsAt: string
   isPublic: boolean
@@ -58,13 +61,14 @@ export type CouponFormValues = {
 }
 
 export type CouponCreatePayload = {
+  countryId?: number | null
   code: string
   name: LocalizedName
   description: LocalizedNullableText
   type: CouponType
-  value: number
-  maxDiscountAmount: number | null
-  minOrderAmount: number | null
+  value: number | string
+  maxDiscountAmount: string | number | null
+  minOrderAmount: string | number | null
   startsAt: string | null
   endsAt: string | null
   isPublic: boolean
@@ -78,6 +82,8 @@ export type CouponUpdatePayload = CouponCreatePayload
 
 export type RawCoupon = {
   id: number
+  country_id?: number
+  currency?: { code: string; symbol: string; decimals: number }
   code: string
   name: LocalizedName
   description: LocalizedNullableText

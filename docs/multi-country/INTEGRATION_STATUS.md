@@ -21,3 +21,16 @@ Updated 2026-12-12. `references/MULTI_COUNTRY_INTEGRATION_GUIDE.pdf` is the appr
 - Re-enabled the existing variant warehouse stock rows on product creation and the add/edit/remove stock controls on product edit. Selected-country warehouse lookup and stock reads/writes use existing endpoints and scoped cache keys; the Laravel guard allows the nested stock PUT/DELETE routes.
 - The approved guide changes product pricing but does not specify stock-route permissions or remove the legacy stock routes. Live stock writes and permission behavior remain unverified without authorized backend credentials/data.
 - Stock submit correction: authenticated Laravel profiles without obsolete country assignments are accepted by the session/country mutation guard. The stock drawer now shows inline required-field, forbidden-country and save errors instead of silently swallowing a blocked submission. Focused SA regression covers the PUT path; live write remains unverified.
+
+## D03 content and operations checkpoint — 2026-12-13
+
+- The approved Laravel guide remains authoritative. Categories, banners, testimonials, pages and blog posts now send nullable numeric `country_id` ownership; new forms default to the selected country and allow explicit shared ownership. Lists use exact `country_id` filters with an unfiltered view for shared rows. Category parent choices follow matching country ownership; existing About Us, Contact and Why Rafal remain shared.
+- Coupons and shipping methods send required country IDs, keep currency amounts as decimal strings, and leave percentages numeric. Used coupons lock country selection; changing a shipping method's country clears its price and requires a replacement. Regions send country ownership on create and filter by numeric country ID; cities retain their selected-country request and cache scope.
+- Backend blockers: country options require `/dashboard/countries` (`countries.view`), which content or operations staff may lack. Blog post update is not documented in the guide or present in the existing module, so no speculative edit endpoint was added. Live authenticated writes and city filtering still need manual smoke verification.
+- Validation: 87 directly affected service and D03 contract tests passed; focused category, coupon and shipping form regressions passed; changed-file formatting, lint and TypeScript passed. No browser or production build was run.
+
+### D03 category rendering and query checkpoint — 2026-12-13
+
+- Arabic-only Laravel category names now render in English via Arabic display fallback; empty description arrays and null shared ownership map safely. Invalid list responses remain query errors. The closed category drawer no longer starts a hidden unfiltered parent query.
+- Exact country filtering and the All Content list remain separate. Category writes invalidate only relevant country and all-content/parent lists. Authenticated country consumers share one query hook with a 30-minute stale time; public and authenticated directories retain separate keys. Dashboard focus refetch was already disabled.
+- Focused category, country-filter, country-management and product-list tests passed after correcting stale category test expectations; TypeScript, changed-file lint and formatting passed. Manual authenticated smoke check remains outstanding.

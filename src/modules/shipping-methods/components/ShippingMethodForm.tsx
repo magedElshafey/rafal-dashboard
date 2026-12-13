@@ -2,6 +2,8 @@ import { useMemo, type BaseSyntheticEvent } from 'react'
 import { useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
+import { useDashboardCountryRecords } from '@/modules/countries/useDashboardCountryRecord'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormCheckbox, FormInput, FormSortOrder } from '@/components/form'
@@ -13,10 +15,11 @@ import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 export type ShippingMethodSubmitIntent = 'create' | 'create-another' | 'edit'
 
 export const EMPTY_SHIPPING_METHOD_FORM_VALUES: ShippingMethodFormValues = {
+  countryId: null,
   code: '',
   name: { ar: '', en: '' },
   etaLabel: { ar: '', en: '' },
-  price: 0,
+  price: '0',
   isPickup: false,
   isActive: true,
   sortOrder: null,
@@ -36,10 +39,25 @@ type Props = {
   ) => void | Promise<void>
 }
 
+function ShippingCountryField({ disabled, defaultToSelected }: { disabled: boolean; defaultToSelected: boolean }) {
+  const { setValue, getValues } = useFormContext<ShippingMethodFormValues>()
+  return (
+    <CountryOwnershipField
+      required
+      disabled={disabled}
+      defaultToSelected={defaultToSelected}
+      onChange={() => setValue('price', getValues('isPickup') ? '0' : '', { shouldDirty: true, shouldValidate: true })}
+    />
+  )
+}
+
 function PricingFields({ isSubmitting }: { isSubmitting: boolean }) {
   const { t } = useTranslation()
   const { control, setValue } = useFormContext<ShippingMethodFormValues>()
   const isPickup = useWatch({ control, name: 'isPickup' })
+  const countryId = useWatch({ control, name: 'countryId' })
+  const countries = useDashboardCountryRecords()
+  const currency = countries.data?.find((country) => country.id === countryId)?.currency
 
   return (
     <div className="grid items-start gap-5 sm:grid-cols-2">
@@ -49,7 +67,7 @@ function PricingFields({ isSubmitting }: { isSubmitting: boolean }) {
           label={t('shippingMethods.fields.isPickup')}
           disabled={isSubmitting}
           onChange={(enabled) => {
-            if (enabled) setValue('price', 0, { shouldDirty: true, shouldValidate: true, shouldTouch: true })
+            if (enabled) setValue('price', '0', { shouldDirty: true, shouldValidate: true, shouldTouch: true })
           }}
         />
         <p className="mt-2 text-sm text-muted-foreground">{t('shippingMethods.form.pickupHelper')}</p>
@@ -57,14 +75,17 @@ function PricingFields({ isSubmitting }: { isSubmitting: boolean }) {
       <FormInput
         name="price"
         label={t('shippingMethods.fields.price')}
-        type="number"
+        type="text"
         inputMode="decimal"
-        min={0}
-        step="any"
         dir="ltr"
         disabled={isSubmitting || isPickup}
         required
       />
+      {currency && (
+        <p className="text-sm text-muted-foreground">
+          {currency.code} · {currency.decimals}
+        </p>
+      )}
     </div>
   )
 }
@@ -108,6 +129,7 @@ export function ShippingMethodForm({
       await onSubmit(normalized, intent, methods)
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
+        country_id: 'countryId',
         code: 'code',
         'name.ar': 'name.ar',
         'name[ar]': 'name.ar',
@@ -138,6 +160,7 @@ export function ShippingMethodForm({
       onFormStateChange={onFormStateChange}
       onSubmit={handleSubmit}
     >
+      <ShippingCountryField disabled={isSubmitting} defaultToSelected={mode === 'create'} />
       <section
         className="space-y-5 rounded-2xl border border-border bg-surface p-5"
         aria-labelledby="shipping-method-basic-title"

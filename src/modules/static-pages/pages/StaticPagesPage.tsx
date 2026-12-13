@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 
 import FiltersWrapper from '@/components/filters/FiltersWrapper'
+import { ContentListScopeToggle } from '@/modules/countries/ContentListScopeToggle'
 import { ResponsiveDataLayout } from '@/components/shared/data-display/ResponsiveDataLayout'
 import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -71,6 +72,7 @@ function StaticPagesContent() {
         description={t('staticPages.description')}
         actions={createAction}
       />
+      <ContentListScopeToggle />
       <FiltersWrapper
         filterNames={staticPageFilterNames}
         resetQueryNamesOnChange={['page']}

@@ -18,6 +18,7 @@ export function createTestimonialSchema(messages: Messages) {
     .test('finite', messages.validNumber, Number.isFinite)
 
   return yup.object<TestimonialFormValues>({
+    countryId: yup.number().nullable().default(null),
     name: yup.object({
       ar: yup.string().trim().required(messages.required),
       en: yup.string().trim().required(messages.required),

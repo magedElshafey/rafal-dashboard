@@ -28,6 +28,7 @@ function toPayload(values: BannerFormValues): BannerPayload {
   if (!position || !getBannerDestinationType(values)) throw new Error('Invalid banner destination or position')
   const replacementImage = values.image.files[0]
   return {
+    country_id: values.countryId ?? null,
     title: values.title,
     platform: values.platform,
     position,
@@ -66,7 +67,7 @@ export function BannerDrawer({ open, mode, bannerId, onOpenChange }: BannerDrawe
     try {
       if (mode === 'create') {
         await createBanner.mutateAsync(toPayload(values))
-        methods.reset(EMPTY_BANNER_FORM_VALUES)
+        methods.reset({ ...EMPTY_BANNER_FORM_VALUES, countryId: values.countryId })
         if (intent === 'create-another') {
           window.requestAnimationFrame(() => methods.setFocus('title.ar'))
           return
@@ -77,6 +78,7 @@ export function BannerDrawer({ open, mode, bannerId, onOpenChange }: BannerDrawe
 
       const response = await updateBanner.mutateAsync(toPayload(values))
       methods.reset({
+        countryId: response.data.country_id ?? null,
         title: { ...response.data.title },
         platform: response.data.platform,
         position: response.data.position ?? '',

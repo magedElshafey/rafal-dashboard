@@ -14,6 +14,7 @@ type Messages = {
 
 export function createCategorySchema(mode: 'create' | 'edit', hasExistingImage: boolean, messages: Messages) {
   return yup.object<CategoryFormValues>({
+    countryId: yup.number().nullable().defined(),
     parent_id: yup.number().nullable().defined(),
     name: yup.object({
       ar: yup.string().trim().required(messages.nameArRequired),

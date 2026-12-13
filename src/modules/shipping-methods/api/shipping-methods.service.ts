@@ -17,15 +17,18 @@ import {
 import { toApiBoolean } from '@/utils/api/serialize-api-boolean'
 import { $http } from '@/utils/http'
 
-function assertPickupPrice(payload: { isPickup?: boolean; price?: number }) {
-  if (payload.isPickup === true && payload.price !== 0) {
+function assertPickupPrice(payload: { isPickup?: boolean; price?: string | number }) {
+  if (payload.isPickup === true && Number(payload.price) !== 0) {
     throw new Error('Pickup shipping methods must include a zero price')
   }
 }
 
 export function serializeShippingMethodCreate(payload: ShippingMethodCreatePayload) {
   assertPickupPrice(payload)
+  if (!Number.isSafeInteger(payload.countryId) || Number(payload.countryId) <= 0)
+    throw new Error('Shipping country is required')
   const body = new FormData()
+  body.set('country_id', String(payload.countryId))
   body.set('code', payload.code.trim())
   body.set('name[ar]', payload.name.ar.trim())
   body.set('name[en]', payload.name.en.trim())
@@ -40,7 +43,12 @@ export function serializeShippingMethodCreate(payload: ShippingMethodCreatePaylo
 
 export function serializeShippingMethodUpdate(payload: ShippingMethodUpdatePayload) {
   assertPickupPrice(payload)
+  if (payload.countryId !== undefined && (!Number.isSafeInteger(payload.countryId) || Number(payload.countryId) <= 0))
+    throw new Error('Shipping country is invalid')
+  if (payload.countryId !== undefined && payload.price === undefined)
+    throw new Error('A new country requires a new price')
   const body = new FormData()
+  if (payload.countryId !== undefined) body.set('country_id', String(payload.countryId))
   if (payload.code !== undefined) body.set('code', payload.code.trim())
   if (payload.nameAr !== undefined) body.set('name[ar]', payload.nameAr.trim())
   if (payload.nameEn !== undefined) body.set('name[en]', payload.nameEn.trim())
@@ -54,14 +62,16 @@ export function serializeShippingMethodUpdate(payload: ShippingMethodUpdatePaylo
 }
 
 export function normalizeShippingMethod(raw: RawShippingMethod): ShippingMethod {
-  const price = Number(raw.price)
-  if (!Number.isFinite(price)) throw new Error('Shipping method price is unavailable')
+  if (typeof raw.price !== 'string' && typeof raw.price !== 'number')
+    throw new Error('Shipping method price is unavailable')
   return {
     id: raw.id,
+    ...(raw.country_id !== undefined ? { countryId: raw.country_id } : {}),
+    ...(raw.currency !== undefined ? { currency: raw.currency } : {}),
     code: raw.code,
     name: { ...raw.name },
     etaLabel: { ...raw.eta_label },
-    price,
+    price: String(raw.price),
     isPickup: raw.is_pickup,
     isActive: raw.is_active,
     sortOrder: raw.sort_order,
@@ -79,13 +89,14 @@ const shippingMethodsHttpTransport = {
     page: number,
     signal?: AbortSignal,
     filters: ShippingMethodsFilters = emptyShippingMethodsFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ) {
     return (
       await $http.get<ShippingMethodsIndexResponse>({
         url: '/dashboard/shipping-methods',
         ...countryRequest(countryCode),
-        query: { ...serializeShippingMethodsFilters(filters), page },
+        query: { ...serializeShippingMethodsFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })
@@ -143,9 +154,10 @@ export const shippingMethodsService = {
     page: number,
     signal?: AbortSignal,
     filters: ShippingMethodsFilters = emptyShippingMethodsFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<ShippingMethod>> {
-    const response = await shippingMethodsHttpTransport.list(page, signal, filters, countryCode)
+    const response = await shippingMethodsHttpTransport.list(page, signal, filters, countryCode, countryId)
     const items = response.data.map(normalizeShippingMethod)
     return {
       items,

@@ -1,5 +1,4 @@
 import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -25,10 +24,6 @@ type Props = {
 
 export function ShippingMethodsList({ shippingMethods, onEdit, onDelete, actionsDisabled = false }: Props) {
   const { t, i18n } = useTranslation()
-  const numberFormatter = useMemo(
-    () => new Intl.NumberFormat(i18n.language.startsWith('ar') ? 'ar' : 'en', { maximumFractionDigits: 20 }),
-    [i18n.language]
-  )
   const columns = [
     { id: 'method', header: t('shippingMethods.fields.method') },
     { id: 'code', header: t('shippingMethods.fields.code'), className: 'w-32' },
@@ -73,7 +68,9 @@ export function ShippingMethodsList({ shippingMethods, onEdit, onDelete, actions
                     {etaLabel}
                   </bdi>
                 </ResponsiveDataTableCell>
-                <ResponsiveDataTableCell>{numberFormatter.format(method.price)}</ResponsiveDataTableCell>
+                <ResponsiveDataTableCell>
+                  {method.price} {method.currency?.code}
+                </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>{type(method)}</ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>{method.sortOrder}</ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>{status(method)}</ResponsiveDataTableCell>
@@ -120,7 +117,7 @@ export function ShippingMethodsList({ shippingMethods, onEdit, onDelete, actions
                     <bdi dir="auto">{etaLabel}</bdi>
                   </ResponsiveDataFact>
                   <ResponsiveDataFact label={t('shippingMethods.fields.price')}>
-                    {numberFormatter.format(method.price)}
+                    {method.price} {method.currency?.code}
                   </ResponsiveDataFact>
                   <ResponsiveDataFact label={t('shippingMethods.fields.type')}>{type(method)}</ResponsiveDataFact>
                   <ResponsiveDataFact label={t('shippingMethods.fields.sortOrder')}>

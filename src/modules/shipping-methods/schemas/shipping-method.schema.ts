@@ -11,14 +11,8 @@ export type ShippingMethodValidationMessages = {
 }
 
 export function createShippingMethodSchema(mode: 'create' | 'edit', messages: ShippingMethodValidationMessages) {
-  const numberField = yup
-    .number()
-    .transform((value, originalValue) => (originalValue === '' ? Number.NaN : value))
-    .typeError(messages.validNumber)
-    .required(messages.required)
-    .test('finite', messages.validNumber, Number.isFinite)
-
   return yup.object<ShippingMethodFormValues>({
+    countryId: yup.number().positive().required(messages.required),
     code: yup.string().trim().required(messages.required),
     name: yup.object({
       ar: yup.string().trim().required(messages.required),
@@ -28,9 +22,13 @@ export function createShippingMethodSchema(mode: 'create' | 'edit', messages: Sh
       ar: yup.string().trim().required(messages.required),
       en: yup.string().trim().defined(),
     }),
-    price: numberField.min(0, messages.nonNegative).test('pickup-price', messages.pickupPriceZero, function (value) {
-      return !this.parent.isPickup || value === 0
-    }),
+    price: yup
+      .mixed<string | number>()
+      .required(messages.required)
+      .test('money', messages.validNumber, (value) => value !== '' && /^\d+(?:\.\d+)?$/.test(String(value)))
+      .test('pickup-price', messages.pickupPriceZero, function (value) {
+        return !this.parent.isPickup || Number(value) === 0
+      }),
     isPickup: yup.boolean().defined(),
     isActive: yup.boolean().defined(),
     sortOrder: yup

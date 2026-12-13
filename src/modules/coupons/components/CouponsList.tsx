@@ -48,8 +48,9 @@ export function CouponsList({ coupons, onEdit, onDelete, actionsDisabled = false
   ]
   const discount = (coupon: Coupon) => (
     <span>
-      {numberFormatter.format(coupon.value)}
-      {coupon.type === 'percent' ? '%' : ''}
+      {coupon.type === 'percent'
+        ? `${numberFormatter.format(Number(coupon.value))}%`
+        : `${coupon.value} ${coupon.currency?.code ?? ''}`}
       <span className="ms-1 text-xs text-muted-foreground">{t(`coupons.types.${coupon.type}`)}</span>
     </span>
   )

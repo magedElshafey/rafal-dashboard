@@ -10,6 +10,7 @@ type Messages = {
 
 export function createRegionSchema(messages: Messages) {
   return yup.object<RegionFormValues>({
+    countryId: yup.number().nullable().default(null),
     name: yup.object({
       ar: yup.string().trim().required(messages.nameArRequired),
       en: yup.string().trim().required(messages.nameEnRequired),

@@ -10,10 +10,12 @@ import { createTestimonialSchema } from '@/modules/testimonials/schemas/testimon
 import type { Testimonial, TestimonialFormValues } from '@/modules/testimonials/types/testimonial.types'
 import { getLocalizedTestimonialValue } from '@/modules/testimonials/utils/testimonial.utils'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
 
 export type TestimonialSubmitIntent = 'create' | 'create-another' | 'edit'
 
 export const EMPTY_TESTIMONIAL_FORM_VALUES: TestimonialFormValues = {
+  countryId: null,
   name: { ar: '', en: '' },
   title: { ar: '', en: '' },
   comment: { ar: '', en: '' },
@@ -72,6 +74,7 @@ export function TestimonialForm({
       await onSubmit(values, intent, methods)
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
+        country_id: 'countryId',
         'name.ar': 'name.ar',
         'name[ar]': 'name.ar',
         'name.en': 'name.en',
@@ -105,6 +108,7 @@ export function TestimonialForm({
       onFormStateChange={onFormStateChange}
       onSubmit={handleSubmit}
     >
+      <CountryOwnershipField disabled={isSubmitting} defaultToSelected={mode === 'create'} />
       <section
         className="space-y-5 rounded-2xl border border-border bg-surface p-5"
         aria-labelledby="testimonial-basic-title"

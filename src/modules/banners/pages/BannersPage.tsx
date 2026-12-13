@@ -3,6 +3,7 @@ import { ImageIcon, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import FiltersWrapper from '@/components/filters/FiltersWrapper'
+import { ContentListScopeToggle } from '@/modules/countries/ContentListScopeToggle'
 import DeleteAlert, { type DeleteAlertRef } from '@/components/shared/DeleteAlert'
 import { ResponsiveDataLayout } from '@/components/shared/data-display/ResponsiveDataLayout'
 import { DashboardPageHeader } from '@/components/shared/dashboard/atoms/DashboardPageHeader'
@@ -93,6 +94,7 @@ function BannersContent() {
   return (
     <main className="min-w-0 space-y-4">
       <DashboardPageHeader title={t('banners.title')} actions={createButton} />
+      <ContentListScopeToggle />
       <FiltersWrapper
         showSearch={false}
         filterNames={bannerFilterNames}

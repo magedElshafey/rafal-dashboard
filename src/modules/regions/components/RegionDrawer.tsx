@@ -18,6 +18,7 @@ const FORM_ID = 'region-form'
 
 function toFormValues(region: Region): RegionFormValues {
   return {
+    countryId: region.country_id ?? null,
     name: { ...region.name },
     code: region.code ?? '',
     sortOrder: region.sort_order,
@@ -49,7 +50,7 @@ export function RegionDrawer({ open, mode, region, onOpenChange }: Props) {
     try {
       if (mode === 'create') {
         await createRegion.mutateAsync(values)
-        methods.reset(EMPTY_REGION_FORM_VALUES)
+        methods.reset({ ...EMPTY_REGION_FORM_VALUES, countryId: values.countryId })
         if (intent === 'create-another') window.requestAnimationFrame(() => methods.setFocus('name.ar'))
         else onOpenChange(false)
       } else {
@@ -79,6 +80,7 @@ export function RegionDrawer({ open, mode, region, onOpenChange }: Props) {
     >
       {isReady ? (
         <RegionForm
+          mode={mode}
           key={`${mode}-${region?.id ?? 'new'}-${open}`}
           formId={FORM_ID}
           initialValues={initialValues}

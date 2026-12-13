@@ -49,7 +49,7 @@ describe('shippingMethodsService', () => {
       code: 'standard',
       name: rawMethod.name,
       etaLabel: rawMethod.eta_label,
-      price: 25,
+      price: '25.00',
       isPickup: false,
       isActive: true,
       sortOrder: -1,
@@ -84,6 +84,7 @@ describe('shippingMethodsService', () => {
 
   it('serializes exact Create FormData keys with trimmed text and shared boolean values', () => {
     const body = serializeShippingMethodCreate({
+      countryId: 1,
       code: ' standard ',
       name: { ar: ' شحن عادي ', en: ' Standard Shipping ' },
       etaLabel: rawMethod.eta_label,
@@ -93,6 +94,7 @@ describe('shippingMethodsService', () => {
       sortOrder: 0,
     })
     expect([...body.entries()]).toEqual([
+      ['country_id', '1'],
       ['code', 'standard'],
       ['name[ar]', 'شحن عادي'],
       ['name[en]', 'Standard Shipping'],
@@ -131,6 +133,7 @@ describe('shippingMethodsService', () => {
     expect(() => serializeShippingMethodUpdate({ isPickup: true })).toThrow()
     expect(() =>
       serializeShippingMethodCreate({
+        countryId: 1,
         code: 'pickup',
         name: { ar: 'استلام', en: 'Pickup' },
         etaLabel: { ar: 'جاهز للاستلام', en: 'Ready for pickup' },
@@ -147,6 +150,7 @@ describe('shippingMethodsService', () => {
     httpMocks.put.mockResolvedValue({ data: { success: true, message: 'updated', data: rawMethod } })
     httpMocks.delete.mockResolvedValue({ data: { success: true, message: 'deleted' } })
     await shippingMethodsService.create({
+      countryId: 1,
       code: 'standard',
       name: rawMethod.name,
       etaLabel: rawMethod.eta_label,

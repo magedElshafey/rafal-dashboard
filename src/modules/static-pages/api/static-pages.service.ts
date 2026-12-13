@@ -36,6 +36,8 @@ function requireStaticPageSlug(value: string): string {
 export function normalizeStaticPage(raw: RawStaticPage): StaticPage {
   return {
     id: normalizeId(raw.id),
+    countryId: raw.country_id ?? null,
+    country: raw.country ?? null,
     slug: raw.slug,
     title: {
       ar: typeof raw.title.ar === 'string' ? raw.title.ar : null,
@@ -54,6 +56,8 @@ export function normalizeStaticPage(raw: RawStaticPage): StaticPage {
 
 export function serializeStaticPageCreate(payload: StaticPageCreatePayload): FormData {
   const body = new FormData()
+  if (payload.countryId !== undefined)
+    body.set('country_id', payload.countryId === null ? '' : String(payload.countryId))
   body.set('slug', requireNormalizedSlug(payload.slug))
   body.set('title[ar]', payload.title.ar.trim())
   body.set('title[en]', payload.title.en.trim())
@@ -65,6 +69,8 @@ export function serializeStaticPageCreate(payload: StaticPageCreatePayload): For
 
 export function serializeStaticPageUpdate(payload: StaticPageUpdatePayload): FormData {
   const body = new FormData()
+  if (payload.countryId !== undefined)
+    body.set('country_id', payload.countryId === null ? '' : String(payload.countryId))
   body.set('slug', requireStaticPageSlug(payload.slug))
   body.set('title[ar]', payload.title.ar.trim())
   body.set('title[en]', payload.title.en.trim())
@@ -79,13 +85,14 @@ export const staticPagesService = {
     page: number,
     signal?: AbortSignal,
     filters: PagesFilters = emptyPagesFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<StaticPage>> {
     const response = (
       await $http.get<StaticPagesIndexResponse>({
         url: '/dashboard/pages',
         ...countryRequest(countryCode),
-        query: { ...serializePagesFilters(filters), page },
+        query: { ...serializePagesFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })
