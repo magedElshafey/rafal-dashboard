@@ -20,7 +20,7 @@ const responseSchema = z.object({
       product: z.object({
         id,
         sku: z.string(),
-        name: z.object({ ar: z.string(), en: z.string() }),
+        name: z.object({ ar: z.string(), en: z.string().default('') }),
         is_active: z.boolean(),
       }),
       variant: z.object({
@@ -73,7 +73,13 @@ export function parseInventoryResponse(value: unknown): InventoryPage {
 }
 
 export const inventoryService = {
-  async list(warehouseId: number, page: number, signal?: AbortSignal, filters: Partial<InventoryFilters> = {}, countryCode?: string): Promise<InventoryPage> {
+  async list(
+    warehouseId: number,
+    page: number,
+    signal?: AbortSignal,
+    filters: Partial<InventoryFilters> = {},
+    countryCode?: string
+  ): Promise<InventoryPage> {
     id.parse(warehouseId)
     id.parse(page)
     const response = await $http.get<unknown>({

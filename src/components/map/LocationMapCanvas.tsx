@@ -82,11 +82,17 @@ export default function LocationMapCanvas({
       return
     }
 
-    const map = new Map({
-      container: containerRef.current,
-      style: styleUrl,
-      ...getSaudiArabiaMapOptions(),
-    })
+    let map: Map
+    try {
+      map = new Map({
+        container: containerRef.current,
+        style: styleUrl,
+        ...getSaudiArabiaMapOptions(),
+      })
+    } catch {
+      callbacksRef.current.onError()
+      return
+    }
     mapRef.current = map
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
 

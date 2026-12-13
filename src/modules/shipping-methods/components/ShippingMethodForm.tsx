@@ -178,6 +178,7 @@ export function ShippingMethodForm({
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <ContentLanguageFields
+            englishRequired={mode === 'create'}
             arabic={
               <FormInput
                 name="name.ar"
@@ -188,7 +189,13 @@ export function ShippingMethodForm({
               />
             }
             english={
-              <FormInput name="name.en" label={t('shippingMethods.fields.nameEn')} dir="ltr" disabled={isSubmitting} />
+              <FormInput
+                name="name.en"
+                label={t('shippingMethods.fields.nameEn')}
+                dir="ltr"
+                required={mode === 'create'}
+                disabled={isSubmitting}
+              />
             }
           />
         </div>
@@ -203,6 +210,7 @@ export function ShippingMethodForm({
         </h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <ContentLanguageFields
+            englishRequired={mode === 'create'}
             arabic={
               <FormInput
                 name="etaLabel.ar"
@@ -215,6 +223,7 @@ export function ShippingMethodForm({
             english={
               <FormInput
                 name="etaLabel.en"
+                required={mode === 'create'}
                 label={t('shippingMethods.fields.etaLabelEn')}
                 dir="ltr"
                 disabled={isSubmitting}
@@ -246,7 +255,7 @@ export function ShippingMethodForm({
             name="sortOrder"
             label={t('shippingMethods.fields.sortOrder')}
             disabled={isSubmitting}
-            required={mode === 'edit'}
+            required
           />
           <div className="pt-8">
             <FormCheckbox name="isActive" label={t('shippingMethods.fields.isActive')} disabled={isSubmitting} />

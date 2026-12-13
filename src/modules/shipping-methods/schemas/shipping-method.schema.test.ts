@@ -13,6 +13,7 @@ const messages = {
 const createSchema = createShippingMethodSchema('create', messages)
 const editSchema = createShippingMethodSchema('edit', messages)
 const valid: ShippingMethodFormValues = {
+  countryId: 1,
   code: 'standard',
   name: { ar: 'عادي', en: 'Standard' },
   etaLabel: { ar: '٣-٥ أيام عمل', en: '3-5 business days' },
@@ -23,17 +24,17 @@ const valid: ShippingMethodFormValues = {
 }
 
 describe('Shipping Method validation', () => {
-  it.each(['code', 'name.ar', 'name.en'])('validates blank %s with optional English', async (path) => {
+  it.each(['code', 'name.ar', 'name.en'])('requires %s on create', async (path) => {
     const next = structuredClone(valid) as Record<string, unknown>
     const [parent, child] = path.split('.')
     if (child) (next[parent] as Record<string, unknown>)[child] = '   '
     else next[parent] = '   '
-    await expect(createSchema.isValid(next)).resolves.toBe(path === 'name.en')
+    await expect(createSchema.isValid(next)).resolves.toBe(false)
   })
 
-  it.each(['ar', 'en'] as const)('validates etaLabel.%s with optional English', async (language) => {
+  it.each(['ar', 'en'] as const)('requires etaLabel.%s on create', async (language) => {
     await expect(createSchema.isValid({ ...valid, etaLabel: { ...valid.etaLabel, [language]: '   ' } })).resolves.toBe(
-      language === 'en'
+      false
     )
   })
 
@@ -48,7 +49,7 @@ describe('Shipping Method validation', () => {
   })
 
   it.each([
-    [null, true],
+    [null, false],
     [0, true],
     [-3, true],
     [4, true],

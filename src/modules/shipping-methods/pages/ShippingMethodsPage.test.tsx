@@ -297,6 +297,8 @@ describe('ShippingMethodsPage', () => {
     )
     expect(create).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByRole('textbox', { name: /^Code/ })).toHaveValue(''))
+    await user.click(screen.getAllByRole('tab', { name: 'Arabic' })[0])
+    await user.click(screen.getAllByRole('tab', { name: 'Arabic' })[1])
     expect(screen.getByRole('textbox', { name: /Arabic Name/ })).toHaveValue('')
     expect(screen.getByRole('textbox', { name: /Arabic ETA label/ })).toHaveValue('')
     await user.click(screen.getAllByRole('tab', { name: 'English' })[1])
@@ -320,10 +322,9 @@ describe('ShippingMethodsPage', () => {
     expect(etaFields).toHaveLength(1)
     expect(etaFields[0]).toHaveAttribute('dir', 'rtl')
     await user.click(screen.getAllByRole('tab', { name: i18n.t('dashboard.content.en') })[1])
-    expect(screen.getByRole('textbox', { name: i18n.t('shippingMethods.fields.etaLabelEn') })).toHaveAttribute(
-      'dir',
-      'ltr'
-    )
+    const englishEta = screen.getByRole('textbox', { name: new RegExp(i18n.t('shippingMethods.fields.etaLabelEn')) })
+    expect(englishEta).toHaveAttribute('dir', 'ltr')
+    expect(englishEta).toBeRequired()
   })
 
   it('creates Pickup with a visible disabled zero price', async () => {
@@ -334,16 +335,17 @@ describe('ShippingMethodsPage', () => {
     await screen.findByText('No shipping methods yet')
     await user.click(screen.getAllByRole('button', { name: 'Create Shipping Method' })[0])
     await fillRequiredCreateFields(user)
-    const price = screen.getByRole('spinbutton', { name: /^Price/ })
+    await user.type(screen.getByRole('spinbutton', { name: /Sort Order/ }), '0')
+    const price = screen.getByRole('textbox', { name: /^Price/ })
     await user.clear(price)
     await user.type(price, '25')
     await user.click(screen.getByRole('switch', { name: 'Pickup from Branch' }))
-    expect(price).toHaveValue(0)
+    expect(price).toHaveValue('0')
     expect(price).toBeDisabled()
     await waitFor(() => expect(screen.getByRole('button', { name: /^Create$/ })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: /^Create$/ }))
     await waitFor(() =>
-      expect(create).toHaveBeenCalledWith(expect.objectContaining({ isPickup: true, price: 0, sortOrder: null }))
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ isPickup: true, price: '0', sortOrder: 0 }))
     )
   })
 

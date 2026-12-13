@@ -82,4 +82,33 @@ describe('LocationMapCanvas configuration', () => {
     expect(mapMocks.instance.flyTo.mock.calls[0][0]).not.toHaveProperty('minZoom')
     expect(mapMocks.instance.flyTo.mock.calls[0][0]).not.toHaveProperty('renderWorldCopies')
   })
+
+  it('reports a WebGL2 initialization failure without changing the location', () => {
+    mapMocks.constructor.mockImplementationOnce(function () {
+      throw new Error('GPUInitializationError')
+    })
+    const onError = vi.fn()
+    const onReady = vi.fn()
+    const onCenterChange = vi.fn()
+    const onBoundaryChange = vi.fn()
+    render(
+      <LocationMapCanvas
+        boundary={[]}
+        center={null}
+        disabled={false}
+        mode="idle"
+        fitRequestKey={0}
+        styleUrl="https://maps.example/style.json"
+        onBoundaryChange={onBoundaryChange}
+        onCenterChange={onCenterChange}
+        onBoundaryComplete={vi.fn()}
+        onReady={onReady}
+        onError={onError}
+      />
+    )
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(onReady).not.toHaveBeenCalled()
+    expect(onCenterChange).not.toHaveBeenCalled()
+    expect(onBoundaryChange).not.toHaveBeenCalled()
+  })
 })

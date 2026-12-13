@@ -495,6 +495,61 @@ describe('products service', () => {
     )
   })
 
+  it('preserves untouched prices on image uploads and serializes complete replacement rows when prices change', () => {
+    const images = [new File(['image'], 'qa.png')]
+    const sa = {
+      country_id: 1,
+      base_price: '21.25',
+      discount_percentage: 10,
+      discount_end_at: '2027-12-31T00:00:00+03:00',
+      personalization_fee: '2.25',
+    }
+    const kw = {
+      country_id: 3,
+      base_price: '1.375',
+      discount_percentage: null,
+      discount_end_at: null,
+      personalization_fee: null,
+    }
+    const prices = [sa, kw]
+    const priceFields = (body: FormData) => Object.fromEntries([...body].filter(([key]) => key.startsWith('prices[')))
+    expect(priceFields(serializeProductUpdate({ images }) as FormData)).toEqual({})
+    const multipart = serializeProductUpdate({ images, prices }) as FormData
+    expect(multipart.getAll('images[]')).toEqual(images)
+    expect(priceFields(multipart)).toEqual({
+      'prices[0][country_id]': '1',
+      'prices[0][base_price]': '21.25',
+      'prices[0][discount_percentage]': '10',
+      'prices[0][discount_end_at]': sa.discount_end_at,
+      'prices[0][personalization_fee]': '2.25',
+      'prices[1][country_id]': '3',
+      'prices[1][base_price]': '1.375',
+    })
+    const cleared = [{ ...sa, discount_percentage: null, discount_end_at: null, personalization_fee: null }, kw]
+    expect(priceFields(serializeProductUpdate({ images, prices: cleared }) as FormData)).toEqual({
+      'prices[0][country_id]': '1',
+      'prices[0][base_price]': '21.25',
+      'prices[1][country_id]': '3',
+      'prices[1][base_price]': '1.375',
+    })
+    expect(serializeProductUpdate({ prices: cleared })).toMatchObject({ prices: cleared })
+  })
+
+  it('keeps KWD precision and omits absent price options on multipart create', () => {
+    const price = {
+      country_id: 3,
+      base_price: '1.125',
+      discount_percentage: null,
+      discount_end_at: null,
+      personalization_fee: null,
+    }
+    const body = serializeProductCreate(createPayload({ prices: [price], images: [new File(['image'], 'qa.png')] }))
+    expect([...body.entries()].filter(([key]) => key.startsWith('prices['))).toEqual([
+      ['prices[0][country_id]', '3'],
+      ['prices[0][base_price]', '1.125'],
+    ])
+  })
+
   it('POSTs the exact multipart Product Create contract with trimmed values and repeated images', async () => {
     const firstImage = new File(['first'], 'first.png', { type: 'image/png' })
     const secondImage = new File(['second'], 'second.jpg', { type: 'image/jpeg' })
@@ -538,7 +593,6 @@ describe('products service', () => {
       ['prices[0][country_id]', '1'],
       ['prices[0][base_price]', '50.25'],
       ['prices[0][discount_percentage]', '10'],
-      ['prices[0][discount_end_at]', 'null'],
       ['prices[0][personalization_fee]', '5.50'],
       ['is_personalizable', '1'],
       ['personalization_max_length', '20'],

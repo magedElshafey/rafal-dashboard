@@ -11,16 +11,17 @@ export type ShippingMethodValidationMessages = {
 }
 
 export function createShippingMethodSchema(mode: 'create' | 'edit', messages: ShippingMethodValidationMessages) {
+  const english = mode === 'create' ? yup.string().trim().required(messages.required) : yup.string().trim().defined()
   return yup.object<ShippingMethodFormValues>({
     countryId: yup.number().positive().required(messages.required),
     code: yup.string().trim().required(messages.required),
     name: yup.object({
       ar: yup.string().trim().required(messages.required),
-      en: yup.string().trim().defined(),
+      en: english,
     }),
     etaLabel: yup.object({
       ar: yup.string().trim().required(messages.required),
-      en: yup.string().trim().defined(),
+      en: english,
     }),
     price: yup
       .mixed<string | number>()
@@ -34,9 +35,7 @@ export function createShippingMethodSchema(mode: 'create' | 'edit', messages: Sh
     sortOrder: yup
       .number()
       .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
-      .nullable()
-      .defined()
-      .integer(messages.integer)
-      .test('required-on-edit', messages.required, (value) => mode === 'create' || value !== null),
+      .required(messages.required)
+      .integer(messages.integer),
   })
 }

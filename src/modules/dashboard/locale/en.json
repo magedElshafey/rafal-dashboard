@@ -90,6 +90,7 @@
       "ar": "Arabic",
       "en": "English",
       "optional": "English is optional. Missing text falls back to Arabic on the storefront.",
+      "englishRequired": "Enter the English translation in the English tab.",
       "artwork": "Without English artwork this banner is hidden in English.",
       "imageEn": "English artwork",
       "removeImageEn": "Remove English artwork",

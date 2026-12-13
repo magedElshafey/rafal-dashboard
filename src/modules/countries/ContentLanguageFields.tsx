@@ -9,10 +9,12 @@ export function ContentLanguageFields({
   arabic,
   english,
   shared = false,
+  englishRequired = false,
 }: {
   arabic: ReactNode
   english: ReactNode
   shared?: boolean
+  englishRequired?: boolean
 }) {
   const { t } = useTranslation()
   const [language, setLanguage] = useState<'ar' | 'en'>('ar')
@@ -46,14 +48,17 @@ export function ContentLanguageFields({
       <div ref={panel} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${language}`}>
         <div hidden={language !== 'ar'} data-content-language="ar" className="space-y-4" dir="rtl">
           {arabic}
+          {englishRequired && <p className="text-sm text-muted-foreground">{t('dashboard.content.englishRequired')}</p>}
         </div>
         <div hidden={language !== 'en'} data-content-language="en" className="space-y-4" dir="ltr">
           <fieldset disabled={shared && !allowed} inert={shared && !allowed} className="space-y-4">
             {english}
           </fieldset>
-          <p className="text-sm text-muted-foreground">
-            {t(shared && !allowed ? 'dashboard.content.forbidden' : 'dashboard.content.optional')}
-          </p>
+          {(!englishRequired || (shared && !allowed)) && (
+            <p className="text-sm text-muted-foreground">
+              {t(shared && !allowed ? 'dashboard.content.forbidden' : 'dashboard.content.optional')}
+            </p>
+          )}
         </div>
       </div>
     </div>

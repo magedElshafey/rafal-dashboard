@@ -1,4 +1,4 @@
-﻿# EPIC-12 integration status — D01 checkpoint
+# EPIC-12 integration status — D01 checkpoint
 
 Updated 2026-12-12. `references/MULTI_COUNTRY_INTEGRATION_GUIDE.pdf` is the approved backend contract and business behavior source, including Section 8 differences. D01 covers country management and country-owned settings; the wider integration remains in progress.
 
@@ -68,3 +68,64 @@ Review package: rafal-dashboard-review-61a3ae4-20261213 under the developer's lo
 - Affiliate isolation (VERIFIED). A selected country with a pending, missing or failed authenticated directory record has a separate query key, disabled reads and a guard against manual unscoped fetches. Export requires the resolved ID in selected-country mode. Unselected lists and exports retain their existing behavior. Summary labels use a consistent returned row currency where available, with the resolved country's currency as the fallback for scoped totals (§4.6). No additional totals-currency field or public-directory fallback was introduced.
 - Cache reconciliation and payouts (VERIFIED within mocked scope). Deferred settings saves and point adjustments completed after a KW-to-AE switch updated the KW cache and invalidated only its history or ledger. The existing scopedKey prefixes and mutation guards required no change. Payout decision tests covered the existing staff authorization, identity, duplicate/uncertain outcome and stale-session guards. No live payout operation was performed.
 - Focused checks: 135 tests passed across 13 files, TypeScript passed in one run, and git diff --check passed. The eight previously reproduced baseline failures and the existing backend/live QA gaps remain recorded above. No build or broader suite was run for this correction.
+
+
+## Round 02 deployed QA follow-up — 2026-12-13
+
+Baseline: `dev` at `ff1798e73e98772a6a002ae12f5f3c35a042778a`. Requests below used the signed-in QA Dashboard and its HTTP client against `https://api.rafal.shop/api/v1`. Directory and inventory captures include page-generated requests. Create comparisons replayed multipart payloads through the deployed client. The frontend corrections are local.
+
+### BUG-02 — Saudi entries in AE and KW directories
+
+The authenticated country directory returned SA = 1, AE = 2 and KW = 3. The region screen sent `GET /dashboard/regions?country_id=2&page=1` with `X-Country: AE` and the equivalent request with ID 3 and header KW. Each returned **200**, 14 rows, all with `country_id: 1`. For both countries, `GET /dashboard/cities?page=1` returned **200** and all 15 first-page cities belonged to those Saudi regions. The warehouse picker uses that city query. Country codes scope the query keys, and the region key also includes the numeric ID. Public `GET /regions` returned 14 rows for SA and zero for AE and KW.
+
+The Dashboard API returned Saudi-owned records with the selected country explicitly supplied. Guide v1.0 distinguishes the country-scoped Storefront directories from Dashboard §4.3, which specifies region ownership but does not promise a Dashboard list filter. No client filter was added. Backend/product QA must confirm the intended administrative directory scope and whether a warehouse may be assigned a city from another country.
+
+### BUG-07 — product create rejected optional discount values
+
+`POST /dashboard/products`, multipart, `X-Country: SA`. The fixture used Saudi category 23, unique product and variant SKUs, an Arabic name, a synthetic PNG, inactive product, cart maximum 1, base prices `1:21.25` and `3:1.125`, variant override `3:1.375`, and warehouse 1 quantity 2. With the absent discount percentage, end date and personalization fee serialized as text `null` on both price rows, Laravel returned **422**. Exact validation messages:
+
+| Field | Backend message |
+| --- | --- |
+| `prices.0.discount_percentage` | يجب أن يكون حقل prices.0.discount_percentage عددًا صحيحًا. |
+| `prices.1.discount_percentage` | يجب أن يكون حقل prices.1.discount_percentage عددًا صحيحًا. |
+| `prices.0.discount_end_at` | يجب أن يكون حقل prices.0.discount_end_at تاريخًا صحيحًا. |
+| `prices.1.discount_end_at` | يجب أن يكون حقل prices.1.discount_end_at تاريخًا صحيحًا. |
+
+Omitting the absent optional price fields returned **201**. A separate detail GET confirmed both exact base prices, the three-decimal override, and quantity 2 in warehouse 1. Product create now omits absent price fields and retains supplied values, including zero. Product, variant and stock travel in one POST, with no secondary client write. The fixture's stock, variant and product were deleted in dependency order (all **200**). Product detail then returned **404** and the fixture SKU search returned no matching product. Recheck the create form after deployment.
+
+#### BUG-07 follow-up — multipart Product Update with a PNG
+
+Guide v1.0 §4.2 defines `prices` as optional on update and a complete replacement when present. Authenticated QA used `PUT /dashboard/products/{fixture}` with `images[]` and a separate detail GET after each write.
+
+| Update | HTTP | Persisted result |
+| --- | --- | --- |
+| Upload image, omit entire `prices` array | 200 | Both SA and KW rows retained their original values. |
+| Change KW base price, send optional KW fields as literal `"null"` | 422 | Laravel rejected `prices.1.discount_percentage` (integer), `discount_end_at` (date) and `personalization_fee` (number). Both prices remained unchanged. |
+| Submit both rows, omit absent KW optionals | 200 | KW changed from `1.125` to `1.375`. SA retained base `21.25`, discount 10, its original expiry and fee `2.25`. |
+| Clear existing SA optionals by omitting them in the submitted SA row | 200 | SA discount, expiry and fee read back as null. Both countries remained. Restoring the populated row via JSON and then sending empty multipart values independently produced the same clear. |
+| Submit KW as the only replacement row | 200 | Only KW remained. |
+
+The multipart serializer omits null optional fields within complete price rows. Image-only edits omit the entire array, and JSON updates retain native nulls. A distinct PNG changed the image ID while preserving the corrected prices. The detail response showed one image before and one after; append-versus-replace media behavior remains a separate QA question. Both disposable products were deleted and subsequent detail reads returned 404.
+
+### BUG-05 — inventory HTTP 200 rejected by the frontend parser
+
+With `X-Country: AE`, warehouse 1 was listed and `GET /dashboard/warehouses/1` returned **200** with city ID 3. `GET /dashboard/warehouse-stocks?warehouse_id=1&page=1` returned **200**, 15 of 27 rows, all 15 for warehouse 1. A product name contained only `ar`. The parser required a string `en` on every row, so it rejected the entire page and showed retry. The parser now accepts absent English and supplies the empty translation expected by the existing localized display. Regression tests cover missing English alongside stock identity and quantity checks. The QA account can read warehouse 1 under AE; the warehouse response carries no ownership field. Backend/product QA must confirm business eligibility independently. Recheck inventory rendering after deployment.
+
+### BUG-03 — shipping create requires English and display order
+
+`POST /dashboard/shipping-methods`, multipart, `X-Country: SA`, `country_id=1`. Comparisons used a unique code, Arabic name and ETA, price zero, inactive delivery, pickup off and display order zero. Sending both English fields blank and omitting both produced the same **422** errors:
+
+| Field | Backend message |
+| --- | --- |
+| `name.en` | حقل الاسم (بالإنجليزية) مطلوب. |
+| `eta_label.en` | حقل مدة التوصيل (بالإنجليزية) مطلوب. |
+
+Omitting display order also produced `sort_order: حقل ترتيب العرض مطلوب.` With both English fields supplied and display order zero, create returned **201**. The fixture was deleted (**200**) and was absent from the follow-up list. The create form now requires both translations and display order and directs Arabic-tab users to the English fields. Guide v1.0 §4.3 specifies shipping country/price behavior and is silent on these translation fields. The deployed validator conflicts with the historical optional-English requirement. Recheck Arabic-only validation and bilingual creation after deployment.
+
+### BUG-06 — WebGL2 city dialog crash
+
+MapLibre can throw during construction before its error listener is registered. The canvas now routes this failure to the editor's existing localized retry and Advanced Coordinates controls. Manual coordinates use the same geographic validation. Focused tests cover successful initialization, constructor failure without coordinate writes, and editor recovery. A GPU-disabled browser smoke check on the released change remains open.
+
+### Verification
+
+175 focused tests passed, including the three shipping create-page cases selected from the page suite. TypeScript, changed-source formatting, changed-file ESLint, Git whitespace checks and the production build passed. Vite reported chunks over 500 kB. All successful disposable writes were cleaned up. The remaining release checks are post-deployment UI smoke and the two backend ownership/scope decisions above.

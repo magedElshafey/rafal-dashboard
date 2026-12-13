@@ -89,12 +89,9 @@ function appendProductPrice(
 ) {
   body.set(`${prefix}[country_id]`, String(price.country_id))
   body.set(`${prefix}[base_price]`, price.base_price)
-  body.set(
-    `${prefix}[discount_percentage]`,
-    price.discount_percentage === null ? 'null' : String(price.discount_percentage)
-  )
-  body.set(`${prefix}[discount_end_at]`, price.discount_end_at ?? 'null')
-  body.set(`${prefix}[personalization_fee]`, price.personalization_fee ?? 'null')
+  appendOptional(body, `${prefix}[discount_percentage]`, price.discount_percentage)
+  appendOptional(body, `${prefix}[discount_end_at]`, price.discount_end_at)
+  appendOptional(body, `${prefix}[personalization_fee]`, price.personalization_fee)
 }
 
 export function formatProductDateTime(value: string | null) {
@@ -247,6 +244,7 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
   appendPartial(body, 'name[en]', payload.name?.en === null ? null : payload.name?.en?.trim())
   appendPartial(body, 'description[ar]', payload.description?.ar === null ? null : payload.description?.ar?.trim())
   appendPartial(body, 'description[en]', payload.description?.en === null ? null : payload.description?.en?.trim())
+  // Laravel replaces the supplied rows. An omitted optional field in a replacement row becomes null.
   payload.prices?.forEach((price, index) => appendProductPrice(body, `prices[${index}]`, price))
   if (payload.isPersonalizable !== undefined)
     body.set('is_personalizable', String(toApiBoolean(payload.isPersonalizable)))
