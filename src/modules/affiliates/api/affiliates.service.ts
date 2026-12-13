@@ -206,9 +206,9 @@ export const affiliatesService = {
       applicationId: raw.application_id,
       lastLoginAt: raw.last_login_at,
       termsAcceptedAt: raw.terms_accepted_at,
-      pending: raw.pending,
-      approvedUnpaid: raw.approved_unpaid,
-      paid: raw.paid,
+      pending: raw.balances === undefined ? raw.pending : raw.balances?.pending,
+      approvedUnpaid: raw.balances === undefined ? raw.approved_unpaid : raw.balances?.approved,
+      paid: raw.balances === undefined ? raw.paid : raw.balances?.paid,
       orders: raw.orders,
       payouts: raw.payouts,
     }

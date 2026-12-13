@@ -51,12 +51,17 @@ export function ContentLanguageFields({
           {englishRequired && <p className="text-sm text-muted-foreground">{t('dashboard.content.englishRequired')}</p>}
         </div>
         <div hidden={language !== 'en'} data-content-language="en" className="space-y-4" dir="ltr">
-          <fieldset disabled={shared && !allowed} inert={shared && !allowed} className="space-y-4">
+          <fieldset
+            disabled={shared && !allowed}
+            inert={shared && !allowed}
+            aria-describedby={shared && !allowed ? `${id}-permission` : undefined}
+            className="space-y-4"
+          >
             {english}
           </fieldset>
           {(!englishRequired || (shared && !allowed)) && (
-            <p className="text-sm text-muted-foreground">
-              {t(shared && !allowed ? 'dashboard.content.forbidden' : 'dashboard.content.optional')}
+            <p id={`${id}-permission`} className="text-sm text-muted-foreground">
+              {t(shared && !allowed ? 'dashboard.content.translationPermission' : 'dashboard.content.optional')}
             </p>
           )}
         </div>

@@ -23,11 +23,13 @@ export function useDashboardCountryRecord(enabled = true) {
 
 // A missing selected country must never share a key or request with the global list.
 export function useDashboardCountryScope(enabled = true) {
-  const { code, country, isError } = useDashboardCountryRecord(enabled)
+  const { code, country, isError, isPending, refetch } = useDashboardCountryRecord(enabled)
   const resolved = !code || (!!country && !isError)
   return {
     country: resolved ? country : undefined,
     resolved,
+    pending: Boolean(code) && isPending,
+    retryDirectory: refetch,
     key: code ? [code, resolved ? country?.id : null] : [],
     requestIds(): [] | [number] {
       if (!resolved) throw new Error('Country directory is unavailable')

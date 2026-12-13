@@ -180,7 +180,10 @@ describe('Affiliates page', () => {
       vat_rate: null,
       languages: ['en', 'ar'],
     })
+    expect(screen.getByTestId('query-loading-state')).toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('affiliates.total', { count: 0 }))).not.toBeInTheDocument()
     await waitFor(() => expect(client.getQueryData(dashboardCountryRecordsKey)).toEqual([]))
+    expect(await screen.findByTestId('query-state-loading-error')).toBeInTheDocument()
     expect(directory).toHaveBeenCalledOnce()
     const button = screen.getByRole('button', { name: 'Export CSV' })
     expect(button).toBeDisabled()

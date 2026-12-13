@@ -61,6 +61,11 @@ function LoyaltyPreviewCard() {
     () => new Intl.NumberFormat(locale, { maximumFractionDigits: country?.currency_decimals ?? 2 }),
     [locale, country]
   )
+  const decimals = country?.currency_decimals ?? 2
+  const money = useMemo(
+    () => new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
+    [locale, decimals]
+  )
 
   return (
     <DashboardCard padding="lg" className="space-y-2" aria-live="polite">
@@ -69,9 +74,9 @@ function LoyaltyPreviewCard() {
         <p className="text-sm text-foreground">
           {t('loyalty.preview.example', {
             currency: country?.currency,
-            order: number.format(LOYALTY_PREVIEW_ORDER_AMOUNT),
+            order: money.format(LOYALTY_PREVIEW_ORDER_AMOUNT),
             points: number.format(preview.points),
-            value: number.format(preview.value),
+            value: money.format(preview.value),
             percent: number.format(preview.returnPercent),
           })}
         </p>

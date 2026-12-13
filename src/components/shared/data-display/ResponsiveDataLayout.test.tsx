@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import '@/config/i18'
 
 import {
   ResponsiveDataDesktop,
@@ -13,6 +14,36 @@ import {
 } from './ResponsiveDataLayout'
 
 describe('ResponsiveDataLayout', () => {
+  it('makes an overflowing table keyboard reachable using its accessible name', () => {
+    let measure = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+    try {
+      render(
+        <ResponsiveDataTable aria-label="Inventory" columns={[]}>
+          {null}
+        </ResponsiveDataTable>
+      )
+      const wrapper = screen.getByRole('table', { name: 'Inventory' }).parentElement!
+      Object.defineProperty(wrapper, 'scrollWidth', { value: 800 })
+      Object.defineProperty(wrapper, 'clientWidth', { value: 400, configurable: true })
+      act(measure)
+      expect(screen.getByRole('region', { name: 'Inventory' })).toHaveAttribute('tabindex', '0')
+      Object.defineProperty(wrapper, 'clientWidth', { value: 800 })
+      act(measure)
+      expect(wrapper).not.toHaveAttribute('tabindex')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   it('provides feature-agnostic semantic desktop and mobile slots at the lg breakpoint', () => {
     const { container } = render(
       <div dir="rtl">

@@ -290,6 +290,15 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
     http.get.mockResolvedValue(ok(raw))
     await expect(affiliatesService.show(2)).rejects.toThrow('identity')
   })
+
+  it('reads detail balances without substituting list values for null or missing amounts', async () => {
+    http.get.mockResolvedValue(ok({ ...raw, currency: 'KWD', balances: { pending: '0.000', approved: null } }))
+    expect(await affiliatesService.show(1)).toMatchObject({
+      pending: '0.000',
+      approvedUnpaid: null,
+      paid: undefined,
+    })
+  })
   it('preserves an active status reason and accepts nullable detail fields and empty histories', async () => {
     http.get.mockResolvedValue(
       ok({

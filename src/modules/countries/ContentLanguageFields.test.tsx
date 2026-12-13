@@ -27,6 +27,7 @@ it('requires exact translation permission, preserves both values across keyboard
   )
   fireEvent.click(screen.getByRole('tab', { name: 'English' }))
   expect(screen.getByRole('textbox', { name: 'English title' })).toBeDisabled()
+  expect(screen.getByText(i18n.t('dashboard.content.translationPermission'))).toBeVisible()
   expect(screen.getByRole('textbox', { name: 'English title' })).toHaveValue('Saved English')
   act(() => useAuth.setState({ effectivePermissions: ['translations.manage'] }))
   expect(screen.getByRole('textbox', { name: 'English title' })).toBeEnabled()

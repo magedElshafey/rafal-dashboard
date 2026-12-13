@@ -1,5 +1,6 @@
 {
   "dashboard": {
+    "scrollTable": "Scrollable table",
     "countryManagement": {
       "nameAr": "Arabic name",
       "nameEn": "English name",
@@ -91,6 +92,7 @@
       "en": "English",
       "optional": "English is optional. Missing text falls back to Arabic on the storefront.",
       "englishRequired": "Enter the English translation in the English tab.",
+      "translationPermission": "You can save the Arabic text. Ask a staff member with translation management permission to add the English text.",
       "artwork": "Without English artwork this banner is hidden in English.",
       "imageEn": "English artwork",
       "removeImageEn": "Remove English artwork",

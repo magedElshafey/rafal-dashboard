@@ -53,6 +53,7 @@ export const affiliateDetailSchema = affiliateSchema.extend({
   application_id: id.nullish(),
   last_login_at: z.string().nullish(),
   terms_accepted_at: z.string().nullish(),
+  balances: z.object({ pending: optionalMoney, approved: optionalMoney, paid: optionalMoney }).nullish(),
   pending: optionalMoney,
   approved_unpaid: optionalMoney,
   paid: optionalMoney,

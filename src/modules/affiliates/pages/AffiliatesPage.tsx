@@ -27,7 +27,7 @@ import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
 
 function AffiliatesContent() {
-  const { country } = useDashboardCountryScope()
+  const { country, resolved, pending, retryDirectory } = useDashboardCountryScope()
   const canManage = useAffiliateAccess('manage')
   const { t } = useTranslation()
   const { forwardQuery } = useQuery()
@@ -55,7 +55,11 @@ function AffiliatesContent() {
   const listHeader = (
     <div className="min-w-0">
       <h2 className="font-semibold text-foreground">{t('affiliates.listTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('affiliates.total', { count: total })}</p>
+      {query.data ? (
+        <p className="text-sm text-muted-foreground">{t('affiliates.total', { count: total })}</p>
+      ) : (
+        <Skeleton aria-hidden="true" className="h-5 w-20" />
+      )}
     </div>
   )
   const loadingSurface = (
@@ -95,13 +99,13 @@ function AffiliatesContent() {
 
       <QueryStateBoundary
         loadingFallback={loadingSurface}
-        isLoading={query.isLoading}
-        isLoadingError={query.isError && !query.data}
+        isLoading={pending || query.isLoading}
+        isLoadingError={!resolved || (query.isError && !query.data)}
         isRefetchError={query.isRefetchError && !query.isFetchNextPageError}
         isPaused={query.isPaused}
         isFetching={query.isFetching}
         hasData={Boolean(query.data)}
-        onRetry={query.refetch}
+        onRetry={resolved ? query.refetch : retryDirectory}
       >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t('affiliates.summary.title')}>
           {(['pending', 'approved_unpaid', 'paid_this_month', 'open_requests'] as const).map((field) => (

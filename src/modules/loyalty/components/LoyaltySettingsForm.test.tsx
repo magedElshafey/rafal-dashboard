@@ -1,6 +1,7 @@
+const country = vi.hoisted(() => ({ currency: 'SAR', currency_decimals: 2 }))
 vi.mock('@/modules/countries/dashboard-country', async (original) => ({
   ...(await original<typeof import('@/modules/countries/dashboard-country')>()),
-  useDashboardCountry: () => ({ currency: 'SAR', currency_decimals: 2 }),
+  useDashboardCountry: () => country,
 }))
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -39,6 +40,7 @@ const initialSettings: LoyaltySettings = {
 
 describe('LoyaltySettingsForm', () => {
   beforeEach(async () => {
+    Object.assign(country, { currency: 'SAR', currency_decimals: 2 })
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -55,13 +57,16 @@ describe('LoyaltySettingsForm', () => {
   })
 
   it('shows the documented preview and confirms disabling before sending confirm_disable', async () => {
+    Object.assign(country, { currency: 'KWD', currency_decimals: 3 })
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue({ ...settings, versionId: 28, isEnabled: false })
     render(
       <LoyaltySettingsForm settings={settings} isSubmitting={false} onSubmit={onSubmit} onReloadConflict={vi.fn()} />
     )
 
-    expect(screen.getByText(/500 SAR earns 50 points worth 2.5 SAR \(0.5% return\)/)).toBeInTheDocument()
+    expect(
+      screen.getByText('An order of 500.000 KWD earns 50 points worth 2.500 KWD (0.5% return).')
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: 'Enable loyalty programme' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
