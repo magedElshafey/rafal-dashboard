@@ -99,11 +99,21 @@ export const affiliatesService = {
       .parse(response.data)
     return withAffiliateMessage(settingsData(parsed.data), parsed.message)
   },
-  async list(page: number, signal?: AbortSignal, filters: AffiliateFilters = emptyAffiliateFilters) {
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: AffiliateFilters = emptyAffiliateFilters,
+    countryId?: number
+  ) {
     assertAffiliateAccess()
     const response = await $http.get({
       url: '/dashboard/affiliates',
-      query: { page, per_page: 25, ...serializeAffiliateFilters(filters) },
+      query: {
+        page,
+        per_page: 25,
+        ...(countryId ? { country_id: countryId } : {}),
+        ...serializeAffiliateFilters(filters),
+      },
       signal,
       ...silent,
     })
@@ -111,6 +121,7 @@ export const affiliatesService = {
     return {
       items: parsed.data.map((raw) => ({
         id: raw.id,
+        currency: raw.currency,
         name: raw.name,
         mobile: raw.phone,
         email: raw.email,
@@ -135,11 +146,11 @@ export const affiliatesService = {
       extra: parsed.meta.totals,
     }
   },
-  async export(filters: AffiliateFilters, signal?: AbortSignal) {
+  async export(filters: AffiliateFilters, signal?: AbortSignal, countryId?: number) {
     assertAffiliateAccess()
     const response = await $http.get<Blob>({
       url: '/dashboard/affiliates/export',
-      query: serializeAffiliateFilters(filters),
+      query: { ...serializeAffiliateFilters(filters), ...(countryId ? { country_id: countryId } : {}) },
       responseType: 'blob',
       signal,
       ...silent,
@@ -166,14 +177,21 @@ export const affiliatesService = {
   async show(
     id: number,
     signal?: AbortSignal,
-    range: { from?: string; to?: string; orders_page?: number; payouts_page?: number } = {}
+    range: { from?: string; to?: string; orders_page?: number; payouts_page?: number } = {},
+    countryId?: number
   ): Promise<Affiliate> {
     assertAffiliateAccess()
-    const response = await $http.get({ url: `/dashboard/affiliates/${id}`, query: range, signal, ...silent })
+    const response = await $http.get({
+      url: `/dashboard/affiliates/${id}`,
+      query: { ...range, ...(countryId ? { country_id: countryId } : {}) },
+      signal,
+      ...silent,
+    })
     const raw = affiliateResponseSchema.parse(response.data).data
     if (raw.id !== id) throw new Error('Unexpected Affiliate identity')
     return {
       id: raw.id,
+      currency: raw.currency,
       name: raw.name,
       mobile: raw.phone,
       email: raw.email,

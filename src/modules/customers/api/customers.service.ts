@@ -24,10 +24,10 @@ function normalizeCount(value: number, field: string): number {
   return value
 }
 
-function normalizeNumericAmount(value: number | string, field: string): number {
-  const normalized = typeof value === 'number' ? value : Number(value.trim())
-  if (!Number.isFinite(normalized)) throw new Error(`${field} is unavailable`)
-  return normalized
+function decimalAmount(value: number | string, field: string): string {
+  const amount = String(value).trim()
+  if (!/^\d+(?:\.\d+)?$/.test(amount)) throw new Error(field + ' is unavailable')
+  return amount
 }
 
 function normalizeBoolean(value: boolean | 0 | 1): boolean {
@@ -47,7 +47,8 @@ export function normalizeCustomerListItem(raw: RawCustomerListItem): CustomerLis
     blockedAt: raw.blocked_at,
     blockedReason: raw.blocked_reason,
     ordersCount: normalizeCount(raw.orders_count, 'Customer orders count'),
-    lifetimeSpend: normalizeNumericAmount(raw.lifetime_spend, 'Customer lifetime spend'),
+    lifetimeSpend: decimalAmount(raw.lifetime_spend, 'Customer lifetime spend'),
+    lifetimeSpendCurrency: raw.lifetime_spend_currency,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
   }
@@ -83,7 +84,7 @@ export function normalizeCustomerOrder(raw: RawCustomerOrderListItem): CustomerO
     status: raw.status,
     itemsCount: normalizeCount(raw.items_count, 'Order items count'),
     total,
-    currency: raw.currency,
+    currency: typeof raw.currency === 'string' ? raw.currency : raw.currency.code,
     paymentStatus: raw.payment_status,
     isGift: normalizeBoolean(raw.is_gift),
     placedAt: raw.placed_at,
@@ -113,11 +114,13 @@ export const customersService = {
   async list(
     page: number,
     signal?: AbortSignal,
-    filters: CustomersFilters = emptyCustomersFilters
+    filters: CustomersFilters = emptyCustomersFilters,
+    countryCode?: string
   ): Promise<PaginatedData<CustomerListItem>> {
     const response = (
       await $http.get<CustomersIndexResponse>({
         url: '/dashboard/customers',
+        ...countryRequest(countryCode),
         query: { ...serializeCustomersFilters(filters), page },
         signal,
         suppressErrorNotification: true,

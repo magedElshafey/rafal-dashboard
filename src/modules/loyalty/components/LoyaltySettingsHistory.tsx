@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import type { TFunction } from 'i18next'
 import { History } from 'lucide-react'
 import { useEffect } from 'react'
@@ -32,11 +33,17 @@ function localizedNumber(value: number, language: string) {
   return new Intl.NumberFormat(language.startsWith('ar') ? 'ar' : 'en', { maximumFractionDigits: 20 }).format(value)
 }
 
-function formatHistoryValue(value: HistoryValue, field: LoyaltyHistoryField, t: TFunction, language: string) {
+function formatHistoryValue(
+  value: HistoryValue,
+  field: LoyaltyHistoryField,
+  t: TFunction,
+  language: string,
+  currency: string
+) {
   if (value === null) return t('loyalty.history.unavailable')
   if (field === 'isEnabled') return t(value ? 'loyalty.history.values.enabled' : 'loyalty.history.values.disabled')
   if (field === 'amountPerPoint' || field === 'redeemAmount') {
-    return orderMoneyLabel(String(value), 'SAR', language)
+    return orderMoneyLabel(String(value), currency, language)
   }
 
   const number = localizedNumber(Number(value), language)
@@ -60,9 +67,10 @@ function HistoryValueText({
   prominent?: boolean
 }) {
   const { t, i18n } = useTranslation()
+  const currency = useDashboardCountry()?.currency ?? ''
   return (
     <bdi className={prominent ? 'font-semibold text-content-primary' : 'text-content-secondary'}>
-      {formatHistoryValue(value, field, t, i18n.language)}
+      {formatHistoryValue(value, field, t, i18n.language, currency)}
     </bdi>
   )
 }

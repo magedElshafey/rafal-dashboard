@@ -31,7 +31,9 @@ const settings = {
   applications_enabled: true,
   customer_discount_percent: 10,
   commission_percent: 5,
-  min_payouts: [{ country_id: 1, country_code: 'SA', currency: { code: 'SAR', symbol: 'SAR', decimals: 2 }, amount: '100.00' }],
+  min_payouts: [
+    { country_id: 1, country_code: 'SA', currency: { code: 'SAR', symbol: 'SAR', decimals: 2 }, amount: '100.00' },
+  ],
   terms_page_id: 2,
   terms_page: { id: 2 },
 }
@@ -40,7 +42,9 @@ const values = {
   applicationsEnabled: true,
   customerDiscountPercentage: 10,
   affiliateCommissionPercentage: 5,
-  minPayouts: [{ countryId: 1, countryCode: 'SA', currency: { code: 'SAR', symbol: 'SAR', decimals: 2 }, amount: '100.00' }],
+  minPayouts: [
+    { countryId: 1, countryCode: 'SA', currency: { code: 'SAR', symbol: 'SAR', decimals: 2 }, amount: '100.00' },
+  ],
   termsPageId: 2,
 }
 const create = {
@@ -156,14 +160,14 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
         payouts: [],
       })
     )
-    const result = await affiliatesService.show(1, undefined, { orders_page: 2 })
+    const result = await affiliatesService.show(1, undefined, { orders_page: 2 }, 3)
     expect(result.pending).toBe('12345678901234567890.01')
     expect(result.approvedUnpaid).toBeNull()
     expect(result.paid).toBeNull()
     expect(result.orders?.data[0].commission).toBe('-0.01')
     expect(result.orders?.meta?.current_page).toBe(2)
     expect(result.payouts?.data).toEqual([])
-    expect(http.get.mock.calls[0][0].query).toEqual({ orders_page: 2 })
+    expect(http.get.mock.calls[0][0].query).toEqual({ orders_page: 2, country_id: 3 })
   })
   it.each([undefined, null, {}, { pending: 45 }, { pending: 'bad' }])(
     'uses unavailable totals for absent/malformed metadata without losing the list: %j',
@@ -196,8 +200,14 @@ describe('Laravel Affiliate service (synthetic grants only)', () => {
         meta: { current_page: 2, last_page: 2, per_page: 25, total: 30, totals },
       },
     })
-    expect((await affiliatesService.list(2, undefined, { search: 'X', status: 'suspended' })).extra).toEqual(totals)
-    expect(http.get.mock.calls[0][0].query).toEqual({ page: 2, per_page: 25, search: 'X', status: 'suspended' })
+    expect((await affiliatesService.list(2, undefined, { search: 'X', status: 'suspended' }, 3)).extra).toEqual(totals)
+    expect(http.get.mock.calls[0][0].query).toEqual({
+      page: 2,
+      per_page: 25,
+      search: 'X',
+      status: 'suspended',
+      country_id: 3,
+    })
   })
   it('denies unknown access before any transport call, including export and mutations', async () => {
     gate.enabled = false

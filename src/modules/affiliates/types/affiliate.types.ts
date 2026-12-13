@@ -1,10 +1,13 @@
 export type AffiliateStatus = 'active' | 'suspended'
 export type AffiliateHistory = {
   data: {
+    currency?: string | null
     id: number
     status?: string | null
     created_at?: string | null
     amount?: string | null
+    base?: string | null
+    adjustment?: string | null
     commission?: string | null
     total?: string | null
     adjustment_amount?: string | null
@@ -13,6 +16,7 @@ export type AffiliateHistory = {
 }
 
 export type Affiliate = {
+  currency?: string | null
   id: number
   name: string
   mobile: string
@@ -76,7 +80,7 @@ export type UpdateAffiliateSettingsPayload = Omit<AffiliateSettingsFormValues, '
 export type AffiliateCodeSuggestion = { code: string }
 export type AffiliateListItem = Pick<
   Affiliate,
-  'id' | 'name' | 'mobile' | 'email' | 'code' | 'status' | 'createdAt'
+  'currency' | 'id' | 'name' | 'mobile' | 'email' | 'code' | 'status' | 'createdAt'
 > & {
   source: string
   ordersCount: number

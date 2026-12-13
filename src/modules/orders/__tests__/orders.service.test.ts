@@ -25,6 +25,20 @@ beforeEach(() => {
 })
 
 describe('real Orders read contracts', () => {
+  it('keeps the historical currency and three decimal places on list and detail', () => {
+    const currency = { code: 'KWD', decimals: 3, symbol: 'KD' }
+    expect(normalizeOrderListItem({ ...index.data[0], currency, total: '1.125' })).toMatchObject({
+      total: '1.125',
+      currency: 'KWD',
+    })
+    expect(
+      normalizeOrderDetail({
+        ...show.data,
+        currency,
+        money: { ...show.data.money, currency: undefined, total: '1.125' },
+      }).money
+    ).toMatchObject({ total: '1.125', currency: 'KWD' })
+  })
   it('normalizes the confirmed flat VAT Show without fabricating taxable amount or VAT rate', async () => {
     http.get.mockResolvedValue({ data: dashboardShow })
     const detail = await ordersService.show(208)

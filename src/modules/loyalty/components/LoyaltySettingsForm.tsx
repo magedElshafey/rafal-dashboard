@@ -1,3 +1,4 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { isAxiosError } from 'axios'
 import { AlertTriangle, LoaderCircle, RefreshCcw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -48,6 +49,7 @@ type PendingDisable = {
 
 function LoyaltyPreviewCard() {
   const { t, i18n } = useTranslation()
+  const country = useDashboardCountry()
   const { control } = useFormContext<LoyaltySettingsFormValues>()
   const [amountPerPoint, redeemPoints, redeemAmount] = useWatch({
     control,
@@ -55,7 +57,10 @@ function LoyaltyPreviewCard() {
   })
   const preview = calculateLoyaltyPreview({ amountPerPoint, redeemPoints, redeemAmount })
   const locale = resolveAppLocale(i18n.language)
-  const number = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }), [locale])
+  const number = useMemo(
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: country?.currency_decimals ?? 2 }),
+    [locale, country]
+  )
 
   return (
     <DashboardCard padding="lg" className="space-y-2" aria-live="polite">
@@ -63,6 +68,7 @@ function LoyaltyPreviewCard() {
       {preview ? (
         <p className="text-sm text-foreground">
           {t('loyalty.preview.example', {
+            currency: country?.currency,
             order: number.format(LOYALTY_PREVIEW_ORDER_AMOUNT),
             points: number.format(preview.points),
             value: number.format(preview.value),
@@ -87,6 +93,7 @@ function LoyaltyPreviewCard() {
 }
 
 function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
+  const country = useDashboardCountry()
   const { t } = useTranslation()
   return (
     <div className="space-y-5">
@@ -111,12 +118,12 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
         <div className="grid gap-5 sm:grid-cols-2">
           <FormInput
             name="amountPerPoint"
-            label={t('loyalty.fields.amountPerPoint')}
+            label={t('loyalty.fields.amountPerPoint', { currency: country?.currency })}
             type="number"
             inputMode="decimal"
-            min={0.01}
+            min={10 ** -(country?.currency_decimals ?? 2)}
             max={1000}
-            step={0.01}
+            step={10 ** -(country?.currency_decimals ?? 2)}
             disabled={isSubmitting}
             required
           />
@@ -142,12 +149,12 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
           />
           <FormInput
             name="redeemAmount"
-            label={t('loyalty.fields.redeemAmount')}
+            label={t('loyalty.fields.redeemAmount', { currency: country?.currency })}
             type="number"
             inputMode="decimal"
-            min={0.01}
+            min={10 ** -(country?.currency_decimals ?? 2)}
             max={10000}
-            step={0.01}
+            step={10 ** -(country?.currency_decimals ?? 2)}
             disabled={isSubmitting}
             required
           />
@@ -212,6 +219,7 @@ function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
 }
 
 export function LoyaltySettingsForm({ settings, isSubmitting, onSubmit, onReloadConflict }: Props) {
+  const decimals = useDashboardCountry()?.currency_decimals ?? 2
   const { t, i18n } = useTranslation()
   const [formState, setFormState] = useState({ isDirty: false, isValid: false })
   const [pendingDisable, setPendingDisable] = useState<PendingDisable | null>(null)
@@ -225,21 +233,24 @@ export function LoyaltySettingsForm({ settings, isSubmitting, onSubmit, onReload
 
   const schema = useMemo(
     () =>
-      createLoyaltySettingsSchema({
-        required: t('loyalty.validation.required'),
-        validNumber: t('loyalty.validation.validNumber'),
-        integer: t('loyalty.validation.integer'),
-        amountPerPointRange: t('loyalty.validation.amountPerPointRange'),
-        redeemPointsRange: t('loyalty.validation.redeemPointsRange'),
-        redeemAmountRange: t('loyalty.validation.redeemAmountRange'),
-        percentRange: t('loyalty.validation.percentRange'),
-        minimumPointsRange: t('loyalty.validation.minimumPointsRange'),
-        validityRange: t('loyalty.validation.validityRange'),
-        warningRange: t('loyalty.validation.warningRange'),
-        warningBeforeValidity: t('loyalty.validation.warningBeforeValidity'),
-        twoDecimals: t('loyalty.validation.twoDecimals'),
-      }),
-    [t]
+      createLoyaltySettingsSchema(
+        {
+          required: t('loyalty.validation.required'),
+          validNumber: t('loyalty.validation.validNumber'),
+          integer: t('loyalty.validation.integer'),
+          amountPerPointRange: t('loyalty.validation.amountPerPointRange'),
+          redeemPointsRange: t('loyalty.validation.redeemPointsRange'),
+          redeemAmountRange: t('loyalty.validation.redeemAmountRange'),
+          percentRange: t('loyalty.validation.percentRange'),
+          minimumPointsRange: t('loyalty.validation.minimumPointsRange'),
+          validityRange: t('loyalty.validation.validityRange'),
+          warningRange: t('loyalty.validation.warningRange'),
+          warningBeforeValidity: t('loyalty.validation.warningBeforeValidity'),
+          twoDecimals: t('loyalty.validation.twoDecimals', { decimals }),
+        },
+        decimals
+      ),
+    [t, decimals]
   )
 
   const submitValues = async (

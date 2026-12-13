@@ -1,3 +1,4 @@
+import { orderMoneyLabel } from '@/modules/orders/utils/order-presentation'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -64,7 +65,15 @@ export function CustomersList({ customers, onView, onAccessChange }: Props) {
                 </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>{access(customer)}</ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>{numberFormatter.format(customer.ordersCount)}</ResponsiveDataTableCell>
-                <ResponsiveDataTableCell>{numberFormatter.format(customer.lifetimeSpend)}</ResponsiveDataTableCell>
+                <ResponsiveDataTableCell>
+                  <bdi>
+                    {orderMoneyLabel(
+                      customer.lifetimeSpend,
+                      customer.lifetimeSpendCurrency ?? '',
+                      i18n.language
+                    ).trim()}
+                  </bdi>
+                </ResponsiveDataTableCell>
                 <ResponsiveDataTableCell>
                   <CustomerActions
                     customer={customer}
@@ -105,7 +114,13 @@ export function CustomersList({ customers, onView, onAccessChange }: Props) {
                     {numberFormatter.format(customer.ordersCount)}
                   </ResponsiveDataFact>
                   <ResponsiveDataFact label={t('customers.fields.lifetimeSpend')}>
-                    {numberFormatter.format(customer.lifetimeSpend)}
+                    <bdi>
+                      {orderMoneyLabel(
+                        customer.lifetimeSpend,
+                        customer.lifetimeSpendCurrency ?? '',
+                        i18n.language
+                      ).trim()}
+                    </bdi>
                   </ResponsiveDataFact>
                 </>
               }

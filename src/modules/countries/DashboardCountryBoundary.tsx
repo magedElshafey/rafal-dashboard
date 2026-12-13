@@ -1,3 +1,6 @@
+import { useDashboardCountryRecord } from './useDashboardCountryRecord'
+import { Routes } from '@/routes/routes'
+import { matchPath } from 'react-router-dom'
 import { Fragment, useLayoutEffect, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +13,20 @@ import { listSelectableCountries } from './countries.service'
 import { readCountryPreferences, rememberCountry } from './country-preference'
 import { queryTimes } from '@/lib/react-query/query-times'
 import { allowsDashboardRoute, DashboardCountry, isOperationalCountryRoute, withCountry } from './dashboard-country'
+
+function AffiliateCountryBoundary({ children }: { children: ReactNode }) {
+  const directory = useDashboardCountryRecord()
+  if (directory.isPending) return <RouteLoadingFallback />
+  if (directory.isError || !directory.country)
+    return (
+      <QueryStateNotice
+        kind="loading-error"
+        onRetry={() => void directory.refetch()}
+        isRetrying={directory.isFetching}
+      />
+    )
+  return children
+}
 
 export function DashboardCountryBoundary({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation()
@@ -45,6 +62,10 @@ export function DashboardCountryBoundary({ children }: { children: ReactNode }) 
     hash: location.hash,
   })
 
+  const needsAffiliateCountry =
+    [Routes.affiliates, Routes.affiliateDetail, Routes.affiliatePayouts].some((path) =>
+      matchPath(path, location.pathname)
+    ) && location.pathname !== Routes.affiliateSettings
   const code = selected?.code
   useLayoutEffect(() => {
     if (code && staffId !== undefined) rememberCountry(staffId, code)
@@ -83,7 +104,9 @@ export function DashboardCountryBoundary({ children }: { children: ReactNode }) 
   return (
     <DashboardCountry.Provider value={selected}>
       {allowsDashboardRoute(location.pathname, selected.code) ? (
-        <Fragment key={isOperationalCountryRoute(location.pathname) ? selected.code : undefined}>{children}</Fragment>
+        <Fragment key={isOperationalCountryRoute(location.pathname) ? selected.code : undefined}>
+          {needsAffiliateCountry ? <AffiliateCountryBoundary>{children}</AffiliateCountryBoundary> : children}
+        </Fragment>
       ) : (
         <p role="status">{t('dashboard.country.unavailable')}</p>
       )}

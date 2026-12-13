@@ -86,7 +86,7 @@ export function AffiliateDetailsSections({ affiliate }: { affiliate?: Affiliate 
               <bdi key={key}>
                 {affiliate?.[key] == null
                   ? t('affiliates.summary.unavailable')
-                  : `${affiliate[key]} ${t('affiliates.summary.currency')}`}
+                  : `${affiliate[key]} ${affiliate.currency ?? ''}`}
               </bdi>,
             ])}
           />
@@ -178,16 +178,23 @@ function History({ kind, history }: { kind: 'orders' | 'payouts'; history?: Affi
               <bdi>
                 {(kind === 'orders' ? row.commission : row.amount) == null
                   ? t('affiliates.summary.unavailable')
-                  : `${kind === 'orders' ? row.commission : row.amount} ${t('affiliates.summary.currency')}`}
+                  : `${kind === 'orders' ? row.commission : row.amount} ${row.currency ?? ''}`}
               </bdi>
               <time>{formatDateTime(row.created_at ?? undefined, { locale: resolveAppLocale(i18n.language) })}</time>
               {kind === 'orders' ? (
                 <dl>
+                  {row.base != null && (
+                    <ResponsiveDataFact label={t('orders.affiliate.base')}>
+                      <bdi>
+                        {row.base} {row.currency}
+                      </bdi>
+                    </ResponsiveDataFact>
+                  )}
                   <ResponsiveDataFact label={t('orders.affiliate.adjustment')}>
                     <bdi>
-                      {row.adjustment_amount == null
+                      {(row.adjustment ?? row.adjustment_amount) == null
                         ? t('affiliates.summary.unavailable')
-                        : `${row.adjustment_amount} ${t('affiliates.summary.currency')}`}
+                        : `${row.adjustment ?? row.adjustment_amount} ${row.currency ?? ''}`}
                     </bdi>
                   </ResponsiveDataFact>
                 </dl>

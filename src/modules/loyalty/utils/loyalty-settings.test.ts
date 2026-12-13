@@ -22,9 +22,9 @@ const messages = {
 
 const validValues = {
   isEnabled: true,
-  amountPerPoint: 10,
+  amountPerPoint: '10',
   redeemPoints: 100,
-  redeemAmount: 5,
+  redeemAmount: '5',
   maxRedeemPercent: 50,
   minRedeemPoints: 100,
   validityMonths: 12,
@@ -47,7 +47,7 @@ describe('loyalty settings rules', () => {
   })
 
   it('uses rounded points for the preview value without changing the established return formula', () => {
-    const preview = calculateLoyaltyPreview({ ...validValues, amountPerPoint: 500 / 33.5 })
+    const preview = calculateLoyaltyPreview({ ...validValues, amountPerPoint: String(500 / 33.5) })
 
     expect(preview?.points).toBe(34)
     expect(preview?.value).toBeCloseTo(1.7)

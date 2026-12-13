@@ -1,3 +1,7 @@
+import * as dashboard from '@/modules/countries/dashboard-country'
+import type { Country } from '@/modules/countries/country-contract'
+import { useAuth } from '@/store/auth'
+import { scopedKey } from '@/modules/countries/country-operation'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
@@ -15,6 +19,9 @@ import type {
   LoyaltyAdjustmentPayload,
 } from '@/modules/loyalty/types/loyalty.types'
 
+vi.mock('@/modules/countries/useDashboardCountryRecord', () => ({
+  useDashboardCountryRecord: () => ({ country: { id: 3 } }),
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const updated: CustomerLoyaltySummary = {
@@ -75,6 +82,35 @@ function createWrapper(client: QueryClient) {
 describe('customer loyalty adjustment cache lifecycle', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('reconciles an in-flight credit only with its starting country after switching', async () => {
+    const original = useAuth.getState()
+    useAuth.setState({ isAuthenticated: true, countryProfile: 'legacy' })
+    try {
+      const selection = vi.spyOn(dashboard, 'useDashboardCountry').mockReturnValue({ code: 'KW' } as Country)
+      let finish!: (value: CustomerLoyaltySummary) => void
+      const request = vi.spyOn(loyaltyService, 'adjustCustomerPoints').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          })
+      )
+      const client = createClient()
+      const ledger = loyaltyKeys.customerLedger(12, filters, 1, 50)
+      for (const code of ['AE', 'KW']) client.setQueryData(scopedKey(ledger, code), ledgerPage(1))
+      const { result, rerender } = renderHook(() => useAdjustCustomerLoyalty(12), { wrapper: createWrapper(client) })
+      act(() => result.current.mutate(payload))
+      await waitFor(() => expect(request).toHaveBeenCalledWith(12, payload, 3))
+      selection.mockReturnValue({ code: 'AE' } as Country)
+      rerender()
+      await act(async () => finish(updated))
+      expect(client.getQueryData(scopedKey(loyaltyKeys.customerSummary(12), 'KW'))).toEqual(updated)
+      expect(client.getQueryData(scopedKey(loyaltyKeys.customerSummary(12), 'AE'))).toBeUndefined()
+      expect(client.getQueryState(scopedKey(ledger, 'KW'))?.isInvalidated).toBe(true)
+      expect(client.getQueryState(scopedKey(ledger, 'AE'))?.isInvalidated).toBe(false)
+    } finally {
+      useAuth.setState(original)
+    }
+  })
   it('sets only the exact summary and invalidates only that customer ledger scope', async () => {
     vi.spyOn(loyaltyService, 'adjustCustomerPoints').mockResolvedValue(updated)
     const client = createClient()
@@ -85,7 +121,7 @@ describe('customer loyalty adjustment cache lifecycle', () => {
 
     await act(() => result.current.mutateAsync(payload))
 
-    expect(loyaltyService.adjustCustomerPoints).toHaveBeenCalledExactlyOnceWith(12, payload)
+    expect(loyaltyService.adjustCustomerPoints).toHaveBeenCalledExactlyOnceWith(12, payload, 3)
     expect(client.getQueryData(loyaltyKeys.customerSummary(12))).toEqual(updated)
     expect(client.getQueryData(loyaltyKeys.customerSummary(13))).toEqual({ ...updated, available: 13 })
     expect(invalidate).toHaveBeenCalledExactlyOnceWith({

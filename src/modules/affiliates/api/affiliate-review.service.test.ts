@@ -351,7 +351,10 @@ describe('Documented review service subsets', () => {
           warning: 'Refund changed balance',
         })
       )
-    const list = await affiliatePayoutsService.list(1)
+    const list = await affiliatePayoutsService.list(1, undefined, 'pending', 3)
+    expect(http.get).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { page: 1, status: 'pending', per_page: 25, country_id: 3 } })
+    )
     expect(list.items[0].iban).toBe('SYNTHETIC-IBAN')
     const detail = await affiliatePayoutsService.show(1)
     expect(detail.affiliate_available_balance).toBe('-0.50')

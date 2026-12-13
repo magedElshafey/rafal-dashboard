@@ -26,25 +26,25 @@ function numberField(messages: LoyaltyValidationMessages) {
     .test('finite', messages.validNumber, Number.isFinite)
 }
 
-function decimalField(messages: LoyaltyValidationMessages) {
-  return numberField(messages).test(
-    'two-decimals',
-    messages.twoDecimals,
-    (value) => value === undefined || Math.abs(value * 100 - Math.round(value * 100)) < Number.EPSILON * 100
-  )
+function decimalField(messages: LoyaltyValidationMessages, decimals: number, max: number, range: string) {
+  return yup
+    .string()
+    .trim()
+    .required(messages.required)
+    .matches(/^\d+(?:\.\d+)?$/, messages.validNumber)
+    .test('precision', messages.twoDecimals, (value) => (value?.split('.')[1]?.length ?? 0) <= decimals)
+    .test('range', range, (value) => Number(value) >= 0.001 && Number(value) <= max)
 }
 
-export function createLoyaltySettingsSchema(messages: LoyaltyValidationMessages) {
+export function createLoyaltySettingsSchema(messages: LoyaltyValidationMessages, decimals = 2) {
   return yup.object<LoyaltySettingsFormValues>({
     isEnabled: yup.boolean().required(messages.required).defined(),
-    amountPerPoint: decimalField(messages)
-      .min(0.01, messages.amountPerPointRange)
-      .max(1000, messages.amountPerPointRange),
+    amountPerPoint: decimalField(messages, decimals, 1000, messages.amountPerPointRange),
     redeemPoints: numberField(messages)
       .integer(messages.integer)
       .min(1, messages.redeemPointsRange)
       .max(100000, messages.redeemPointsRange),
-    redeemAmount: decimalField(messages).min(0.01, messages.redeemAmountRange).max(10000, messages.redeemAmountRange),
+    redeemAmount: decimalField(messages, decimals, 10000, messages.redeemAmountRange),
     maxRedeemPercent: numberField(messages)
       .integer(messages.integer)
       .min(1, messages.percentRange)

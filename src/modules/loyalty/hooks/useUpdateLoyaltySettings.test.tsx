@@ -1,5 +1,9 @@
+import * as dashboard from '@/modules/countries/dashboard-country'
+import { scopedKey } from '@/modules/countries/country-operation'
+import type { Country } from '@/modules/countries/country-contract'
+import { useAuth } from '@/store/auth'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +13,9 @@ import { loyaltyKeys } from '@/modules/loyalty/queries/loyalty.keys'
 import type { LoyaltySettings, LoyaltyVersionsPage } from '@/modules/loyalty/types/loyalty.types'
 import { useUpdateLoyaltySettings } from './useUpdateLoyaltySettings'
 
+vi.mock('@/modules/countries/useDashboardCountryRecord', () => ({
+  useDashboardCountryRecord: () => ({ country: { id: 3, currency: { decimals: 3 } } }),
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const settings: LoyaltySettings = {
@@ -44,9 +51,9 @@ describe('useUpdateLoyaltySettings', () => {
       result.current.mutateAsync({
         versionId: 29,
         isEnabled: true,
-        amountPerPoint: 11,
+        amountPerPoint: '11',
         redeemPoints: 100,
-        redeemAmount: 5,
+        redeemAmount: '5',
         maxRedeemPercent: 50,
         minRedeemPoints: 100,
         validityMonths: 12,
@@ -59,6 +66,38 @@ describe('useUpdateLoyaltySettings', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: loyaltyKeys.histories(), refetchType: 'active' })
   })
 
+  it('reconciles a pending settings update with only the original country and history', async () => {
+    const original = useAuth.getState()
+    useAuth.setState({ isAuthenticated: true, countryProfile: 'legacy' })
+    try {
+      const selection = vi.spyOn(dashboard, 'useDashboardCountry').mockReturnValue({ code: 'KW' } as Country)
+      let finish!: (value: LoyaltySettings) => void
+      const request = vi.spyOn(loyaltyService, 'updateSettings').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          })
+      )
+      const client = new QueryClient()
+      const history = loyaltyKeys.history(1, 20)
+      for (const code of ['KW', 'AE']) client.setQueryData(scopedKey(history, code), { items: [] })
+      const wrapper = ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      )
+      const { result, rerender } = renderHook(useUpdateLoyaltySettings, { wrapper })
+      act(() => result.current.mutate({ ...settings, validityMonths: 12, expiryWarningDays: 30 }))
+      await waitFor(() => expect(request).toHaveBeenCalledOnce())
+      selection.mockReturnValue({ code: 'AE' } as Country)
+      rerender()
+      await act(async () => finish(settings))
+      expect(client.getQueryData(scopedKey(loyaltyKeys.settings(), 'KW'))).toEqual(settings)
+      expect(client.getQueryData(scopedKey(loyaltyKeys.settings(), 'AE'))).toBeUndefined()
+      expect(client.getQueryState(scopedKey(history, 'KW'))?.isInvalidated).toBe(true)
+      expect(client.getQueryState(scopedKey(history, 'AE'))?.isInvalidated).toBe(false)
+    } finally {
+      useAuth.setState(original)
+    }
+  })
   it('does not change settings or fabricate history when a save fails', async () => {
     const error = new Error('save failed')
     vi.spyOn(loyaltyService, 'updateSettings').mockRejectedValue(error)
@@ -81,9 +120,9 @@ describe('useUpdateLoyaltySettings', () => {
         result.current.mutateAsync({
           versionId: 29,
           isEnabled: true,
-          amountPerPoint: 11,
+          amountPerPoint: '11',
           redeemPoints: 100,
-          redeemAmount: 5,
+          redeemAmount: '5',
           maxRedeemPercent: 50,
           minRedeemPoints: 100,
           validityMonths: 12,

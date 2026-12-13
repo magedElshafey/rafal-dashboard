@@ -97,7 +97,7 @@ describe('dashboard country selection', () => {
     async (path) => {
       mount(`${path}?country=sa&edit=9&is_active=1`, profile)
       fireEvent.keyDown(await screen.findByRole('combobox'), { key: 'ArrowDown' })
-      const target = await screen.findByRole('option', { name: ae.name.ar })
+      const target = await screen.findByRole('option', { name: /AED/ })
       target.focus()
       fireEvent.keyDown(target, { key: 'Enter' })
       expect(await screen.findByText('?country=ae&is_active=1')).toBeInTheDocument()
@@ -143,7 +143,7 @@ describe('dashboard country selection', () => {
     mount('/dashboard/orders?status=ready', profile)
     expect(await screen.findByText('?status=ready&country=sa')).toBeInTheDocument()
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
-    const uae = await screen.findByRole('option', { name: 'الإمارات' })
+    const uae = await screen.findByRole('option', { name: /AED/ })
     uae.focus()
     fireEvent.keyDown(uae, { key: 'Enter' })
     expect(await screen.findByText('?status=ready&country=ae')).toBeInTheDocument()

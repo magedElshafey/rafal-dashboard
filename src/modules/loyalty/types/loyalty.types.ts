@@ -18,9 +18,9 @@ export type LoyaltySettings = {
 
 export type LoyaltySettingsFormValues = {
   isEnabled: boolean
-  amountPerPoint: number
+  amountPerPoint: string
   redeemPoints: number
-  redeemAmount: number
+  redeemAmount: string
   maxRedeemPercent: number
   minRedeemPoints: number
   validityMonths: number | null
@@ -59,9 +59,9 @@ export type RawLoyaltySettingsResponse = {
 export type RawLoyaltySettingsUpdatePayload = {
   version_id: number | null
   is_enabled: boolean
-  amount_per_point: number
+  amount_per_point: string
   redeem_points: number
-  redeem_amount: number
+  redeem_amount: string
   max_redeem_percent: number
   min_redeem_points: number
   validity_months: number

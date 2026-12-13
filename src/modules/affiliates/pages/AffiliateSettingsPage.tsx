@@ -28,12 +28,31 @@ export default function AffiliateSettingsPage() {
         onRetry={query.refetch}
       >
         {query.data ? (
-          <AffiliateSettingsForm
-            settings={query.data}
-            canWrite={canWrite}
-            isSubmitting={update.isPending}
-            onSubmit={update.mutateAsync}
-          />
+          <>
+            <AffiliateSettingsForm
+              settings={query.data}
+              canWrite={canWrite}
+              isSubmitting={update.isPending}
+              onSubmit={update.mutateAsync}
+            />
+            {Boolean(query.data.minPayouts?.length) && (
+              <section className="rounded-xl border p-4">
+                <h2 className="font-semibold">{t('affiliates.settings.fields.minimumPayoutAmount')}</h2>
+                <dl>
+                  {query.data.minPayouts?.map((row) => (
+                    <div key={row.countryId} className="flex justify-between gap-4">
+                      <dt>{row.countryCode}</dt>
+                      <dd>
+                        <bdi>
+                          {row.amount} {row.currency.code}
+                        </bdi>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+          </>
         ) : (
           <DashboardPageHeader title={t('affiliates.settings.title')} />
         )}

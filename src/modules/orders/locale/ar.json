@@ -1,5 +1,6 @@
 {
   "orders": {
+    "globalScope": "طلبات جميع الدول",
     "direction": "rtl",
     "details": {
       "title": "تفاصيل الطلب",

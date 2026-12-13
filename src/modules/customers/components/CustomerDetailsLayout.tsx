@@ -21,8 +21,7 @@ export function CustomerDetailsLayout({
   const { t } = useTranslation()
   const { forwardQuery } = useQuery()
   const country = useDashboardCountry()
-  const isSaudi = !country || country.code === 'SA'
-  const activeTab = isSaudi && forwardQuery?.tab === 'points' ? 'points' : 'overview'
+  const activeTab = forwardQuery?.tab === 'points' ? 'points' : 'overview'
   const isOverview = activeTab === 'overview'
   const customer = query.data
   const initialFailure = !customer && (query.isError || query.isPaused)
@@ -62,15 +61,15 @@ export function CustomerDetailsLayout({
         {customer ? (
           <>
             <CustomerDetailsHeader customer={customer} refreshing={query.isFetching || query.isRefetchError} />
-            {isSaudi ? tabs : null}
+            {tabs}
             {isOverview ? <CustomerProfileSections customer={customer} /> : null}
           </>
         ) : null}
       </QueryStateBoundary>
       <div
         id="customer-details-active-panel"
-        role={isSaudi ? 'tabpanel' : undefined}
-        aria-labelledby={isSaudi ? `customer-details-tabs-tab-${activeTab}` : undefined}
+        role="tabpanel"
+        aria-labelledby={`customer-details-tabs-tab-${activeTab}`}
       >
         {isOverview ? (
           <>
@@ -91,7 +90,7 @@ export function CustomerDetailsLayout({
             ) : null}
           </>
         ) : customer ? (
-          <CustomerLoyaltyWorkspace customerId={customerId} />
+          <CustomerLoyaltyWorkspace key={country?.code} customerId={customerId} />
         ) : null}
       </div>
     </main>

@@ -1,3 +1,4 @@
+import { useDashboardCountryScope } from '@/modules/countries/useDashboardCountryRecord'
 import { useAffiliateAccess } from '../config/affiliate-access'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useEffect } from 'react'
@@ -44,10 +45,11 @@ export default function AffiliatePayoutsPage() {
       { replace: true }
     )
   }, [allowed, value, status, setParams])
+  const scope = useDashboardCountryScope(allowed)
   const query = useInfinitePaginatedQuery({
-    queryKey: ['affiliates', 'payouts', status],
-    queryFn: (page, signal) => affiliatePayoutsService.list(page, signal, status),
-    enabled: allowed,
+    queryKey: ['affiliates', 'payouts', status, ...scope.key],
+    queryFn: (page, signal) => affiliatePayoutsService.list(page, signal, status, ...scope.requestIds()),
+    enabled: scope.resolved && allowed,
     retry: false,
   })
   const rows = query.data?.pages.flatMap((p) => p.items) ?? []
@@ -68,7 +70,7 @@ export default function AffiliatePayoutsPage() {
           value={status}
           onValueChange={(nextStatus) => {
             if (nextStatus === status) return
-            client.removeQueries({ queryKey: ['affiliates', 'payouts', nextStatus], exact: true })
+            client.removeQueries({ queryKey: ['affiliates', 'payouts', nextStatus, ...scope.key], exact: true })
             setParams((previous) => {
               const next = new URLSearchParams(previous)
               next.delete('page')
@@ -124,7 +126,7 @@ export default function AffiliatePayoutsPage() {
                           row.amount == null ? (
                             t('affiliates.summary.unavailable')
                           ) : (
-                            `${row.amount} ${t('affiliates.summary.currency')}`
+                            `${row.amount} ${row.currency ?? ''}`
                           )
                         ) : col.id === 'iban' ? (
                           row.iban
@@ -157,7 +159,7 @@ export default function AffiliatePayoutsPage() {
                             : col.id === 'amount'
                               ? row.amount == null
                                 ? t('affiliates.summary.unavailable')
-                                : `${row.amount} ${t('affiliates.summary.currency')}`
+                                : `${row.amount} ${row.currency ?? ''}`
                               : col.id === 'iban'
                                 ? row.iban
                                 : row.affiliate.code}

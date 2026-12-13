@@ -1,14 +1,20 @@
 import { z } from 'zod'
 
 const id = z.number().int().positive().safe()
-const money = z.string().regex(/^-?\d+\.\d{2}$/)
+const money = z.string().regex(/^-?\d+(?:\.\d+)?$/)
+export const affiliateCurrency = z
+  .union([z.string(), z.object({ code: z.string() }).transform((value) => value.code)])
+  .nullish()
 export const optionalMoney = money.nullish().catch(null)
 export const affiliateHistoryRowSchema = z.object({
+  currency: affiliateCurrency,
   id,
   status: z.string().nullish(),
   created_at: z.string().nullish(),
   amount: optionalMoney,
   commission: optionalMoney,
+  base: optionalMoney,
+  adjustment: optionalMoney,
   total: optionalMoney,
   adjustment_amount: optionalMoney,
 })
@@ -27,6 +33,8 @@ export const successSchema = z.object({ success: z.literal(true), message: z.str
 // Presentation metadata must not invalidate an otherwise acknowledged mutation.
 export const mutationSuccessSchema = successSchema.extend({ message: z.unknown().optional() })
 export const affiliateSchema = z.object({
+  currency: affiliateCurrency,
+  country_id: id.optional(),
   id,
   // Application-created affiliates may have no name. Write validation is separate.
   name: z.string(),

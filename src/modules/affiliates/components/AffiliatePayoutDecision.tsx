@@ -1,7 +1,9 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { useCountryOperationMutation } from '@/modules/countries/country-operation'
 import { useAffiliateAccess } from '../config/affiliate-access'
 import { useAuth } from '@/store/auth'
 import { useMemo, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
@@ -86,7 +88,8 @@ function Decision({
     if (epoch !== getQueryClientAuthBoundaryEpoch()) return
     await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })))
   }
-  const mutation = useMutation({
+  const code = useDashboardCountry()?.code
+  const mutation = useCountryOperationMutation(code, {
     retry: false,
     onMutate: () => getQueryClientAuthBoundaryEpoch(),
     mutationFn: (values: Values) =>

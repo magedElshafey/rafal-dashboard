@@ -1,3 +1,7 @@
+import { useDashboardCountryRecord } from '@/modules/countries/useDashboardCountryRecord'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
+import { RouteLoadingFallback } from '@/components/shared/RouteLoadingFallback'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -11,6 +15,21 @@ import { CustomerLoyaltyLedger } from './CustomerLoyaltyLedger'
 import { CustomerLoyaltySummary } from './CustomerLoyaltySummary'
 
 export function CustomerLoyaltyWorkspace({ customerId }: { customerId: number }) {
+  const code = useDashboardCountry()?.code
+  const directory = useDashboardCountryRecord()
+  if (code && directory.isPending) return <RouteLoadingFallback />
+  if (code && (directory.isError || !directory.country))
+    return (
+      <QueryStateNotice
+        kind="loading-error"
+        onRetry={() => void directory.refetch()}
+        isRetrying={directory.isFetching}
+      />
+    )
+  return <CustomerWallet customerId={customerId} />
+}
+
+function CustomerWallet({ customerId }: { customerId: number }) {
   const { t } = useTranslation()
   const { forwardAddQuery, forwardQuery } = useQuery()
   const [adjustmentOpen, setAdjustmentOpen] = useState(false)

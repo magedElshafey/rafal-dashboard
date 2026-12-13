@@ -41,6 +41,12 @@ export function allowsDashboardRoute(pathname: string, code: string) {
     Routes.productDetail,
     Routes.productNew,
     Routes.productEdit,
+    Routes.loyaltySettings,
+    Routes.affiliates,
+    Routes.affiliateDetail,
+    Routes.affiliateSettings,
+    Routes.affiliatePayouts,
+    Routes.affiliatePayoutDetail,
     Routes.aboutUs,
     Routes.settings,
     Routes.regions,
@@ -69,6 +75,12 @@ export function allowsDashboardRoute(pathname: string, code: string) {
 
 export function isOperationalCountryRoute(pathname: string) {
   return [
+    Routes.loyaltySettings,
+    Routes.affiliates,
+    Routes.affiliateDetail,
+    Routes.affiliateSettings,
+    Routes.affiliatePayouts,
+    Routes.affiliatePayoutDetail,
     Routes.aboutUs,
     Routes.settings,
     Routes.regions,

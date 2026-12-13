@@ -1,3 +1,4 @@
+import { useAuth } from '@/store/auth'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -50,6 +51,7 @@ const failure = {
   },
 }
 beforeEach(async () => {
+  useAuth.setState({ isAuthenticated: true, countryProfile: 'legacy' })
   vi.clearAllMocks()
   installDomMocks()
   await i18n.changeLanguage('en')

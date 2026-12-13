@@ -51,6 +51,7 @@ function Workspace() {
 function mount() {
   const client = new QueryClient()
   useAuth.setState({
+    isAuthenticated: true,
     countryProfile: { country_access: { mode: 'all' }, assigned_countries: [sa, ae], default_country_code: 'SA' },
   })
   client.setQueryData(['roles', 'list'], ['shared'])

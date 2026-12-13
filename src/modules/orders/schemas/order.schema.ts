@@ -5,6 +5,7 @@ import {
 } from '@/modules/return-requests/schemas/partial-return.schema'
 
 const text = z.string().trim().min(1)
+const orderCurrency = z.union([text, z.object({ code: text }).transform(({ code }) => code)])
 const id = z.number().int().positive().safe()
 const count = z.number().int().nonnegative().safe()
 const decimal = z.string().regex(/^\d+(?:\.\d+)?$/)
@@ -95,7 +96,7 @@ export const rawOrderListItemSchema = z.object({
   customer: orderCustomer,
   items_count: count,
   total: decimal,
-  currency: text,
+  currency: orderCurrency,
   payment_status: text,
   is_gift: z.union([z.boolean(), z.literal(0), z.literal(1)]),
 })
@@ -114,107 +115,117 @@ export const rawOrderGiftSchema = z.object({
     street_details: z.string(),
   }),
 })
-export const rawOrderDetailSchema = z.object({
-  return_lines: z.array(returnLineAggregateSchema).optional(),
-  ...identity,
-  affiliate: z
-    .object({
-      id,
-      name: text,
-      code: text,
-      discount: z.object({ percent: z.union([z.number().finite(), decimal]), amount: decimal }),
-      commission: z.object({
-        base: decimal,
-        rate: z.union([z.number().finite(), decimal]),
-        amount: decimal,
-        status: text,
-        adjustment_amount: z.string().regex(/^-?\d+(?:\.\d+)?$/),
+export const rawOrderDetailSchema = z
+  .object({
+    currency: orderCurrency.optional(),
+    return_lines: z.array(returnLineAggregateSchema).optional(),
+    ...identity,
+    affiliate: z
+      .object({
+        id,
+        name: text,
+        code: text,
+        discount: z.object({ percent: z.union([z.number().finite(), decimal]), amount: decimal }),
+        commission: z.object({
+          base: decimal,
+          rate: z.union([z.number().finite(), decimal]),
+          amount: decimal,
+          status: text,
+          adjustment_amount: z.string().regex(/^-?\d+(?:\.\d+)?$/),
+        }),
+      })
+      .nullish()
+      .transform((value) => value ?? null),
+    display_number: displayText,
+    customer: detailCustomer,
+    shipping_address: z
+      .object({
+        recipient_name: displayText,
+        recipient_phone: displayText,
+        city: z
+          .object({ id, name: displayText })
+          .nullish()
+          .transform((value) => value ?? null),
+        district: displayText,
+        street_details: displayText,
+      })
+      .nullish()
+      .transform((value) => value ?? null),
+    items: z.array(
+      z.object({
+        id,
+        product_name: text,
+        variant_sku: text,
+        variant_attributes: attributesSchema.nullish().transform((value) => value ?? {}),
+        quantity: id,
+        unit_price: decimal,
+        discount_amount: decimal,
+        line_total: decimal,
+        personalization: rawOrderItemPersonalizationSchema
+          .nullable()
+          .optional()
+          .transform((value) => value ?? null),
+      })
+    ),
+    money: z
+      .object({
+        subtotal: decimal,
+        discount_total: decimal,
+        shipping_fee: decimal,
+        personalization_total: decimal,
+        gift_wrap_fee: decimal,
+        taxable_amount: decimal.optional(),
+        vat: z.object({ rate: decimal, amount: decimal }).optional(),
+        vat_amount: decimal.optional(),
+        total: decimal,
+        currency: orderCurrency.optional(),
+      })
+      .transform((money, ctx) => {
+        const amount = money.vat_amount ?? money.vat?.amount
+        if (
+          amount === undefined ||
+          (money.vat_amount !== undefined && money.vat && money.vat_amount !== money.vat.amount)
+        ) {
+          ctx.addIssue({ code: 'custom', message: 'Missing or conflicting VAT amount' })
+          return z.NEVER
+        }
+        return {
+          ...money,
+          taxable_amount: money.taxable_amount ?? null,
+          vat: { rate: money.vat?.rate ?? null, amount },
+        }
       }),
-    })
-    .nullish()
-    .transform((value) => value ?? null),
-  display_number: displayText,
-  customer: detailCustomer,
-  shipping_address: z
-    .object({
-      recipient_name: displayText,
-      recipient_phone: displayText,
-      city: z
-        .object({ id, name: displayText })
-        .nullish()
-        .transform((value) => value ?? null),
-      district: displayText,
-      street_details: displayText,
-    })
-    .nullish()
-    .transform((value) => value ?? null),
-  items: z.array(
-    z.object({
-      id,
-      product_name: text,
-      variant_sku: text,
-      variant_attributes: attributesSchema.nullish().transform((value) => value ?? {}),
-      quantity: id,
-      unit_price: decimal,
-      discount_amount: decimal,
-      line_total: decimal,
-      personalization: rawOrderItemPersonalizationSchema
-        .nullable()
-        .optional()
-        .transform((value) => value ?? null),
-    })
-  ),
-  money: z
-    .object({
-      subtotal: decimal,
-      discount_total: decimal,
-      shipping_fee: decimal,
-      personalization_total: decimal,
-      gift_wrap_fee: decimal,
-      taxable_amount: decimal.optional(),
-      vat: z.object({ rate: decimal, amount: decimal }).optional(),
-      vat_amount: decimal.optional(),
-      total: decimal,
-      currency: text,
-    })
-    .transform((money, ctx) => {
-      const amount = money.vat_amount ?? money.vat?.amount
-      if (
-        amount === undefined ||
-        (money.vat_amount !== undefined && money.vat && money.vat_amount !== money.vat.amount)
-      ) {
-        ctx.addIssue({ code: 'custom', message: 'Missing or conflicting VAT amount' })
-        return z.NEVER
-      }
-      return {
-        ...money,
-        taxable_amount: money.taxable_amount ?? null,
-        vat: { rate: money.vat?.rate ?? null, amount },
-      }
-    }),
-  coupon: z.unknown(),
-  loyalty: rawOrderLoyaltySchema
-    .nullable()
-    .optional()
-    .transform((value) => value ?? null),
-  payment: z.object({ method: text, status: text, reference: nullableText, paid_at: nullableText }),
-  status_history: z.array(
-    z.object({
-      from_status: text.nullable(),
-      to_status: text,
-      note: nullableText,
-      actor_type: text,
-      actor_id: id.nullish().transform((value) => value ?? null),
-      actor_name: nullableText,
-      created_at: text,
-    })
-  ),
-  allowed_transitions: z.array(text),
-  cancelled_at: nullableText,
-  created_at: nullableText,
-  updated_at: nullableText,
-  gift: rawOrderGiftSchema.nullable().optional(),
-})
+    coupon: z.unknown(),
+    loyalty: rawOrderLoyaltySchema
+      .nullable()
+      .optional()
+      .transform((value) => value ?? null),
+    payment: z.object({ method: text, status: text, reference: nullableText, paid_at: nullableText }),
+    status_history: z.array(
+      z.object({
+        from_status: text.nullable(),
+        to_status: text,
+        note: nullableText,
+        actor_type: text,
+        actor_id: id.nullish().transform((value) => value ?? null),
+        actor_name: nullableText,
+        created_at: text,
+      })
+    ),
+    allowed_transitions: z.array(text),
+    cancelled_at: nullableText,
+    created_at: nullableText,
+    updated_at: nullableText,
+    gift: rawOrderGiftSchema.nullable().optional(),
+  })
+  .transform((raw, ctx) => {
+    const currency = raw.currency ?? raw.money.currency
+    if (!currency) {
+      ctx.addIssue({ code: 'custom', message: 'Missing order currency' })
+      return z.NEVER
+    }
+    return { ...raw, money: { ...raw.money, currency } }
+  })
 export const successEnvelopeSchema = z.object({
   success: z.literal(true),
   message: z.string().optional().catch(undefined),

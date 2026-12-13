@@ -1,3 +1,7 @@
+vi.mock('@/modules/countries/dashboard-country', async (original) => ({
+  ...(await original<typeof import('@/modules/countries/dashboard-country')>()),
+  useDashboardCountry: () => ({ currency: 'SAR', currency_decimals: 2 }),
+}))
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

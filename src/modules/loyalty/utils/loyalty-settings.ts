@@ -19,9 +19,9 @@ export function roundEarnedLoyaltyPoints(points: number): number {
 export function toLoyaltySettingsFormValues(settings: LoyaltySettings): LoyaltySettingsFormValues {
   return {
     isEnabled: settings.isEnabled,
-    amountPerPoint: Number(settings.amountPerPoint),
+    amountPerPoint: settings.amountPerPoint,
     redeemPoints: settings.redeemPoints,
-    redeemAmount: Number(settings.redeemAmount),
+    redeemAmount: settings.redeemAmount,
     maxRedeemPercent: settings.maxRedeemPercent,
     minRedeemPoints: settings.minRedeemPoints,
     validityMonths: settings.validityMonths,

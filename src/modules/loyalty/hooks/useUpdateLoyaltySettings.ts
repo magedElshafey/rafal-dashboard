@@ -1,5 +1,8 @@
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { useDashboardCountryRecord } from '@/modules/countries/useDashboardCountryRecord'
+import { scopedKey, useCountryOperationMutation } from '@/modules/countries/country-operation'
 import { isAxiosError } from 'axios'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -12,11 +15,16 @@ export function useUpdateLoyaltySettings() {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
 
-  return useMutation({
-    mutationFn: (payload: LoyaltySettingsUpdatePayload) => loyaltyService.updateSettings(payload),
+  const code = useDashboardCountry()?.code
+  const { country } = useDashboardCountryRecord()
+  return useCountryOperationMutation(code, {
+    mutationFn: (payload: LoyaltySettingsUpdatePayload) => {
+      if (!country) throw new Error(t('dashboard.country.unavailable'))
+      return loyaltyService.updateSettings(payload, country.id, country.currency.decimals)
+    },
     onSuccess: async (settings) => {
-      queryClient.setQueryData(loyaltyKeys.settings(), settings)
-      await queryClient.invalidateQueries({ queryKey: loyaltyKeys.histories(), refetchType: 'active' })
+      queryClient.setQueryData(scopedKey(loyaltyKeys.settings(), code), settings)
+      await queryClient.invalidateQueries({ queryKey: scopedKey(loyaltyKeys.histories(), code), refetchType: 'active' })
       toast.success(t('loyalty.feedback.updated'))
     },
     onError: (error) => {

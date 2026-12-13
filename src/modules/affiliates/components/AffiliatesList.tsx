@@ -159,7 +159,9 @@ function FinancialFacts({ affiliate }: { affiliate: AffiliateListItem }) {
         <div key={key}>
           <dt className="text-xs text-muted-foreground">{t('affiliates.fields.' + key)}</dt>
           <dd>
-            <bdi>{affiliate[key]}</bdi>
+            <bdi>
+              {affiliate[key]} {key === 'ordersCount' ? '' : affiliate.currency}
+            </bdi>
           </dd>
         </div>
       ))}

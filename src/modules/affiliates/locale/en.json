@@ -274,7 +274,7 @@
       "approved_unpaid": "Approved unpaid",
       "paid_this_month": "Paid this month",
       "open_requests": "Open payout requests",
-      "requests": "{{count}} requests · {{amount}} SAR",
+      "requests": "{{count}} requests · {{amount}} {{currency}}",
       "currency": "SAR",
       "unavailable": "Unavailable"
     },

@@ -28,7 +28,8 @@ const rawCustomer: RawCustomerListItem = {
   blocked_at: null,
   blocked_reason: null,
   orders_count: 0,
-  lifetime_spend: '277.50',
+  lifetime_spend: '277.501',
+  lifetime_spend_currency: 'KWD',
   created_at: '2026-09-26T18:43:40+00:00',
   updated_at: '2026-09-26T18:44:59+00:00',
 }
@@ -79,16 +80,23 @@ describe('customersService', () => {
       },
     })
 
-    const result = await customersService.list(2, signal, {
-      ...emptyCustomersFilters,
-      dateFrom: '2026-10-01',
-      dateTo: '2026-10-09',
-      sortBy: 'email',
-      sortDir: 'desc',
-    })
+    const result = await customersService.list(
+      2,
+      signal,
+      {
+        ...emptyCustomersFilters,
+        dateFrom: '2026-10-01',
+        dateTo: '2026-10-09',
+        sortBy: 'email',
+        sortDir: 'desc',
+      },
+      'KW'
+    )
 
     expect(httpMocks.get).toHaveBeenCalledWith({
       url: '/dashboard/customers',
+      countryCode: 'KW',
+      suppressForbiddenRedirect: true,
       query: {
         date_from: '2026-10-01',
         date_to: '2026-10-09',
@@ -104,7 +112,8 @@ describe('customersService', () => {
       firstName: 'Maged',
       lastName: 'Elshafey',
       isBlocked: false,
-      lifetimeSpend: 277.5,
+      lifetimeSpend: '277.501',
+      lifetimeSpendCurrency: 'KWD',
     })
   })
 

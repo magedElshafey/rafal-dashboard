@@ -1,3 +1,6 @@
+vi.mock('@/modules/countries/useDashboardCountryRecord', () => ({
+  useDashboardCountryRecord: () => ({ country: { id: 3 } }),
+}))
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -377,13 +380,17 @@ describe('Customer loyalty page', () => {
     await user.click(screen.getByRole('button', { name: 'Apply adjustment' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(loyaltyService.adjustCustomerPoints).toHaveBeenCalledExactlyOnceWith(12, {
-      type: 'credit',
-      points: 5000,
-      reason: 'customer_service',
-      note: 'Test credit for loyalty QA',
-      notifyCustomer: false,
-    })
+    expect(loyaltyService.adjustCustomerPoints).toHaveBeenCalledExactlyOnceWith(
+      12,
+      {
+        type: 'credit',
+        points: 5000,
+        reason: 'customer_service',
+        note: 'Test credit for loyalty QA',
+        notifyCustomer: false,
+      },
+      3
+    )
     expect(client.getQueryData(loyaltyKeys.customerSummary(12))).toEqual(updated)
     expect(screen.getByTestId('location')).toHaveTextContent('tab=points&type=adjust_credit')
     await waitFor(() => expect(loyaltyService.getCustomerLedger).toHaveBeenCalledTimes(2))
@@ -403,13 +410,17 @@ describe('Customer loyalty page', () => {
     await user.click(screen.getByRole('button', { name: 'Apply adjustment' }))
 
     await waitFor(() =>
-      expect(loyaltyService.adjustCustomerPoints).toHaveBeenCalledExactlyOnceWith(12, {
-        type: 'debit',
-        points: 25,
-        reason: 'other',
-        note: 'Correct customer balance',
-        notifyCustomer: true,
-      })
+      expect(loyaltyService.adjustCustomerPoints).toHaveBeenCalledExactlyOnceWith(
+        12,
+        {
+          type: 'debit',
+          points: 25,
+          reason: 'other',
+          note: 'Correct customer balance',
+          notifyCustomer: true,
+        },
+        3
+      )
     )
   })
 

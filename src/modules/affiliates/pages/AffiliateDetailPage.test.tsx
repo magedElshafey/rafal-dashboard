@@ -122,12 +122,13 @@ describe('Affiliate detail page', () => {
     useAuth.setState({ effectivePermissions: ['affiliates.view'] })
     affiliate = {
       ...affiliate,
-      pending: '12345678901234567890.01',
-      orders: { data: [{ id: 88, commission: '-0.01' }], meta: { current_page: 1, last_page: 2 } },
+      currency: 'KWD',
+      pending: '12345678901234567890.015',
+      orders: { data: [{ id: 88, commission: '-0.01', currency: 'AED' }], meta: { current_page: 1, last_page: 2 } },
     }
     renderPage()
-    expect(await screen.findByText('12345678901234567890.01 SAR')).toBeInTheDocument()
-    expect(screen.getByText('-0.01 SAR')).toBeInTheDocument()
+    expect(await screen.findByText('12345678901234567890.015 KWD')).toBeInTheDocument()
+    expect(screen.getByText('-0.01 AED')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
     await waitFor(() =>

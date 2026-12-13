@@ -25,14 +25,23 @@ export function DashboardCountrySwitcher() {
   if (countries.length < 2) return null
   const selected = new URLSearchParams(location.search).get('country')?.toUpperCase()
   const country = countries.find(({ code }) => code === selected)
+  const name = (item: Country) => item.name[i18n.dir() === 'rtl' ? 'ar' : 'en']
   const label = (item: Country) => (
-    <span className="inline-flex items-center gap-1">
-      <CircleFlag countryCode={item.code.toLowerCase()} width={18} height={18} aria-hidden="true" /> {item.name.ar}
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <CircleFlag
+        countryCode={item.code.toLowerCase()}
+        width={18}
+        height={18}
+        className="size-5 shrink-0"
+        aria-hidden="true"
+      />{' '}
+      <span className="truncate">{name(item)}</span>
+      <bdi className="shrink-0 text-xs text-muted-foreground">{item.currency}</bdi>
     </span>
   )
   return (
     <Select
-      dir="rtl"
+      dir={i18n.dir()}
       value={country?.code ?? ''}
       onValueChange={(code) => {
         if (countries.some((item) => item.code === code)) {
@@ -45,19 +54,14 @@ export function DashboardCountrySwitcher() {
     >
       <SelectTrigger
         size="sm"
-        aria-label={
-          country ? t('dashboard.country.selection', { name: country.name.ar }) : t('dashboard.country.label')
-        }
-        className="h-9 w-auto min-w-0 max-w-36 gap-1 px-2 sm:max-w-60"
+        aria-label={country ? t('dashboard.country.selection', { name: name(country) }) : t('dashboard.country.label')}
+        className="h-9 w-auto min-w-0 max-w-44 gap-2 px-2 sm:max-w-60"
       >
-        <span className="truncate">
-          {t('dashboard.country.label')}
-          {country && <>: {label(country)}</>}
-        </span>
+        {country ? label(country) : t('dashboard.country.label')}
       </SelectTrigger>
       <SelectContent>
         {countries.map((item) => (
-          <SelectItem key={item.code} value={item.code} textValue={item.name.ar}>
+          <SelectItem key={item.code} value={item.code} textValue={name(item)}>
             {label(item)}
           </SelectItem>
         ))}

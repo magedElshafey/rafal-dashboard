@@ -56,7 +56,7 @@ export default function AffiliatePayoutDetailPage() {
                 <bdi>
                   {query.data.affiliate_available_balance == null
                     ? t('affiliates.summary.unavailable')
-                    : `${query.data.affiliate_available_balance} ${t('affiliates.summary.currency')}`}
+                    : `${query.data.affiliate_available_balance} ${query.data.payout.currency ?? ''}`}
                 </bdi>
               </ResponsiveDataFact>
               {(['amount', 'transfer_reference', 'transferred_at', 'rejection_reason'] as const).map((field) => (
@@ -77,7 +77,7 @@ export default function AffiliatePayoutDetailPage() {
                       ? formatDateTime(query.data.payout[field]) || t('affiliates.summary.unavailable')
                       : (query.data.payout[field] ?? t('affiliates.summary.unavailable'))}
                     {field === 'amount' && query.data.payout.amount != null
-                      ? ' ' + t('affiliates.summary.currency')
+                      ? ' ' + (query.data.payout.currency ?? '')
                       : ''}
                   </bdi>
                 </ResponsiveDataFact>

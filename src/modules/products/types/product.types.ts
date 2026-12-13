@@ -1,5 +1,4 @@
 import type { PaginatedDashboardResponse } from '@/types/dashboard-api.types'
-import type { MarketOffer, ProductAvailability } from '../api/product-markets.service'
 import type { LocalizedName } from '@/types/localized-name.types'
 import type { ImageUploadValue } from '@/components/form/image-upload'
 import type {
@@ -17,7 +16,6 @@ export type ProductListItem = {
     discount_percentage: number | null
     currency: { code: string; decimals: number }
   } | null
-  countryOffer?: Pick<MarketOffer, 'state' | 'regular_price' | 'sale_price'>
   earnsLoyaltyPoints?: boolean | null
   id: number
   categoryId: number | null
@@ -219,7 +217,6 @@ export type ProductUpdatePayload = Partial<{
 
 export type ProductCreatePayload = {
   prices?: ProductPriceRow[]
-  availability?: ProductAvailability
   earnsLoyaltyPoints: boolean
   categoryId: number
   sku: string

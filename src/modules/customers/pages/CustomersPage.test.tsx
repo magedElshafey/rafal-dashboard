@@ -25,7 +25,7 @@ const customer = (id: number, overrides: Partial<CustomerListItem> = {}): Custom
   blockedAt: null,
   blockedReason: null,
   ordersCount: id,
-  lifetimeSpend: id * 10.5,
+  lifetimeSpend: String(id * 10.5),
   createdAt: '2026-09-26T18:43:40+00:00',
   updatedAt: '2026-09-26T18:44:59+00:00',
   ...overrides,

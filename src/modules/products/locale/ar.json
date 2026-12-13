@@ -1,6 +1,7 @@
 {
   "products": {
     "pricing": {
+      "invalidAmount": "أدخل مبلغاً غير سالب بعملة {{currency}} وبحد أقصى {{decimals}} منازل عشرية.",
       "countryPrices": "أسعار الدول",
       "country": "الدولة",
       "add": "إضافة سعر لدولة",

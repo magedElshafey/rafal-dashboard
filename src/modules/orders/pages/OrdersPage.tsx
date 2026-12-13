@@ -38,7 +38,7 @@ function OrdersContent() {
   })
   return (
     <main className="min-w-0 space-y-4">
-      <DashboardPageHeader title={t('orders.title')} />
+      <DashboardPageHeader title={t('orders.title')} description={t('orders.globalScope')} />
       <FiltersWrapper
         key={resetVersion}
         filterNames={orderFilterNames}

@@ -41,11 +41,15 @@ describe('loyaltyService', () => {
   it('normalizes decimal strings without changing their API precision', async () => {
     http.get.mockResolvedValue({ data: { success: true, message: 'ok', data: rawSettings } })
 
-    const settings = await loyaltyService.getSettings()
+    const settings = await loyaltyService.getSettings(undefined, 'KW')
 
     expect(settings).toMatchObject({ versionId: 27, amountPerPoint: '10.00', redeemAmount: '5.00' })
     expect(http.get).toHaveBeenCalledWith(
-      expect.objectContaining({ url: '/dashboard/loyalty/settings', suppressErrorNotification: true })
+      expect.objectContaining({
+        url: '/dashboard/loyalty/settings',
+        countryCode: 'KW',
+        suppressErrorNotification: true,
+      })
     )
   })
 
@@ -73,9 +77,9 @@ describe('loyaltyService', () => {
     const payload = {
       versionId: 27,
       isEnabled: false,
-      amountPerPoint: 11,
+      amountPerPoint: '1.125',
       redeemPoints: 100,
-      redeemAmount: 5,
+      redeemAmount: '5',
       maxRedeemPercent: 50,
       minRedeemPoints: 100,
       validityMonths: 12,
@@ -83,34 +87,44 @@ describe('loyaltyService', () => {
       confirmDisable: true as const,
     }
 
-    expect(serializeLoyaltySettingsUpdate(payload)).toEqual({
+    expect(serializeLoyaltySettingsUpdate(payload, 3)).toEqual({
       version_id: 27,
       is_enabled: false,
-      amount_per_point: 11,
+      amount_per_point: '1.125',
       redeem_points: 100,
-      redeem_amount: 5,
+      redeem_amount: '5.000',
       max_redeem_percent: 50,
       min_redeem_points: 100,
       validity_months: 12,
       expiry_warning_days: 30,
       confirm_disable: true,
     })
-    expect(serializeLoyaltySettingsUpdate(payload)).not.toHaveProperty('guest_claim_days')
+    http.put.mockResolvedValue({ data: { data: rawSettings } })
+    await loyaltyService.updateSettings(payload, 3, 3)
+    expect(http.put).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ country_id: 3, amount_per_point: '1.125', redeem_amount: '5.000' }),
+      })
+    )
+    expect(serializeLoyaltySettingsUpdate(payload, 3)).not.toHaveProperty('guest_claim_days')
   })
 
   it('preserves a null version ID for the initial save', () => {
     expect(
-      serializeLoyaltySettingsUpdate({
-        versionId: null,
-        isEnabled: true,
-        amountPerPoint: 10,
-        redeemPoints: 100,
-        redeemAmount: 5,
-        maxRedeemPercent: 50,
-        minRedeemPoints: 100,
-        validityMonths: 12,
-        expiryWarningDays: 30,
-      }).version_id
+      serializeLoyaltySettingsUpdate(
+        {
+          versionId: null,
+          isEnabled: true,
+          amountPerPoint: '10',
+          redeemPoints: 100,
+          redeemAmount: '5',
+          maxRedeemPercent: 50,
+          minRedeemPoints: 100,
+          validityMonths: 12,
+          expiryWarningDays: 30,
+        },
+        2
+      ).version_id
     ).toBeNull()
   })
 
@@ -176,7 +190,7 @@ describe('loyaltyService', () => {
       },
     })
 
-    await expect(loyaltyService.getCustomerSummary(12)).resolves.toEqual({
+    await expect(loyaltyService.getCustomerSummary(12, undefined, 3)).resolves.toEqual({
       available: 0,
       pending: 0,
       held: 0,
@@ -184,7 +198,11 @@ describe('loyaltyService', () => {
       isBlocked: true,
     })
     expect(http.get).toHaveBeenCalledWith(
-      expect.objectContaining({ url: '/dashboard/customers/12/loyalty', suppressErrorNotification: true })
+      expect.objectContaining({
+        url: '/dashboard/customers/12/loyalty',
+        query: { country_id: 3 },
+        suppressErrorNotification: true,
+      })
     )
   })
 
@@ -222,14 +240,16 @@ describe('loyaltyService', () => {
         to: '2026-11-30',
       },
       2,
-      50
+      50,
+      undefined,
+      3
     )
 
     expect(result.items[0]).toMatchObject({ id: 116, points: 5000, lotExpiresAt: null, order: null })
     expect(http.get).toHaveBeenCalledWith(
       expect.objectContaining({
         url: '/dashboard/customers/12/loyalty/ledger',
-        query: { type: 'adjust_credit', from: '2026-11-01', to: '2026-11-30', page: 2, per_page: 50 },
+        query: { type: 'adjust_credit', from: '2026-11-01', to: '2026-11-30', page: 2, per_page: 50, country_id: 3 },
       })
     )
   })
@@ -288,7 +308,7 @@ describe('loyaltyService', () => {
       },
     })
 
-    await expect(loyaltyService.adjustCustomerPoints(12, payload)).resolves.toEqual({
+    await expect(loyaltyService.adjustCustomerPoints(12, payload, 3)).resolves.toEqual({
       available: 5127,
       pending: 0,
       held: 0,
@@ -298,6 +318,7 @@ describe('loyaltyService', () => {
     expect(http.post).toHaveBeenCalledExactlyOnceWith({
       url: '/dashboard/customers/12/loyalty/adjustments',
       data: {
+        country_id: 3,
         type: 'credit',
         points: 5000,
         reason: 'customer_service',

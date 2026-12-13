@@ -1,6 +1,7 @@
 {
   "products": {
     "pricing": {
+      "invalidAmount": "Enter a non-negative {{currency}} amount with up to {{decimals}} decimal places.",
       "countryPrices": "Country prices",
       "country": "Country",
       "add": "Add country price",

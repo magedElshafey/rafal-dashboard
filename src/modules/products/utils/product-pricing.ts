@@ -16,7 +16,7 @@ export type CountryPriceOption = {
   is_active: boolean
 }
 
-const validMoney = (value: string, decimals: number) =>
+export const validMoney = (value: string, decimals: number) =>
   /^\d+(?:\.\d+)?$/.test(value) && (value.split('.')[1]?.length ?? 0) <= decimals
 
 export function validatePriceRows<T extends ProductPriceRow | VariantPriceRow>(

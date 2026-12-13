@@ -44,7 +44,9 @@ type Transition = { id: number; status: string; code?: string; sessionVersion: n
 function stillAuthorized({ code, sessionVersion, authorization }: Transition) {
   const state = useAuth.getState()
   if (state.sessionVersion !== sessionVersion || state.returnAuthorizationGeneration !== authorization) return false
-  if (!code) return state.countryProfile === null || state.countryProfile === 'legacy'
+  if (!state.isAuthenticated) return false
+  if (state.countryProfile === 'legacy') return true
+  if (!code) return state.countryProfile === null
   return (
     state.countryProfile &&
     typeof state.countryProfile === 'object' &&

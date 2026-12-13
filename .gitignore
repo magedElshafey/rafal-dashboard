@@ -28,3 +28,5 @@ dist-ssr
 #TXT
 colors.txt
 login-creds.txt
+.vercel
+.env*

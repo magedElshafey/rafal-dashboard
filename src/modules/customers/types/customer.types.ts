@@ -12,7 +12,8 @@ export type CustomerListItem = {
   blockedAt: string | null
   blockedReason: string | null
   ordersCount: number
-  lifetimeSpend: number
+  lifetimeSpend: string
+  lifetimeSpendCurrency?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -61,6 +62,7 @@ export type RawCustomerListItem = {
   blocked_reason: string | null
   orders_count: number
   lifetime_spend: number | string
+  lifetime_spend_currency?: string | null
   created_at: string
   updated_at: string
 }
@@ -96,7 +98,7 @@ export type RawCustomerOrderListItem = {
   }
   items_count: number
   total: number | string
-  currency: string
+  currency: string | { code: string }
   payment_status: string
   is_gift: boolean | 0 | 1
   placed_at: string | null

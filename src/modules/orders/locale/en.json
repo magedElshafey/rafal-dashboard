@@ -1,5 +1,6 @@
 {
   "orders": {
+    "globalScope": "Orders from all countries",
     "direction": "ltr",
     "details": {
       "title": "Order details",

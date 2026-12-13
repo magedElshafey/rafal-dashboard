@@ -1,3 +1,7 @@
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import type { Country } from '@/modules/countries/country-contract'
+import { laravelCountriesService } from '@/modules/countries/laravel-countries.service'
+import { dashboardCountryRecordsKey } from '@/modules/countries/useDashboardCountryRecord'
 import { useAuth } from '@/store/auth'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -62,6 +66,7 @@ function page(items: Affiliate[], currentPage = 1) {
           ...item,
           source: 'staff',
           ordersCount: 0,
+          currency: 'SAR',
           pending: '0.00',
           approvedUnpaid: '0.00',
           paid: '0.00',
@@ -108,7 +113,7 @@ function installServiceFixtures() {
   })
 }
 
-function renderPage(path = '/dashboard/affiliates') {
+function renderPage(path = '/dashboard/affiliates', country: Country | null = null) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
@@ -117,7 +122,9 @@ function renderPage(path = '/dashboard/affiliates') {
     ...render(
       <MemoryRouter initialEntries={[path]}>
         <QueryClientProvider client={client}>
-          <AffiliatesPage />
+          <DashboardCountry.Provider value={country}>
+            <AffiliatesPage />
+          </DashboardCountry.Provider>
         </QueryClientProvider>
       </MemoryRouter>
     ),
@@ -159,6 +166,28 @@ describe('Affiliates page', () => {
 
   afterEach(() => vi.restoreAllMocks())
 
+  it('does not read or export default-country finances when a selected country is unresolved', async () => {
+    const directory = vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([])
+    const download = vi.spyOn(affiliatesService, 'export')
+    const { client } = renderPage('/dashboard/affiliates', {
+      code: 'KW',
+      currency: 'KWD',
+      currency_decimals: 3,
+      name: { ar: 'الكويت', en: 'Kuwait' },
+      dial_code: '+965',
+      status: 'live',
+      is_main: false,
+      vat_rate: null,
+      languages: ['en', 'ar'],
+    })
+    await waitFor(() => expect(client.getQueryData(dashboardCountryRecordsKey)).toEqual([]))
+    expect(directory).toHaveBeenCalledOnce()
+    const button = screen.getByRole('button', { name: 'Export CSV' })
+    expect(button).toBeDisabled()
+    await userEvent.click(button)
+    expect(download).not.toHaveBeenCalled()
+    expect(affiliatesService.list).not.toHaveBeenCalled()
+  })
   it('renders exact server summary values, latest page metadata, and filtered response changes without summing rows', async () => {
     const totals = {
       pending: '45.00',
@@ -167,7 +196,7 @@ describe('Affiliates page', () => {
       open_requests: { count: 2, amount: '350.00' },
     }
     vi.mocked(affiliatesService.list).mockImplementation(async (_page, _signal, filters) => ({
-      ...page([]),
+      ...page([activeAffiliate]),
       extra: { ...totals, pending: filters?.search ? '99.00' : '45.00' },
     }))
     const { client } = renderPage()
@@ -176,7 +205,7 @@ describe('Affiliates page', () => {
     expect(screen.getByText('2 requests · 350.00 SAR')).toBeInTheDocument()
     client.setQueryData(affiliatesKeys.list(), {
       pages: [
-        { ...page([]), extra: totals },
+        { ...page([activeAffiliate]), extra: totals },
         { ...page([], 2), extra: { ...totals, pending: '46.00' } },
       ],
       pageParams: [1, 2],

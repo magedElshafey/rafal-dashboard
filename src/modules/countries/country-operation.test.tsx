@@ -86,7 +86,9 @@ it('scopes existing operational requests and keeps legacy requests free of a cou
   ])
   await expect(settingsService.get()).rejects.toThrow('Stop after request capture')
   expect(http.get.mock.lastCall?.[0]).not.toHaveProperty('countryCode')
-  await expect(settingsService.update({ vatRate: 5 }, 'AE')).rejects.toThrow('Country VAT is read-only')
+  await expect(settingsService.update({ vatRate: 5 }, 'AE')).rejects.toThrow(
+    'Country settings must be edited on the country'
+  )
 })
 
 it('keeps a pending settings mutation in its starting country after a switch', async () => {

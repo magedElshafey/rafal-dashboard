@@ -74,6 +74,16 @@ async function addValidVariant(user: ReturnType<typeof userEvent.setup>, sku = '
 }
 
 describe('ProductCreatePage', () => {
+  it('limits country rows to the directory and identifies invalid precision at the price field', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await fillRequiredFields(user, false)
+    expect(screen.getByRole('button', { name: 'Add country price' })).toBeDisabled()
+    const price = screen.getByRole('textbox', { name: 'Base Price' })
+    await user.type(price, '1')
+    expect(price).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText(/Enter a non-negative SAR amount/)).toBeInTheDocument()
+  })
   it('exposes initial warehouse stock assignment in a selected country', async () => {
     const country: Country = {
       code: 'SA',

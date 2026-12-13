@@ -1,3 +1,4 @@
+import { useDashboardCountryScope } from '@/modules/countries/useDashboardCountryRecord'
 import { useAffiliateAccess } from '../config/affiliate-access'
 import { AffiliateExportButton } from '../components/AffiliateExportButton'
 import { useMemo } from 'react'
@@ -26,6 +27,7 @@ import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
 
 function AffiliatesContent() {
+  const { country } = useDashboardCountryScope()
   const canManage = useAffiliateAccess('manage')
   const { t } = useTranslation()
   const { forwardQuery } = useQuery()
@@ -33,6 +35,8 @@ function AffiliatesContent() {
   const filters = readAffiliateFilters(forwardQuery)
   const query = useAffiliates(filters)
   const affiliates = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
+  const rowCurrencies = new Set(affiliates.map((row) => row.currency))
+  const currency = (rowCurrencies.size === 1 ? affiliates[0]?.currency : undefined) ?? country?.currency.code ?? ''
   const total = query.data?.pages.at(-1)?.paginate.total ?? affiliates.length
   const totals = query.data?.pages.at(-1)?.extra
   const hasFilters = Boolean(filters.search || filters.status)
@@ -74,7 +78,7 @@ function AffiliatesContent() {
         actions={
           <>
             {createButton}
-            <AffiliateExportButton filters={filters} />
+            <AffiliateExportButton key={country?.id} filters={filters} countryId={country?.id} />
           </>
         }
       />
@@ -109,10 +113,11 @@ function AffiliatesContent() {
                   <bdi>
                     {field === 'open_requests'
                       ? t('affiliates.summary.requests', {
+                          currency,
                           count: totals.open_requests.count,
                           amount: totals.open_requests.amount,
                         })
-                      : `${totals[field]} ${t('affiliates.summary.currency')}`}
+                      : `${totals[field]} ${currency}`}
                   </bdi>
                 ) : (
                   t('affiliates.summary.unavailable')

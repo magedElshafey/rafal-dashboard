@@ -1,3 +1,10 @@
+vi.mock('@/modules/countries/dashboard-country', async (original) => ({
+  ...(await original<typeof import('@/modules/countries/dashboard-country')>()),
+  useDashboardCountry: () => ({ currency: 'SAR', currency_decimals: 2 }),
+}))
+vi.mock('@/modules/countries/useDashboardCountryRecord', () => ({
+  useDashboardCountryRecord: () => ({ country: { id: 3, currency: { decimals: 3 } } }),
+}))
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

@@ -6,7 +6,13 @@ import { mutationSuccessSchema } from '../schemas/affiliate-api.schema'
 import { isAxiosError } from 'axios'
 import { $http } from '@/utils/http'
 import { assertAffiliateAccess } from './affiliates.service'
-import { paginationSchema, successSchema, affiliateCreateSchema, optionalMoney } from '../schemas/affiliate-api.schema'
+import {
+  paginationSchema,
+  successSchema,
+  affiliateCreateSchema,
+  affiliateCurrency,
+  optionalMoney,
+} from '../schemas/affiliate-api.schema'
 const id = z.number().int().positive().safe()
 const applicationSchema = z.object({
   id,
@@ -44,6 +50,8 @@ const applicationDetail = successSchema.extend({
   }),
 })
 const payoutSchema = z.object({
+  currency: affiliateCurrency,
+  country_id: z.number().int().positive().optional(),
   id,
   status: z.enum(['pending', 'paid', 'rejected']),
   affiliate: z.object({ id, name: z.string(), code: z.string() }),
@@ -188,12 +196,12 @@ export const affiliatePayoutsService = {
     if (result.payout.status !== 'pending') decisions.add(id)
     return result
   },
-  async list(page: number, signal?: AbortSignal, status?: string) {
+  async list(page: number, signal?: AbortSignal, status?: string, countryId?: number) {
     if (!isAffiliatePayoutFeatureEnabled) throw new Error('Payout access is unavailable')
     assertAffiliateAccess('payouts')
     const response = await $http.get({
       url: '/dashboard/affiliate-payouts',
-      query: { page, status, per_page: 25 },
+      query: { page, status, per_page: 25, ...(countryId ? { country_id: countryId } : {}) },
       signal,
       ...silent,
     })

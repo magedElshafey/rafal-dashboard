@@ -235,7 +235,7 @@ describe('Store Ratings page', () => {
           blockedAt: null,
           blockedReason: null,
           ordersCount: 0,
-          lifetimeSpend: 0,
+          lifetimeSpend: '0',
           createdAt: '',
           updatedAt: '',
         },

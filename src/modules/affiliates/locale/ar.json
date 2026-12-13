@@ -278,7 +278,7 @@
       "approved_unpaid": "المعتمدة غير المدفوعة",
       "paid_this_month": "المدفوع هذا الشهر",
       "open_requests": "طلبات الصرف المفتوحة",
-      "requests": "{{count}} طلب · {{amount}} ر.س",
+      "requests": "{{count}} طلب · {{amount}} {{currency}}",
       "currency": "ر.س",
       "unavailable": "غير متاح"
     },

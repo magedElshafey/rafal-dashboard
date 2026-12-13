@@ -121,8 +121,8 @@ beforeEach(async () => {
     extra: null,
   })
   vi.spyOn(affiliatePayoutsService, 'show').mockResolvedValue({
-    payout: { id: 1, status: 'pending' },
-    affiliate_available_balance: '-0.50',
+    payout: { id: 1, status: 'pending', currency: 'KWD' },
+    affiliate_available_balance: '-0.501',
     warning: 'Refund warning',
   })
 })
@@ -294,7 +294,7 @@ describe('Affiliate application and payout UI', () => {
   it('shows the payout warning and exact balance with no financial actions', async () => {
     mount('/payouts/1')
     expect(await screen.findByRole('alert')).toHaveTextContent('Refund warning')
-    expect(screen.getByText('-0.50 SAR')).toBeInTheDocument()
+    expect(screen.getByText('-0.501 KWD')).toBeInTheDocument()
     expect(screen.getByText('Payout decisions are currently unavailable.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /paid|reject/i })).not.toBeInTheDocument()
   })

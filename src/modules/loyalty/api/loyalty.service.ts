@@ -1,3 +1,4 @@
+import { countryRequest } from '@/modules/countries/country-operation'
 import type {
   CustomerLoyaltyLedgerItem,
   CustomerLoyaltyLedgerPage,
@@ -152,13 +153,23 @@ export function normalizeLoyaltyVersion(raw: RawLoyaltySettingsVersion): Loyalty
   }
 }
 
-export function serializeLoyaltySettingsUpdate(payload: LoyaltySettingsUpdatePayload): RawLoyaltySettingsUpdatePayload {
+function currencyAmount(value: string, decimals: number) {
+  const [whole, fraction = ''] = requireDecimalString(value, 'Loyalty amount').split('.')
+  if (!Number.isInteger(decimals) || decimals < 0 || fraction.length > decimals)
+    throw new Error('Invalid currency precision')
+  return decimals ? whole + '.' + fraction.padEnd(decimals, '0') : whole
+}
+
+export function serializeLoyaltySettingsUpdate(
+  payload: LoyaltySettingsUpdatePayload,
+  decimals: number
+): RawLoyaltySettingsUpdatePayload {
   return {
     version_id: payload.versionId,
     is_enabled: payload.isEnabled,
-    amount_per_point: payload.amountPerPoint,
+    amount_per_point: currencyAmount(payload.amountPerPoint, decimals),
     redeem_points: payload.redeemPoints,
-    redeem_amount: payload.redeemAmount,
+    redeem_amount: currencyAmount(payload.redeemAmount, decimals),
     max_redeem_percent: payload.maxRedeemPercent,
     min_redeem_points: payload.minRedeemPoints,
     validity_months: payload.validityMonths,
@@ -178,30 +189,39 @@ export function serializeLoyaltyAdjustment(payload: LoyaltyAdjustmentPayload): R
 }
 
 export const loyaltyService = {
-  async getSettings(signal?: AbortSignal): Promise<LoyaltySettings> {
+  async getSettings(signal?: AbortSignal, countryCode?: string): Promise<LoyaltySettings> {
     const response = await $http.get<RawLoyaltySettingsResponse>({
       url: '/dashboard/loyalty/settings',
       signal,
+      ...countryRequest(countryCode),
       suppressErrorNotification: true,
     })
     return normalizeLoyaltySettings(response.data.data)
   },
 
-  async updateSettings(payload: LoyaltySettingsUpdatePayload): Promise<LoyaltySettings> {
+  async updateSettings(
+    payload: LoyaltySettingsUpdatePayload,
+    countryId: number,
+    decimals: number
+  ): Promise<LoyaltySettings> {
     const response = await $http.put<RawLoyaltySettingsResponse>({
       url: '/dashboard/loyalty/settings',
-      data: serializeLoyaltySettingsUpdate(payload),
+      data: {
+        ...serializeLoyaltySettingsUpdate(payload, decimals),
+        country_id: requirePositiveInteger(countryId, 'Country'),
+      },
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
     })
     return normalizeLoyaltySettings(response.data.data)
   },
 
-  async getVersions(page = 1, perPage = 20, signal?: AbortSignal): Promise<LoyaltyVersionsPage> {
+  async getVersions(page = 1, perPage = 20, signal?: AbortSignal, countryCode?: string): Promise<LoyaltyVersionsPage> {
     const response = await $http.get<RawLoyaltyVersionsResponse>({
       url: '/dashboard/loyalty/settings/versions',
       query: { page, per_page: perPage },
       signal,
+      ...countryRequest(countryCode),
       suppressErrorNotification: true,
     })
     return {
@@ -210,11 +230,16 @@ export const loyaltyService = {
     }
   },
 
-  async getCustomerSummary(customerId: number, signal?: AbortSignal): Promise<CustomerLoyaltySummary> {
+  async getCustomerSummary(
+    customerId: number,
+    signal?: AbortSignal,
+    countryId?: number
+  ): Promise<CustomerLoyaltySummary> {
     const id = normalizeCustomerId(customerId)
     const response = await $http.get<RawCustomerLoyaltySummaryResponse>({
       url: `/dashboard/customers/${id}/loyalty`,
       signal,
+      ...(countryId ? { query: { country_id: countryId } } : {}),
       suppressErrorNotification: true,
     })
     return normalizeCustomerLoyaltySummary(response.data.data)
@@ -225,12 +250,18 @@ export const loyaltyService = {
     filters: LoyaltyLedgerFilters,
     page = 1,
     perPage = 50,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    countryId?: number
   ): Promise<CustomerLoyaltyLedgerPage> {
     const id = normalizeCustomerId(customerId)
     const response = await $http.get<RawCustomerLoyaltyLedgerResponse>({
       url: `/dashboard/customers/${id}/loyalty/ledger`,
-      query: { ...serializeLoyaltyLedgerFilters(filters), page, per_page: perPage },
+      query: {
+        ...serializeLoyaltyLedgerFilters(filters),
+        page,
+        per_page: perPage,
+        ...(countryId ? { country_id: countryId } : {}),
+      },
       signal,
       suppressErrorNotification: true,
     })
@@ -240,11 +271,15 @@ export const loyaltyService = {
     }
   },
 
-  async adjustCustomerPoints(customerId: number, payload: LoyaltyAdjustmentPayload): Promise<CustomerLoyaltySummary> {
+  async adjustCustomerPoints(
+    customerId: number,
+    payload: LoyaltyAdjustmentPayload,
+    countryId: number
+  ): Promise<CustomerLoyaltySummary> {
     const id = normalizeCustomerId(customerId)
     const response = await $http.post<RawCustomerLoyaltySummaryResponse>({
       url: `/dashboard/customers/${id}/loyalty/adjustments`,
-      data: serializeLoyaltyAdjustment(payload),
+      data: { ...serializeLoyaltyAdjustment(payload), country_id: requirePositiveInteger(countryId, 'Country') },
       suppressSuccessNotification: true,
       suppressErrorNotification: true,
     })

@@ -106,7 +106,7 @@ export function ProductVariantsSection({ product }: Props) {
           {product.variants.map((variant) => {
             const attributes = getVariantAttributesPresentation(variant.attributes)
             return (
-              <DashboardCard key={variant.id} className="space-y-4" padding="lg">
+              <DashboardCard key={variant.id} className="min-w-0 space-y-4" padding="lg">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate font-semibold text-foreground" dir="ltr">
@@ -141,7 +141,7 @@ export function ProductVariantsSection({ product }: Props) {
                   />
                 </div>
 
-                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <dl className="grid items-start gap-4 border-t pt-3 text-start text-sm sm:grid-cols-2">
                   <div>
                     <dt className="text-muted-foreground">{t('products.variants.fields.attributes')}</dt>
                     <dd className="text-foreground">
@@ -173,7 +173,7 @@ export function ProductVariantsSection({ product }: Props) {
                       {(variant.prices ?? []).map((price) => {
                         const country = countries.data?.find(({ id }) => id === price.country_id)
                         return (
-                          <span key={price.country_id} className="block" dir="ltr">
+                          <span key={price.country_id} className="block w-fit tabular-nums" dir="ltr">
                             {country?.code ?? price.country_id}: {price.price_override} {country?.currency.code ?? ''}
                           </span>
                         )

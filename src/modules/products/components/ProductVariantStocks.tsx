@@ -132,11 +132,11 @@ export function ProductVariantStocks({
                 return (
                   <tr key={stock.warehouseId} className="border-t border-border">
                     <td className="px-3 py-2">{label}</td>
-                    <td className="px-3 py-2" dir="ltr">
-                      {stock.quantity}
+                    <td className="px-3 py-2 text-start tabular-nums">
+                      <bdi>{stock.quantity}</bdi>
                     </td>
                     <td className="px-3 py-2">
-                      <div className="flex justify-end gap-1">
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           type="button"
                           size="icon"

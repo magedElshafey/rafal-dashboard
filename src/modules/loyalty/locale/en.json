@@ -29,9 +29,9 @@
     "fields": {
       "isEnabled": "Enable loyalty programme",
       "launchDate": "Programme launch date",
-      "amountPerPoint": "Purchase amount per point (SAR)",
+      "amountPerPoint": "Purchase amount per point ({{currency}})",
       "redeemPoints": "Redemption value — points",
-      "redeemAmount": "Redemption value — amount (SAR)",
+      "redeemAmount": "Redemption value — amount ({{currency}})",
       "maxRedeemPercent": "Maximum redemption (% of amount due)",
       "minRedeemPoints": "Minimum redemption (points)",
       "validityMonths": "Point validity (months)",
@@ -39,7 +39,7 @@
     },
     "preview": {
       "title": "Live nominal preview",
-      "example": "An order of {{order}} SAR earns {{points}} points worth {{value}} SAR ({{percent}}% return).",
+      "example": "An order of {{order}} {{currency}} earns {{points}} points worth {{value}} {{currency}} ({{percent}}% return).",
       "unavailable": "Enter valid earning and redemption values to see the preview.",
       "nominalHint": "This preview is calculated locally using standard mathematical rounding for earned points.",
       "highReturnWarning": "The current loyalty settings provide a return greater than 10%. Review the financial impact before saving."
@@ -106,15 +106,15 @@
       "required": "This field is required.",
       "validNumber": "Enter a valid number.",
       "integer": "Enter a whole number.",
-      "amountPerPointRange": "Amount per point must be between 0.01 and 1,000.",
+      "amountPerPointRange": "Amount per point must be between 0.001 and 1,000.",
       "redeemPointsRange": "Redemption points must be between 1 and 100,000.",
-      "redeemAmountRange": "Redemption amount must be between 0.01 and 10,000.",
+      "redeemAmountRange": "Redemption amount must be between 0.001 and 10,000.",
       "percentRange": "Percentage must be between 1 and 100.",
       "minimumPointsRange": "Minimum redemption must be between 0 and 100,000.",
       "validityRange": "Validity must be between 1 and 60 months.",
       "warningRange": "Expiry warning must be between 1 and 90 days.",
       "warningBeforeValidity": "The warning period must be shorter than the validity period.",
-      "twoDecimals": "Use no more than two decimal places."
+      "twoDecimals": "Use up to {{decimals}} decimal places."
     },
     "values": {
       "yes": "Yes",
