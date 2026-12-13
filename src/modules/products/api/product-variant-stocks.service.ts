@@ -31,10 +31,11 @@ export const productVariantStocksHttpTransport = {
       })
     ).data
   },
-  async deleteStock(productId: number, variantId: number, warehouseId: number) {
+  async deleteStock(productId: number, variantId: number, warehouseId: number, countryCode?: string) {
     return (
       await $http.delete<VariantWarehouseStockDeleteResponse>({
         url: `/dashboard/products/${productId}/variants/${variantId}/stocks/${warehouseId}`,
+        ...(countryCode ? { countryCode, suppressForbiddenRedirect: true } : {}),
         suppressSuccessNotification: true,
         suppressErrorNotification: true,
       })
@@ -59,6 +60,6 @@ export const productVariantStocksService = {
     )
     return response.data ? normalizeVariantWarehouseStock(response.data) : { id: null, warehouseId, quantity }
   },
-  delete: (productId: number, variantId: number, warehouseId: number) =>
-    productVariantStocksHttpTransport.deleteStock(productId, variantId, warehouseId),
+  delete: (productId: number, variantId: number, warehouseId: number, countryCode?: string) =>
+    productVariantStocksHttpTransport.deleteStock(productId, variantId, warehouseId, countryCode),
 }

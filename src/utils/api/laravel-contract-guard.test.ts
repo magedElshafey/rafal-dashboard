@@ -23,8 +23,9 @@ describe('Laravel EPIC-12 unavailable routes', () => {
     ['get', '/dashboard/orders'],
     ['get', '/dashboard/orders/7'],
     ['patch', '/dashboard/orders/7/status'],
+    ['put', '/dashboard/products/43/variants/68/stocks/6'],
+    ['delete', '/dashboard/products/43/variants/68/stocks/6'],
   ])('allows documented %s %s', (method, url) => {
     expect(() => assertSupportedLaravelRequest(url, method)).not.toThrow()
   })
-
 })

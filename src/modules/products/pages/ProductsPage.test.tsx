@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -7,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { normalizeProductListItem, productsService } from '@/modules/products/api/products.service'
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import type { Country } from '@/modules/countries/country-contract'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
+import { productsKeys } from '@/modules/products/queries/products.keys'
 import type { ProductListItem, ProductsFilters, RawProductListItem } from '@/modules/products/types/product.types'
 
 import ProductsPage from './ProductsPage'
@@ -83,6 +88,108 @@ function renderPage(initialEntry = '/dashboard/products') {
 }
 
 describe('ProductsPage', () => {
+  it('keeps the skeleton until country and products resolve, retains same-country data on refetch, and isolates a country switch', async () => {
+    const sa: Country = {
+      code: 'SA',
+      name: { ar: 'السعودية', en: 'Saudi Arabia' },
+      currency: 'SAR',
+      currency_decimals: 2,
+      dial_code: '966',
+      status: 'live',
+      is_main: true,
+      vat_rate: null,
+      languages: ['ar', 'en'],
+    }
+    const ae: Country = { ...sa, code: 'AE', name: { ar: 'الإمارات', en: 'UAE' }, currency: 'AED', is_main: false }
+    const countryDirectory = [
+      { id: 1, code: 'SA', currency: { code: 'SAR', decimals: 2 } },
+      { id: 2, code: 'AE', currency: { code: 'AED', decimals: 2 } },
+    ] as LaravelCountry[]
+    const page = (items: ProductListItem[]) => ({
+      items,
+      paginate: {
+        current_page: 1,
+        total_pages: 1,
+        per_page: 15,
+        total: items.length,
+        count: items.length,
+        next_page_url: null,
+        prev_page_url: null,
+      },
+      extra: null,
+    })
+    const delayed = <T,>() => {
+      let resolve!: (value: T) => void
+      const promise = new Promise<T>((done) => {
+        resolve = done
+      })
+      return { promise, resolve }
+    }
+    const countryRequest = delayed<LaravelCountry[]>()
+    const saInitial = delayed<ReturnType<typeof page>>()
+    const saRefresh = delayed<ReturnType<typeof page>>()
+    const aeInitial = delayed<ReturnType<typeof page>>()
+    vi.spyOn(laravelCountriesService, 'list').mockReturnValue(countryRequest.promise)
+    let saCalls = 0
+    const list = vi.spyOn(productsService, 'list').mockImplementation((_filters, _page, _signal, code, id) => {
+      if (code === 'SA' && id === 1) return (saCalls++ === 0 ? saInitial : saRefresh).promise
+      if (code === 'AE' && id === 2) return aeInitial.promise
+      throw new Error('Unexpected country request')
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    function CountryPage() {
+      const [country, setCountry] = useState(sa)
+      return (
+        <DashboardCountry.Provider value={country}>
+          <button type="button" onClick={() => setCountry(ae)}>
+            Switch to AE
+          </button>
+          <ProductsPage />
+        </DashboardCountry.Provider>
+      )
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/dashboard/products']}>
+          <CountryPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    expect(screen.getByTestId('query-loading-state')).toBeInTheDocument()
+    expect(screen.queryByText('No products yet')).not.toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('products.total', { count: 0 }))).not.toBeInTheDocument()
+    expect(list).not.toHaveBeenCalled()
+
+    await act(async () => countryRequest.resolve(countryDirectory))
+    await waitFor(() => expect(list).toHaveBeenCalledWith(expect.anything(), 1, expect.anything(), 'SA', 1))
+    expect(screen.getByTestId('query-loading-state')).toBeInTheDocument()
+    const saProduct = {
+      ...normalizeProductListItem(rawProduct(1)),
+      selectedPrice: {
+        base_price: '140.00',
+        discount_percentage: null,
+        currency: { code: 'SAR', decimals: 2 },
+      },
+    }
+    await act(async () => saInitial.resolve(page([saProduct])))
+    expect(await screen.findAllByText('140.00 SAR')).toHaveLength(2)
+
+    void queryClient.invalidateQueries({ queryKey: productsKeys.countryLists('SA') })
+    await waitFor(() => expect(saCalls).toBe(2))
+    expect(screen.getAllByText('140.00 SAR')).toHaveLength(2)
+    expect(screen.queryByText('No products yet')).not.toBeInTheDocument()
+    await act(async () => saRefresh.resolve(page([saProduct])))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to AE' }))
+    expect(screen.getByTestId('query-loading-state')).toBeInTheDocument()
+    expect(screen.queryByText('140.00 SAR')).not.toBeInTheDocument()
+    expect(screen.queryByText('No products yet')).not.toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('products.total', { count: 0 }))).not.toBeInTheDocument()
+    await waitFor(() => expect(list).toHaveBeenCalledWith(expect.anything(), 1, expect.anything(), 'AE', 2))
+    await act(async () => aeInitial.resolve(page([])))
+    expect(await screen.findByText('No products yet')).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('products.total', { count: 0 }))).toBeInTheDocument()
+  })
   it.each(['en', 'ar'])(
     'exposes full long values on keyboard focus in %s without removing columns',
     async (language) => {

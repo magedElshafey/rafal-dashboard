@@ -1,6 +1,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 
 import DeleteAlert, { type DeleteAlertRef } from '@/components/shared/DeleteAlert'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,10 @@ import {
 import { useDeleteProductVariantStock } from '@/modules/products/hooks/useDeleteProductVariantStock'
 import type { ProductVariant } from '@/modules/products/types/product-variant.types'
 import type { WarehouseListItem } from '@/modules/warehouses/types/warehouse.types'
+import { useDashboardCountry } from '@/modules/countries/dashboard-country'
+import { productsService } from '@/modules/products/api/products.service'
+import { QueryStateNotice } from '@/components/shared/query-state/components/QueryStateNotice'
+import { Skeleton } from '@/components/ui/skeleton'
 
 type Props = {
   productId: number
@@ -38,6 +43,16 @@ export function ProductVariantStocks({
   onRetryWarehouses,
 }: Props) {
   const { t } = useTranslation()
+  const code = useDashboardCountry()?.code
+  const scopedDetail = useQuery({
+    queryKey: ['products', 'country', code, 'stock-detail', productId],
+    queryFn: ({ signal }) =>
+      productsService.show(productId, signal, { countryCode: code, suppressForbiddenRedirect: true }),
+    enabled: Boolean(code),
+    retry: false,
+  })
+  const scopedVariant = code ? scopedDetail.data?.variants.find((item) => item.id === variant.id) : variant
+  const stocks = scopedVariant?.warehouseStocks ?? []
   const [drawerState, setDrawerState] = useState<ProductVariantStockDrawerState | null>(null)
   const [warehouseToDelete, setWarehouseToDelete] = useState<number | null>(null)
   const alertRef = useRef<DeleteAlertRef>(null)
@@ -76,6 +91,7 @@ export function ProductVariantStocks({
           type="button"
           size="sm"
           variant="outline"
+          disabled={Boolean(code && (!scopedVariant || scopedDetail.isError))}
           onClick={() => setDrawerState({ mode: 'create', variantId: variant.id })}
         >
           <Plus aria-hidden="true" />
@@ -83,7 +99,15 @@ export function ProductVariantStocks({
         </Button>
       </div>
 
-      {variant.warehouseStocks.length === 0 ? (
+      {code && (scopedDetail.isPending || (!scopedVariant && scopedDetail.isFetching)) ? (
+        <Skeleton aria-hidden="true" className="h-12 w-full" />
+      ) : code && (scopedDetail.isError || !scopedVariant) ? (
+        <QueryStateNotice
+          kind="loading-error"
+          isRetrying={scopedDetail.isFetching}
+          onRetry={() => void scopedDetail.refetch()}
+        />
+      ) : stocks.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('products.variants.stock.empty')}</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
@@ -102,7 +126,7 @@ export function ProductVariantStocks({
               </tr>
             </thead>
             <tbody>
-              {variant.warehouseStocks.map((stock) => {
+              {stocks.map((stock) => {
                 const label = warehouseLabel(stock.warehouseId)
                 const isDeleting = deleteStock.isPending && deleteStock.variables?.warehouseId === stock.warehouseId
                 return (
@@ -151,7 +175,7 @@ export function ProductVariantStocks({
           if (!open) setDrawerState(null)
         }}
         warehouses={warehouses}
-        assignedWarehouseIds={variant.warehouseStocks.map((stock) => stock.warehouseId)}
+        assignedWarehouseIds={stocks.map((stock) => stock.warehouseId)}
         isLoadingWarehouses={isLoadingWarehouses}
         isFetchingWarehouses={isFetchingWarehouses}
         isFetchingNextWarehousePage={isFetchingNextWarehousePage}

@@ -1,4 +1,3 @@
-import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { Plus, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useFieldArray, useFormContext, useFormState, useWatch, type UseFormReturn } from 'react-hook-form'
@@ -14,11 +13,13 @@ import { PRODUCT_IMAGE_MAX_SIZE } from '@/modules/products/schemas/product-creat
 import type { ProductVariantFormValues } from '@/modules/products/types/product-variant.types'
 import { isSixDigitHexColor } from '@/modules/products/utils/product-variant.utils'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
+import { ProductPriceFields } from './ProductPriceFields'
 
 export const EMPTY_PRODUCT_VARIANT_FORM: ProductVariantFormValues = {
   sku: '',
   attributes: [{ key: '', value: '' }],
   priceOverride: null,
+  prices: [],
   isActive: true,
   images: EMPTY_IMAGE_UPLOAD_VALUE,
 }
@@ -109,7 +110,6 @@ export function ProductVariantForm({
   onSubmit,
 }: Props) {
   const { t } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
   const schema = useMemo(
     () =>
       createProductVariantSchema({
@@ -160,18 +160,7 @@ export function ProductVariantForm({
         autoFocus
       />
       <VariantAttributesEditor disabled={isSubmitting} />
-      {!managed && <><FormInput
-        name="priceOverride"
-        label={t('products.variants.fields.priceOverride')}
-        type="number"
-        inputMode="decimal"
-        min={0}
-        step="any"
-        dir="ltr"
-        disabled={isSubmitting}
-        placeholder={t('products.variants.usesBasePrice')}
-      />
-      <p className="-mt-4 text-xs text-muted-foreground">{t('products.variants.priceHelp')}</p></>}
+      <ProductPriceFields kind="variant" disabled={isSubmitting} />
       <FormCheckbox name="isActive" label={t('products.variants.fields.active')} disabled={isSubmitting} />
       <FormImageUploader<ProductVariantFormValues>
         name="images"

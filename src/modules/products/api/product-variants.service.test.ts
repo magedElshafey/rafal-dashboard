@@ -132,18 +132,23 @@ describe('Product Variant service', () => {
     expect([...(body as FormData).entries()]).toEqual([
       ['sku', 'VAR'],
       ['attributes[size]', 'l'],
-      ['price_override', '30'],
       ['is_active', '0'],
       ['images[]', image],
     ])
   })
 
-  it('serializes partial Update, explicit price clear, and replace-all attributes as JSON', () => {
+  it('serializes partial Update and replace-all attributes as JSON', () => {
     expect(serializeProductVariantUpdate({ priceOverride: null, attributes: { color: 'silver' } })).toEqual({
-      price_override: null,
       attributes: { color: 'silver' },
     })
     expect(serializeProductVariantUpdate({ attributes: {} })).toEqual({ attributes: {} })
+  })
+
+  it('sends an explicit empty price replacement as JSON and rejects an unrepresentable multipart clear', () => {
+    expect(serializeProductVariantUpdate({ prices: [] })).toEqual({ prices: [] })
+    expect(() => serializeProductVariantUpdate({ prices: [], images: [new File(['image'], 'variant.png')] })).toThrow(
+      'Clear country prices separately from image uploads'
+    )
   })
 
   it('sends textual null and repeated new files in multipart Update without remote images', () => {
@@ -152,7 +157,6 @@ describe('Product Variant service', () => {
     const body = serializeProductVariantUpdate({ priceOverride: null, images: [first, second] })
     expect(body).toBeInstanceOf(FormData)
     expect([...(body as FormData).entries()]).toEqual([
-      ['price_override', 'null'],
       ['images[]', first],
       ['images[]', second],
     ])
@@ -253,6 +257,7 @@ describe('Product Variant service', () => {
       sku: 'TST-RING-001-SILVER-163231',
       attributes: { color: '#741616' },
       priceOverride: null,
+      prices: [],
       isActive: true,
       isDefault: false,
       images: [],

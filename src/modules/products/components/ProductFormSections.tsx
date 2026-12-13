@@ -1,4 +1,3 @@
-import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { useFormContext, useWatch } from 'react-hook-form'
@@ -55,7 +54,6 @@ export function ProductFormSections({
   loyaltyEligibilityAvailable = true,
 }: ProductFormSectionsProps) {
   const { t, i18n } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
   const { control, setValue } = useFormContext<ProductFormValues>()
   const loyaltyDescriptionId = useId()
   const isPersonalizable = useWatch({ control, name: 'isPersonalizable' })
@@ -171,45 +169,6 @@ export function ProductFormSections({
         </div>
       </ProductFormSection>
 
-      {!managed && (
-        <ProductFormSection
-          title={t('products.create.sections.pricing.title')}
-          description={t('products.create.sections.pricing.description')}
-        >
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            <FormInput
-              name="basePrice"
-              label={t('products.create.fields.basePrice')}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              dir="ltr"
-              disabled={isSubmitting}
-              required
-            />
-            <FormInput
-              name="discountPercentage"
-              label={t('products.create.fields.discountPercentage')}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={100}
-              step={1}
-              dir="ltr"
-              disabled={isSubmitting}
-            />
-            <FormInput
-              name="discountEndAt"
-              label={t('products.create.fields.discountEndAt')}
-              type="datetime-local"
-              dir="ltr"
-              disabled={isSubmitting}
-            />
-          </div>
-        </ProductFormSection>
-      )}
-
       <ProductFormSection
         title={t('products.create.sections.personalization.title')}
         description={t('products.create.sections.personalization.description')}
@@ -234,16 +193,6 @@ export function ProductFormSections({
             dir="ltr"
             disabled={isSubmitting || !isPersonalizable}
             required={isPersonalizable}
-          />
-          <FormInput
-            name="personalizationFee"
-            label={t('products.create.fields.personalizationFee')}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            dir="ltr"
-            disabled={isSubmitting || !isPersonalizable}
           />
         </div>
       </ProductFormSection>

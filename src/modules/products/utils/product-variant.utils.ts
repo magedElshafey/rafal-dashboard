@@ -61,9 +61,9 @@ export function normalizeVariantAttributeRows(rows: VariantAttributeRow[]) {
 
 export function buildProductVariantCreatePayload(values: ProductVariantFormValues): ProductVariantCreatePayload {
   return {
+    ...(values.prices?.length ? { prices: values.prices } : {}),
     sku: values.sku.trim(),
     attributes: normalizeVariantAttributeRows(values.attributes),
-    priceOverride: values.priceOverride,
     isActive: values.isActive,
     images: values.images.files,
   }
@@ -72,6 +72,7 @@ export function buildProductVariantCreatePayload(values: ProductVariantFormValue
 export function productVariantToFormValues(variant: ProductVariant): ProductVariantFormValues {
   const presentation = getVariantAttributesPresentation(variant.attributes)
   return {
+    prices: variant.prices ?? [],
     sku: variant.sku,
     attributes:
       presentation.kind === 'flat'
@@ -94,9 +95,10 @@ export function buildProductVariantUpdatePayload(
   original: ProductVariant
 ): ProductVariantUpdatePayload {
   const payload: ProductVariantUpdatePayload = {}
+  if (JSON.stringify(values.prices ?? []) !== JSON.stringify(original.prices ?? []))
+    payload.prices = values.prices ?? []
   const sku = values.sku.trim()
   if (sku !== original.sku) payload.sku = sku
-  if (values.priceOverride !== original.priceOverride) payload.priceOverride = values.priceOverride
   if (values.isActive !== original.isActive) payload.isActive = values.isActive
   if (values.images.files.length > 0) payload.images = [...values.images.files]
 

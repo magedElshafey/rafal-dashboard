@@ -146,7 +146,6 @@ describe('Product Variant form mapping', () => {
     ).toEqual({
       sku: 'VAR',
       attributes: { ' Stone Type ': 'Blue Diamond' },
-      priceOverride: null,
       isActive: true,
       images: [image],
     })
@@ -175,7 +174,7 @@ describe('Product Variant form mapping', () => {
           warehouseStocks: [],
         }
       )
-    ).toEqual({ attributes: { color: '#D4AF37', size: 'l' }, priceOverride: null })
+    ).toEqual({ attributes: { color: '#D4AF37', size: 'l' } })
   })
 
   it('omits untouched attributes and preserves exact legacy survivors when another attribute changes', () => {
@@ -217,7 +216,7 @@ describe('Product Variant form mapping', () => {
         },
         original
       )
-    ).toEqual({ priceOverride: 20 })
+    ).toEqual({})
     expect(
       buildProductVariantUpdatePayload(
         {

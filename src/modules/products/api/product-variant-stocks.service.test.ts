@@ -63,6 +63,17 @@ describe('Product Variant stock service', () => {
       suppressErrorNotification: true,
     })
   })
+  it('scopes stock removal to the selected country', async () => {
+    httpMocks.delete.mockResolvedValueOnce({ data: { success: true, message: 'deleted' } })
+    await productVariantStocksService.delete(43, 68, 6, 'AE')
+    expect(httpMocks.delete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/dashboard/products/43/variants/68/stocks/6',
+        countryCode: 'AE',
+        suppressForbiddenRedirect: true,
+      })
+    )
+  })
 
   it('opts into local forbidden handling for stocktaking without changing the SET body', async () => {
     httpMocks.put.mockResolvedValueOnce({ data: { success: true, message: 'saved' } })

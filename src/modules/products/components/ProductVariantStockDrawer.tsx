@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
-import type { UseFormReturn } from 'react-hook-form'
+import { useFormContext, useFormState, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { isAxiosError } from 'axios'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
 import { FormInput, FormSelect } from '@/components/form'
@@ -15,6 +16,16 @@ import type { WarehouseListItem } from '@/modules/warehouses/types/warehouse.typ
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
 
 const FORM_ID = 'product-variant-stock-form'
+
+function StockSubmitFeedback() {
+  const { control } = useFormContext<VariantWarehouseStockFormValues>()
+  const { errors } = useFormState({ control })
+  return errors.root?.message ? (
+    <p role="alert" className="text-sm text-destructive">
+      {errors.root.message}
+    </p>
+  ) : null
+}
 
 export type ProductVariantStockDrawerState =
   { mode: 'create'; variantId: number } | { mode: 'edit'; variantId: number; stock: VariantWarehouseStock }
@@ -78,7 +89,15 @@ export function ProductVariantStockDrawer({
     values: VariantWarehouseStockFormValues,
     methods: UseFormReturn<VariantWarehouseStockFormValues>
   ) => {
-    if (!state || values.warehouseId === null || values.quantity === null || lockRef.current) return
+    if (!state || lockRef.current) return
+    if (values.warehouseId === null) {
+      methods.setError('warehouseId', { message: t('products.validation.required') })
+      return
+    }
+    if (values.quantity === null) {
+      methods.setError('quantity', { message: t('products.validation.required') })
+      return
+    }
     lockRef.current = true
     try {
       await putStock.mutateAsync({
@@ -89,10 +108,18 @@ export function ProductVariantStockDrawer({
       methods.reset(values)
       onOpenChange(false)
     } catch (error) {
-      applyApiValidationErrors(error, methods.setError, {
+      const mapped = applyApiValidationErrors(error, methods.setError, {
         warehouse_id: 'warehouseId',
         quantity: 'quantity',
       })
+      if (!mapped)
+        methods.setError('root', {
+          message:
+            (error instanceof Error && error.message === 'Country access changed') ||
+            (isAxiosError(error) && error.response?.status === 403)
+              ? t('products.variants.stock.feedback.forbidden')
+              : t('products.variants.stock.feedback.saveError'),
+        })
     } finally {
       lockRef.current = false
     }
@@ -164,6 +191,7 @@ export function ProductVariantStockDrawer({
           required
           autoFocus={mode === 'edit'}
         />
+        <StockSubmitFeedback />
       </FormWrapper>
     </EntityFormDrawer>
   )

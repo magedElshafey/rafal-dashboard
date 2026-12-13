@@ -1,17 +1,22 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '@/config/i18'
 import i18n from '@/config/i18'
 import { productMediaService } from '@/modules/products/api/product-media.service'
 import { productVariantStocksService } from '@/modules/products/api/product-variant-stocks.service'
 import { productVariantsService } from '@/modules/products/api/product-variants.service'
+import { productsService } from '@/modules/products/api/products.service'
 import { ProductVariantsSection } from '@/modules/products/components/ProductVariantsSection'
 import { productsKeys } from '@/modules/products/queries/products.keys'
 import type { ProductDetail } from '@/modules/products/types/product.types'
 import { warehousesService } from '@/modules/warehouses/api/warehouses.service'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import type { Country } from '@/modules/countries/country-contract'
+import { useAuth } from '@/store/auth'
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
@@ -83,19 +88,32 @@ function ProductVariantsHarness({ initialProduct }: { initialProduct: ProductDet
   return <ProductVariantsSection product={query.data} />
 }
 
-function renderSection(initialProduct = product) {
+function renderSection(initialProduct = product, country?: Country) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <ProductVariantsHarness initialProduct={initialProduct} />
+      <DashboardCountry.Provider value={country ?? null}>
+        <ProductVariantsHarness initialProduct={initialProduct} />
+      </DashboardCountry.Provider>
     </QueryClientProvider>
   )
   return client
 }
 
 describe('ProductVariantsSection', () => {
+  afterEach(() => useAuth.setState({ isAuthenticated: false, countryProfile: null }))
   beforeEach(async () => {
     vi.restoreAllMocks()
+    vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([
+      {
+        id: 1,
+        code: 'SA',
+        name: { ar: 'السعودية', en: 'Saudi Arabia' },
+        currency_code: 'SAR',
+        currency: { code: 'SAR', symbol: 'SAR', decimals: 2 },
+        is_active: true,
+      } as LaravelCountry,
+    ])
     URL.createObjectURL = vi.fn(() => 'blob:variant')
     URL.revokeObjectURL = vi.fn()
     vi.spyOn(warehousesService, 'list').mockResolvedValue({
@@ -123,7 +141,7 @@ describe('ProductVariantsSection', () => {
     expect(screen.getByText('#C0C0C0')).toBeInTheDocument()
     expect(screen.getAllByText('Attributes')[1].parentElement).toHaveTextContent(/Color:\s+red/)
     expect(document.querySelector('[style*="background-color: red"]')).not.toBeInTheDocument()
-    expect(screen.getByText(/Uses Product Base Price/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Uses Product Base Price/).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: /Actions for variant/ })).toHaveLength(2)
   })
 
@@ -145,14 +163,17 @@ describe('ProductVariantsSection', () => {
     await user.type(within(drawer).getByRole('textbox', { name: 'SKU' }), ' VAR-C ')
     await user.type(within(drawer).getByRole('combobox', { name: 'Attribute Name' }), ' Any thing else ')
     await user.type(within(drawer).getByRole('textbox', { name: 'Attribute Value' }), ' Test value ')
-    await user.type(within(drawer).getByRole('spinbutton', { name: 'Price Override' }), '80')
+    await user.click(within(drawer).getByRole('button', { name: 'Add country price' }))
+    await user.click(within(drawer).getByRole('combobox', { name: 'Country' }))
+    await user.click(await screen.findByRole('option', { name: /Saudi Arabia/ }))
+    await user.type(within(drawer).getByRole('textbox', { name: 'Price Override' }), '80.00')
     await user.click(within(drawer).getByRole('button', { name: 'Create Variant' }))
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
     expect(create).toHaveBeenCalledWith(7, {
       sku: 'VAR-C',
       attributes: { ' Any thing else ': 'Test value' },
-      priceOverride: 80,
+      prices: [{ country_id: 1, price_override: '80.00' }],
       isActive: true,
       images: [],
     })
@@ -187,7 +208,6 @@ describe('ProductVariantsSection', () => {
       expect(create).toHaveBeenCalledWith(7, {
         sku: 'VAR-COLOR',
         attributes: { color: '#C8102E' },
-        priceOverride: null,
         isActive: true,
         images: [],
       })
@@ -574,6 +594,119 @@ describe('ProductVariantsSection', () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith(7, 12, 2, 0))
     expect(await within(stockRegion).findByText('Warehouse Two')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('restores scoped stock assignment, quantity update and removal when the selected-country variant starts empty', async () => {
+    const country: Country = {
+      code: 'SA',
+      name: { ar: 'السعودية', en: 'Saudi Arabia' },
+      currency: 'SAR',
+      currency_decimals: 2,
+      dial_code: '966',
+      status: 'live',
+      is_main: true,
+      vat_rate: null,
+      languages: ['ar', 'en'],
+    }
+    useAuth.setState({
+      isAuthenticated: true,
+      countryProfile: {
+        country_access: { mode: 'all' },
+        assigned_countries: [country],
+        default_country_code: 'SA',
+      },
+    })
+    const scopedProduct = {
+      ...product,
+      variants: product.variants.map((variant) => ({ ...variant, warehouseStocks: [] })),
+    }
+    const show = vi.spyOn(productsService, 'show').mockResolvedValue(scopedProduct)
+    const put = vi
+      .spyOn(productVariantStocksService, 'put')
+      .mockResolvedValueOnce({ warehouseId: 1, quantity: 4 })
+      .mockResolvedValueOnce({ warehouseId: 1, quantity: 0 })
+    const remove = vi
+      .spyOn(productVariantStocksService, 'delete')
+      .mockResolvedValue({ success: true, message: 'deleted' })
+    const user = userEvent.setup()
+    const client = renderSection(product, country)
+    const stockRegion = (await screen.findAllByRole('region', { name: 'Stock' }))[0]
+    await waitFor(() =>
+      expect(show).toHaveBeenCalledWith(7, expect.anything(), {
+        countryCode: 'SA',
+        suppressForbiddenRedirect: true,
+      })
+    )
+    expect(within(stockRegion).queryByText('Warehouse One')).not.toBeInTheDocument()
+
+    await user.click(within(stockRegion).getByRole('button', { name: 'Add Stock' }))
+    let drawer = await screen.findByRole('dialog')
+    await user.click(within(drawer).getByRole('combobox', { name: 'Warehouse' }))
+    await user.click(await screen.findByRole('option', { name: 'Warehouse One' }))
+    await user.type(within(drawer).getByRole('spinbutton', { name: 'Quantity' }), '4')
+    await user.click(within(drawer).getByRole('button', { name: 'Save Stock' }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith(7, 12, 1, 4, expect.objectContaining({ countryCode: 'SA' })))
+    expect(await within(stockRegion).findByText('Warehouse One')).toBeInTheDocument()
+    expect(
+      client.getQueryData<ProductDetail>(['products', 'country', 'SA', 'stock-detail', 7])?.variants[0].warehouseStocks
+    ).toEqual([{ warehouseId: 1, quantity: 4 }])
+
+    await user.click(within(stockRegion).getByRole('button', { name: 'Edit quantity for Warehouse One' }))
+    drawer = await screen.findByRole('dialog')
+    const quantity = within(drawer).getByRole('spinbutton', { name: 'Quantity' })
+    await user.clear(quantity)
+    await user.type(quantity, '0')
+    await user.click(within(drawer).getByRole('button', { name: 'Save Stock' }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith(7, 12, 1, 0, expect.objectContaining({ countryCode: 'SA' })))
+
+    await user.click(within(stockRegion).getByRole('button', { name: 'Remove stock from Warehouse One' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove Stock' }))
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(7, 12, 1, 'SA'))
+    await waitFor(() => expect(within(stockRegion).queryByText('Warehouse One')).not.toBeInTheDocument())
+  })
+
+  it('submits valid SA stock from the Laravel legacy profile and shows validation or guard failures', async () => {
+    const country: Country = {
+      code: 'SA',
+      name: { ar: 'السعودية', en: 'Saudi Arabia' },
+      currency: 'SAR',
+      currency_decimals: 2,
+      dial_code: '966',
+      status: 'live',
+      is_main: true,
+      vat_rate: null,
+      languages: ['ar', 'en'],
+    }
+    useAuth.setState({ isAuthenticated: true, countryProfile: 'legacy' })
+    vi.spyOn(productsService, 'show').mockResolvedValue({
+      ...product,
+      variants: product.variants.map((variant) => ({ ...variant, warehouseStocks: [] })),
+    })
+    const put = vi.spyOn(productVariantStocksService, 'put').mockResolvedValue({ warehouseId: 1, quantity: 4 })
+    const user = userEvent.setup()
+    renderSection(product, country)
+    const stock = (await screen.findAllByRole('region', { name: 'Stock' }))[0]
+    await user.click(within(stock).getByRole('button', { name: 'Add Stock' }))
+    const drawer = await screen.findByRole('dialog')
+
+    await user.click(within(drawer).getByRole('button', { name: 'Save Stock' }))
+    expect(await within(drawer).findAllByText('This field is required.')).not.toHaveLength(0)
+    expect(put).not.toHaveBeenCalled()
+
+    await user.click(within(drawer).getByRole('combobox', { name: 'Warehouse' }))
+    await user.click(await screen.findByRole('option', { name: 'Warehouse One' }))
+    await user.type(within(drawer).getByRole('spinbutton', { name: 'Quantity' }), '4')
+    useAuth.setState({ countryProfile: 'managed-error' })
+    await user.click(within(drawer).getByRole('button', { name: 'Save Stock' }))
+    expect(await within(drawer).findByRole('alert')).toHaveTextContent(
+      'You cannot update stock for the selected country.'
+    )
+    expect(put).not.toHaveBeenCalled()
+
+    useAuth.setState({ countryProfile: 'legacy' })
+    await user.click(within(drawer).getByRole('button', { name: 'Save Stock' }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith(7, 12, 1, 4, expect.objectContaining({ countryCode: 'SA' })))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('edits an existing stock quantity with its Warehouse fixed', async () => {

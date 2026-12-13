@@ -3,9 +3,11 @@ import type { FieldNamesMarkedBoolean } from 'react-hook-form'
 import { EMPTY_IMAGE_UPLOAD_VALUE } from '@/components/form/image-upload'
 import { toProductDateTimeLocal } from '@/modules/products/api/products.service'
 import type { ProductDetail, ProductFormValues, ProductUpdatePayload } from '@/modules/products/types/product.types'
+import { productPricesToForm } from './product-pricing'
 
 export function productDetailToFormValues(product: ProductDetail): ProductFormValues {
   return {
+    prices: productPricesToForm(product.prices ?? []),
     // Unknown read values are not editable or submitted; this is only a form placeholder.
     earnsLoyaltyPoints: product.earnsLoyaltyPoints === true,
     categoryId: product.categoryId,
@@ -39,9 +41,6 @@ export function buildProductUpdatePayload(
   if (dirty.name?.en) payload.name = { ...payload.name, en: values.name.en.trim() || null }
   if (dirty.description?.ar) payload.description = { ...payload.description, ar: values.description.ar.trim() || null }
   if (dirty.description?.en) payload.description = { ...payload.description, en: values.description.en.trim() || null }
-  if (dirty.basePrice && values.basePrice !== null) payload.basePrice = values.basePrice
-  if (dirty.discountPercentage) payload.discountPercentage = values.discountPercentage
-  if (dirty.discountEndAt) payload.discountEndAt = values.discountEndAt.trim() || null
   if (dirty.isPersonalizable) {
     payload.isPersonalizable = values.isPersonalizable
   }
@@ -50,7 +49,6 @@ export function buildProductUpdatePayload(
   }
   if (dirty.personalizationMaxLength && values.isPersonalizable)
     payload.personalizationMaxLength = values.personalizationMaxLength
-  if (dirty.personalizationFee && values.isPersonalizable) payload.personalizationFee = values.personalizationFee
   if (dirty.maxCartItemQuantity && values.maxCartItemQuantity !== null) {
     payload.maxCartItemQuantity = values.maxCartItemQuantity
   }

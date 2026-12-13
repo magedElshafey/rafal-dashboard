@@ -14,7 +14,9 @@ import { buildProductUpdatePayload, productDetailToFormValues } from '@/modules/
 import { PRODUCT_CREATE_API_FIELD_ALIASES } from '@/modules/products/components/ProductCreateForm'
 import { Routes } from '@/routes/routes'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
-import { useDashboardCountry, useCountryLink } from '@/modules/countries/dashboard-country'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
+import { ProductPriceFields, useProductPriceCountries } from './ProductPriceFields'
+import { priceRowsChanged, productPricesToWrite, validatePriceRows } from '../utils/product-pricing'
 
 type Props = {
   product: ProductDetail
@@ -39,7 +41,7 @@ function ProductDirtyFieldsTracker({
 
 export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage, deletingImageId }: Props) {
   const { t } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
+  const countries = useProductPriceCountries()
   const back = useCountryLink(Routes.products)
   const lock = useRef(false)
   const dirtyFieldsRef = useRef<Readonly<FieldNamesMarkedBoolean<ProductFormValues>>>({})
@@ -61,9 +63,9 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
           imageType: t('products.validation.imageType'),
           imageSize: t('products.validation.imageSize'),
         },
-        { allowMissingCartItemQuantity: initialValues.maxCartItemQuantity === null, managed }
+        { allowMissingCartItemQuantity: initialValues.maxCartItemQuantity === null, managed: true }
       ),
-    [t, initialValues.maxCartItemQuantity, managed]
+    [t, initialValues.maxCartItemQuantity]
   )
 
   const handleSubmit = async (values: ProductFormValues, methods: UseFormReturn<ProductFormValues>) => {
@@ -71,10 +73,29 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
     lock.current = true
     try {
       const payload = buildProductUpdatePayload(values, dirtyFieldsRef.current)
-      if (managed) {
-        delete payload.basePrice
-        delete payload.discountPercentage
-        delete payload.discountEndAt
+      let prices
+      try {
+        prices = productPricesToWrite(values.prices ?? [], product.prices ?? [])
+      } catch {
+        methods.setError('prices', { message: t('products.pricing.invalid') })
+        return
+      }
+      if (priceRowsChanged(product.prices ?? [], prices)) {
+        if (prices.length && !countries.data) {
+          methods.setError('prices', { message: t('products.pricing.invalid') })
+          return
+        }
+        try {
+          validatePriceRows(prices, countries.data ?? [], 'product')
+        } catch {
+          methods.setError('prices', { message: t('products.pricing.invalid') })
+          return
+        }
+        payload.prices = prices
+      }
+      if (payload.prices?.length === 0 && payload.images?.length) {
+        methods.setError('prices', { message: t('products.pricing.clearWithImages') })
+        return
       }
       const updated = await onSubmit(payload)
       methods.reset(productDetailToFormValues(updated))
@@ -103,6 +124,7 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
         onDeleteExistingImage={onDeleteImage}
         deletingExistingImageId={deletingImageId}
       />
+      <ProductPriceFields kind="product" disabled={isSubmitting} />
       <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
         <Button asChild variant="outline" size="lg">
           <Link to={back}>{t('products.actions.cancel')}</Link>

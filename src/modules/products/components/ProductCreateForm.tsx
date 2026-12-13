@@ -16,8 +16,9 @@ import {
 } from '@/modules/products/utils/product-create.utils'
 import { Routes } from '@/routes/routes'
 import { applyApiValidationErrors } from '@/utils/apply-api-validation-errors'
-import { useDashboardCountry, useCountryLink } from '@/modules/countries/dashboard-country'
-import { AvailabilityControls, selectedAvailability, type AvailabilityFields } from './ProductCountryMarkets'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
+import { ProductPriceFields, useProductPriceCountries } from './ProductPriceFields'
+import { productPricesToWrite, validatePriceRows, variantPricesToWrite } from '../utils/product-pricing'
 
 type ProductCreateFormProps = {
   isSubmitting: boolean
@@ -34,12 +35,8 @@ export const PRODUCT_CREATE_API_FIELD_ALIASES = {
   'name.en': 'name.en',
   'description.ar': 'description.ar',
   'description.en': 'description.en',
-  base_price: 'basePrice',
-  discount_percentage: 'discountPercentage',
-  discount_end_at: 'discountEndAt',
   is_personalizable: 'isPersonalizable',
   personalization_max_length: 'personalizationMaxLength',
-  personalization_fee: 'personalizationFee',
   personalization_languages: 'personalizationLanguages',
   'personalization_languages.*': 'personalizationLanguages',
   max_cart_item_quantity: 'maxCartItemQuantity',
@@ -53,7 +50,6 @@ export const PRODUCT_CREATE_API_FIELD_ALIASES = {
 function buildProductCreateApiFieldAliases(values: ProductCreateFormValues) {
   const aliases: Record<string, Path<ProductCreateFormValues>> = { ...PRODUCT_CREATE_API_FIELD_ALIASES }
   values.variants.forEach((variant, variantIndex) => {
-    aliases[`variants.${variantIndex}.price_override`] = `variants.${variantIndex}.priceOverride`
     aliases[`variants.${variantIndex}.is_active`] = `variants.${variantIndex}.isActive`
     variant.attributes.forEach((attribute, attributeIndex) => {
       const key = attribute.key
@@ -66,71 +62,98 @@ function buildProductCreateApiFieldAliases(values: ProductCreateFormValues) {
       aliases[`variants.${variantIndex}.stocks.${stockIndex}.warehouse_id`] =
         `variants.${variantIndex}.stocks.${stockIndex}.warehouseId`
     })
+    variant.prices?.forEach((_price, priceIndex) => {
+      aliases[`variants.${variantIndex}.prices.${priceIndex}.country_id`] =
+        `variants.${variantIndex}.prices.${priceIndex}.country_id`
+      aliases[`variants.${variantIndex}.prices.${priceIndex}.price_override`] =
+        `variants.${variantIndex}.prices.${priceIndex}.price_override`
+    })
+  })
+  values.prices?.forEach((_price, index) => {
+    aliases[`prices.${index}.country_id`] = `prices.${index}.country_id`
+    aliases[`prices.${index}.base_price`] = `prices.${index}.base_price`
   })
   return aliases
 }
 
 export function ProductCreateForm({ isSubmitting, onSubmit }: ProductCreateFormProps) {
   const { t } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
+  const countries = useProductPriceCountries()
   const back = useCountryLink(Routes.products)
   const submissionLockRef = useRef(false)
   const schema = useMemo(
     () =>
-      createProductCreateSchema({
-        required: t('products.validation.required'),
-        validNumber: t('products.validation.validNumber'),
-        nonNegative: t('products.validation.nonNegative'),
-        integer: t('products.validation.integer'),
-        minimumOne: t('products.validation.minimumOne'),
-        discountRange: t('products.validation.discountRange'),
-        maxLength: t('products.validation.maxLength'),
-        dateInvalid: t('products.validation.dateInvalid'),
-        personalizationLanguagesRequired: t('products.validation.personalizationLanguagesRequired'),
-        imageType: t('products.validation.imageType'),
-        imageSize: t('products.validation.imageSize'),
-        imageRequired: t('products.validation.imageRequired'),
-        variantRequired: t('products.validation.variantRequired'),
-        duplicateVariantSku: t('products.validation.duplicateVariantSku'),
-        attributeIncomplete: t('products.variants.validation.attributeIncomplete'),
-        attributeDuplicate: t('products.variants.validation.attributeDuplicate'),
-        attributeInvalidKey: t('products.variants.validation.attributeInvalidKey'),
-        attributeInvalidColor: t('products.variants.validation.attributeInvalidColor'),
-        duplicateWarehouse: t('products.validation.duplicateWarehouse'),
-      }, managed),
-    [t, managed]
+      createProductCreateSchema(
+        {
+          required: t('products.validation.required'),
+          validNumber: t('products.validation.validNumber'),
+          nonNegative: t('products.validation.nonNegative'),
+          integer: t('products.validation.integer'),
+          minimumOne: t('products.validation.minimumOne'),
+          discountRange: t('products.validation.discountRange'),
+          maxLength: t('products.validation.maxLength'),
+          dateInvalid: t('products.validation.dateInvalid'),
+          personalizationLanguagesRequired: t('products.validation.personalizationLanguagesRequired'),
+          imageType: t('products.validation.imageType'),
+          imageSize: t('products.validation.imageSize'),
+          imageRequired: t('products.validation.imageRequired'),
+          variantRequired: t('products.validation.variantRequired'),
+          duplicateVariantSku: t('products.validation.duplicateVariantSku'),
+          attributeIncomplete: t('products.variants.validation.attributeIncomplete'),
+          attributeDuplicate: t('products.variants.validation.attributeDuplicate'),
+          attributeInvalidKey: t('products.variants.validation.attributeInvalidKey'),
+          attributeInvalidColor: t('products.variants.validation.attributeInvalidColor'),
+          duplicateWarehouse: t('products.validation.duplicateWarehouse'),
+        },
+        true
+      ),
+    [t]
   )
 
-  const handleSubmit = async (values: ProductCreateFormValues & AvailabilityFields, methods: UseFormReturn<ProductCreateFormValues & AvailabilityFields>) => {
+  const handleSubmit = async (values: ProductCreateFormValues, methods: UseFormReturn<ProductCreateFormValues>) => {
     if (submissionLockRef.current) return
     submissionLockRef.current = true
     try {
-      const availability = managed ? selectedAvailability(values) : undefined
-      if (availability === null) {
-        methods.setError('countryCodes', { message: t('products.markets.required') })
+      if (!countries.data) {
+        methods.setError('prices', { message: t('products.pricing.invalid') })
         return
       }
-      await onSubmit(buildProductCreatePayload(values, availability))
+      let prices
+      try {
+        prices = productPricesToWrite(values.prices ?? [])
+        validatePriceRows(prices, countries.data, 'product', true)
+      } catch {
+        methods.setError('prices', { message: t('products.pricing.invalid') })
+        return
+      }
+      const variants = values.variants.map((variant) => ({
+        ...variant,
+        prices: variantPricesToWrite(variant.prices ?? []),
+      }))
+      try {
+        variants.forEach((variant) => validatePriceRows(variant.prices, countries.data, 'variant'))
+      } catch {
+        methods.setError('variants', { message: t('products.pricing.invalid') })
+        return
+      }
+      await onSubmit(buildProductCreatePayload({ ...values, prices, variants }))
     } catch (error) {
-      applyApiValidationErrors(error, methods.setError, { ...buildProductCreateApiFieldAliases(values), 'availability.country_codes': 'countryCodes', 'availability.country_codes.*': 'countryCodes' })
+      applyApiValidationErrors(error, methods.setError, buildProductCreateApiFieldAliases(values))
     } finally {
       submissionLockRef.current = false
     }
   }
 
   return (
-    <FormWrapper<ProductCreateFormValues & AvailabilityFields>
+    <FormWrapper<ProductCreateFormValues>
       schema={schema}
-      defaultValues={{ ...EMPTY_PRODUCT_CREATE_FORM_VALUES, allCountries: true, countryCodes: [] }}
+      defaultValues={EMPTY_PRODUCT_CREATE_FORM_VALUES}
       submissionDisabled={isSubmitting}
       onSubmit={handleSubmit}
       className="space-y-5"
     >
       <ProductFormSections isSubmitting={isSubmitting} requireImages />
-      {managed && <section className="space-y-4 rounded-xl border bg-card p-5">
-        <h2 className="font-semibold">{t('products.markets.title')}</h2>
-        <AvailabilityControls disabled={isSubmitting} />
-      </section>}
+      <ProductPriceFields kind="product" disabled={isSubmitting} />
       <ProductCreateVariantsFields />
       <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
         <Button asChild variant="outline" size="lg">

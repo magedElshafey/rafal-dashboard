@@ -1,5 +1,6 @@
 import type { ImageUploadValue } from '@/components/form/image-upload'
 import type { ProductMedia, RawProductMedia } from '@/modules/products/types/product-media.types'
+import type { VariantPriceRow } from '../utils/product-pricing'
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 export type VariantAttributes = Record<string, string>
@@ -17,6 +18,9 @@ export type VariantWarehouseStock = {
 }
 
 export type RawDashboardProductVariant = {
+  prices?: Array<
+    VariantPriceRow & { country_code?: string; currency?: { code: string; symbol: string; decimals: number } }
+  >
   id: number | string
   sku: string
   attributes: unknown
@@ -28,6 +32,7 @@ export type RawDashboardProductVariant = {
 }
 
 export type ProductVariant = {
+  prices?: VariantPriceRow[]
   id: number
   sku: string
   attributes: VariantAttributes
@@ -47,6 +52,7 @@ export type VariantAttributeRow = {
 }
 
 export type ProductVariantFormValues = {
+  prices?: VariantPriceRow[]
   sku: string
   attributes: VariantAttributeRow[]
   priceOverride: number | null
@@ -55,6 +61,7 @@ export type ProductVariantFormValues = {
 }
 
 export type ProductVariantCreatePayload = {
+  prices?: VariantPriceRow[]
   sku: string
   attributes: Record<string, string>
   priceOverride?: number | null

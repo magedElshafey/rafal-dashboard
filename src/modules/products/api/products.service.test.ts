@@ -49,6 +49,9 @@ const createPayload = (overrides: Partial<ProductCreatePayload> = {}): ProductCr
   name: { ar: ' منتج جديد ', en: ' New Product ' },
   description: { ar: ' <p>وصف <strong>المنتج</strong></p> ', en: ' <ul><li>Description</li></ul> ' },
   basePrice: 50.25,
+  prices: [
+    { country_id: 1, base_price: '50.25', discount_percentage: 10, discount_end_at: null, personalization_fee: '5.50' },
+  ],
   discountPercentage: 10,
   discountEndAt: '2026-10-03T14:05',
   isPersonalizable: true,
@@ -66,6 +69,11 @@ const createPayload = (overrides: Partial<ProductCreatePayload> = {}): ProductCr
 
 const rawDetail = (overrides: Partial<RawProductDetail> = {}): RawProductDetail => ({
   ...rawProduct(),
+  prices: [
+    { country_id: 1, base_price: '50.00', discount_percentage: null, discount_end_at: null, personalization_fee: null },
+  ],
+  created_at: '2026-09-20T10:00:00+00:00',
+  updated_at: '2026-09-20T11:00:00+00:00',
   description: [],
   personalization_max_length: null,
   personalization_fee: null,
@@ -181,6 +189,35 @@ describe('products service', () => {
       expect(httpMocks.get).not.toHaveBeenCalled()
     }
   )
+  it('sends the selected country on aggregate create with initial warehouse stocks', async () => {
+    httpMocks.post.mockResolvedValue({ data: { success: true, message: 'Created', data: { id: 43 } } })
+    await productsService.create(
+      createPayload({
+        images: [new File(['image'], 'product.png')],
+        variants: [
+          {
+            sku: 'VAR-68',
+            attributes: {},
+            prices: [],
+            priceOverride: null,
+            isActive: true,
+            stocks: [{ warehouseId: 6, quantity: 0 }],
+          },
+        ],
+      }),
+      'AE'
+    )
+    expect(httpMocks.post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/dashboard/products',
+        countryCode: 'AE',
+        suppressForbiddenRedirect: true,
+      })
+    )
+    const body = httpMocks.post.mock.calls[0][0].data as FormData
+    expect(body.get('variants[0][stocks][0][warehouse_id]')).toBe('6')
+    expect(body.get('variants[0][stocks][0][quantity]')).toBe('0')
+  })
   it.each([undefined, null, true, 'invalid'])(
     'does not acknowledge an exclusion that is missing or contradicted in the response: %s',
     async (value) => {
@@ -472,6 +509,7 @@ describe('products service', () => {
               sku: ' VAR-1 ',
               attributes: { color: '#C8102E', size: 'L' },
               priceOverride: 45,
+              prices: [{ country_id: 3, price_override: '4.500' }],
               isActive: true,
               stocks: [{ warehouseId: 3, quantity: 0 }],
             },
@@ -497,12 +535,13 @@ describe('products service', () => {
       ['name[en]', 'New Product'],
       ['description[ar]', '<p>وصف <strong>المنتج</strong></p>'],
       ['description[en]', '<ul><li>Description</li></ul>'],
-      ['base_price', '50.25'],
-      ['discount_percentage', '10'],
-      ['discount_end_at', '2026-10-03 14:05:00'],
+      ['prices[0][country_id]', '1'],
+      ['prices[0][base_price]', '50.25'],
+      ['prices[0][discount_percentage]', '10'],
+      ['prices[0][discount_end_at]', 'null'],
+      ['prices[0][personalization_fee]', '5.50'],
       ['is_personalizable', '1'],
       ['personalization_max_length', '20'],
-      ['personalization_fee', '5.5'],
       ['personalization_languages[]', 'ar'],
       ['personalization_languages[]', 'en'],
       ['max_cart_item_quantity', '8'],
@@ -514,7 +553,8 @@ describe('products service', () => {
       ['variants[0][sku]', 'VAR-1'],
       ['variants[0][attributes][color]', '#C8102E'],
       ['variants[0][attributes][size]', 'L'],
-      ['variants[0][price_override]', '45'],
+      ['variants[0][prices][0][country_id]', '3'],
+      ['variants[0][prices][0][price_override]', '4.500'],
       ['variants[0][is_active]', '1'],
       ['variants[0][stocks][0][warehouse_id]', '3'],
       ['variants[0][stocks][0][quantity]', '0'],
@@ -556,14 +596,24 @@ describe('products service', () => {
     expect((body as FormData).has('personalization_fee')).toBe(false)
   })
 
-  it.each([{ basePrice: Number.NaN }, { discountPercentage: Number.POSITIVE_INFINITY }, { sortOrder: Number.NaN }])(
-    'never serializes invalid numeric Create values',
-    (override) => {
-      expect(() => serializeProductCreate(createPayload(override))).toThrow(
-        'Product Create contains an invalid numeric value'
-      )
-    }
-  )
+  it('never serializes invalid numeric Create values', () => {
+    expect(() => serializeProductCreate(createPayload({ sortOrder: Number.NaN }))).toThrow(
+      'Product Create contains an invalid numeric value'
+    )
+  })
+
+  it('requires a country price on Create', () => {
+    expect(() =>
+      serializeProductCreate(createPayload({ prices: [], images: [new File(['image'], 'item.png')] }))
+    ).toThrow('Product Create requires at least one country price')
+  })
+
+  it('sends an explicit empty price replacement as JSON and rejects an unrepresentable multipart clear', () => {
+    expect(serializeProductUpdate({ prices: [] })).toEqual({ hide_price_on_packaging: false, prices: [] })
+    expect(() => serializeProductUpdate({ prices: [], images: [new File(['image'], 'item.png')] })).toThrow(
+      'Clear country prices separately from image uploads'
+    )
+  })
 
   it('GETs the exact Product Show endpoint and normalizes detail without losing HTML', async () => {
     const controller = new AbortController()
@@ -668,8 +718,6 @@ describe('products service', () => {
       ['hide_price_on_packaging', '0'],
       ['description[ar]', 'null'],
       ['description[en]', '<p><strong>Hello</strong></p>'],
-      ['discount_percentage', 'null'],
-      ['discount_end_at', '2026-10-03 14:05:00'],
       ['is_personalizable', '0'],
       ['is_active', '1'],
       ['images[]', image],
@@ -690,9 +738,7 @@ describe('products service', () => {
       hide_price_on_packaging: false,
       name: { en: null },
       description: { en: null },
-      discount_end_at: null,
       personalization_max_length: null,
-      personalization_fee: null,
     })
   })
 

@@ -9,8 +9,14 @@ import type {
   VariantAttributeRow,
 } from '@/modules/products/types/product-variant.types'
 import type { ProductMedia, RawProductMedia } from '@/modules/products/types/product-media.types'
+import type { ProductPriceRow, VariantPriceRow } from '../utils/product-pricing'
 
 export type ProductListItem = {
+  selectedPrice?: {
+    base_price: string
+    discount_percentage: number | null
+    currency: { code: string; decimals: number }
+  } | null
   countryOffer?: Pick<MarketOffer, 'state' | 'regular_price' | 'sale_price'>
   earnsLoyaltyPoints?: boolean | null
   id: number
@@ -25,8 +31,8 @@ export type ProductListItem = {
   isNewArrival: boolean
   isActive: boolean
   sortOrder: number
-  simulatedViewersCount: number
-  simulatedOrdersCount: number
+  simulatedViewersCount: number | null
+  simulatedOrdersCount: number | null
   variantCount: number
   images: ProductMedia[]
   createdAt: string
@@ -42,18 +48,24 @@ export type RawProductListItem = {
   name: LocalizedName
   slug: string
   base_price?: string | null
+  prices?: Array<{
+    country_id: number
+    currency: { code: string; decimals: number }
+    base_price: string
+    discount_percentage?: number | null
+  }>
   discount_percentage?: string | number | null
   discount_end_at?: string | null
   is_personalizable: boolean | 0 | 1 | '0' | '1'
   is_new_arrival: boolean | 0 | 1 | '0' | '1'
   is_active: boolean | 0 | 1 | '0' | '1'
   sort_order: number | string
-  simulated_viewers_count: number | string
-  simulated_orders_count: number | string
-  variants: unknown[]
-  images: Array<RawProductMedia | string>
-  created_at: string
-  updated_at: string
+  simulated_viewers_count?: number | string | null
+  simulated_orders_count?: number | string | null
+  variants?: unknown[]
+  images?: Array<RawProductMedia | string>
+  created_at?: string
+  updated_at?: string
 }
 
 export type ProductsIndexResponse = PaginatedDashboardResponse<RawProductListItem>
@@ -77,6 +89,7 @@ export type ProductsFilters = {
 export type PersonalizationLanguage = 'ar' | 'en'
 
 export type ProductFormValues = {
+  prices?: ProductPriceRow[]
   earnsLoyaltyPoints: boolean
   categoryId: number | null
   sku: string
@@ -102,6 +115,7 @@ export type ProductCreateStockFormValues = {
 }
 
 export type ProductCreateVariantFormValues = {
+  prices?: VariantPriceRow[]
   sku: string
   attributes: VariantAttributeRow[]
   priceOverride: number | null
@@ -114,6 +128,13 @@ export type ProductCreateFormValues = ProductFormValues & {
 }
 
 export type RawProductDetail = {
+  prices?: Array<
+    ProductPriceRow & {
+      country_code?: string
+      currency?: { code: string; symbol: string; decimals: number }
+      base_price_incl_vat?: string | null
+    }
+  >
   earns_loyalty_points?: unknown
   id: number | string
   category_id: number | string | null
@@ -133,8 +154,8 @@ export type RawProductDetail = {
   is_new_arrival: boolean | 0 | 1 | '0' | '1'
   is_active: boolean | 0 | 1 | '0' | '1'
   sort_order: number | string
-  simulated_viewers_count: number | string
-  simulated_orders_count: number | string
+  simulated_viewers_count?: number | string | null
+  simulated_orders_count?: number | string | null
   category?: { id: number | string; name: LocalizedName; slug?: string } | null
   variants: RawDashboardProductVariant[]
   images: RawProductMedia[]
@@ -143,6 +164,7 @@ export type RawProductDetail = {
 }
 
 export type ProductDetail = {
+  prices?: ProductPriceRow[]
   earnsLoyaltyPoints?: boolean | null
   id: number
   categoryId: number | null
@@ -162,8 +184,8 @@ export type ProductDetail = {
   isNewArrival: boolean
   isActive: boolean
   sortOrder: number
-  simulatedViewersCount: number
-  simulatedOrdersCount: number
+  simulatedViewersCount: number | null
+  simulatedOrdersCount: number | null
   category?: { id: number; name: LocalizedName; slug?: string } | null
   variants: ProductVariant[]
   images: ProductMedia[]
@@ -175,6 +197,7 @@ export type RawProductDetailResponse = { success: boolean; message: string; data
 export type ProductDeleteResponse = { success: boolean; message: string }
 
 export type ProductUpdatePayload = Partial<{
+  prices: ProductPriceRow[]
   earnsLoyaltyPoints: boolean
   categoryId: number
   sku: string
@@ -195,6 +218,7 @@ export type ProductUpdatePayload = Partial<{
 }>
 
 export type ProductCreatePayload = {
+  prices?: ProductPriceRow[]
   availability?: ProductAvailability
   earnsLoyaltyPoints: boolean
   categoryId: number
@@ -214,6 +238,7 @@ export type ProductCreatePayload = {
   sortOrder: number
   images: File[]
   variants: Array<{
+    prices?: VariantPriceRow[]
     sku: string
     attributes: Record<string, string>
     priceOverride: number | null

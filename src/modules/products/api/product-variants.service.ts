@@ -57,6 +57,7 @@ export function normalizeDashboardProductVariant(raw: RawDashboardProductVariant
     throw new Error('Product Variant data is unavailable')
   }
   return {
+    prices: (raw.prices ?? []).map(({ country_id, price_override }) => ({ country_id, price_override })),
     id: finiteNumber(raw.id, 'id'),
     sku: raw.sku,
     attributes: normalizeVariantAttributes(raw.attributes),
@@ -72,8 +73,10 @@ function serializeVariantFormData(payload: ProductVariantUpdatePayload) {
   const body = new FormData()
   if (payload.sku !== undefined) body.set('sku', payload.sku.trim())
   Object.entries(payload.attributes ?? {}).forEach(([key, value]) => body.set(`attributes[${key}]`, value))
-  if (payload.priceOverride !== undefined)
-    body.set('price_override', payload.priceOverride === null ? 'null' : String(payload.priceOverride))
+  payload.prices?.forEach((price, index) => {
+    body.set(`prices[${index}][country_id]`, String(price.country_id))
+    body.set(`prices[${index}][price_override]`, price.price_override)
+  })
   if (payload.isActive !== undefined) body.set('is_active', payload.isActive ? '1' : '0')
   payload.images?.forEach((image) => body.append('images[]', image))
   return body
@@ -83,31 +86,18 @@ function serializeVariantJson(payload: ProductVariantUpdatePayload) {
   return {
     ...(payload.sku !== undefined ? { sku: payload.sku.trim() } : {}),
     ...(payload.attributes !== undefined ? { attributes: payload.attributes } : {}),
-    ...(payload.priceOverride !== undefined ? { price_override: payload.priceOverride } : {}),
+    ...(payload.prices !== undefined ? { prices: payload.prices } : {}),
     ...(payload.isActive !== undefined ? { is_active: payload.isActive ? 1 : 0 } : {}),
   }
 }
 
 export function serializeProductVariantCreate(payload: ProductVariantCreatePayload) {
-  if (payload.priceOverride != null && !Number.isFinite(payload.priceOverride)) {
-    throw new Error('Product Variant price override is invalid')
-  }
-  return payload.images.length > 0
-    ? serializeVariantFormData(payload)
-    : serializeVariantJson({
-        ...payload,
-        priceOverride: payload.priceOverride === null ? undefined : payload.priceOverride,
-      })
+  return payload.images.length > 0 ? serializeVariantFormData(payload) : serializeVariantJson(payload)
 }
 
 export function serializeProductVariantUpdate(payload: ProductVariantUpdatePayload) {
-  if (
-    payload.priceOverride !== undefined &&
-    payload.priceOverride !== null &&
-    !Number.isFinite(payload.priceOverride)
-  ) {
-    throw new Error('Product Variant price override is invalid')
-  }
+  if (payload.prices?.length === 0 && payload.images?.length)
+    throw new Error('Clear country prices separately from image uploads')
   return payload.images && payload.images.length > 0 ? serializeVariantFormData(payload) : serializeVariantJson(payload)
 }
 

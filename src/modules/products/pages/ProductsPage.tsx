@@ -33,14 +33,16 @@ function ProductsContent() {
   const navigate = useNavigate()
   const { search } = useLocation()
   const country = useDashboardCountry()
-  const filters = readProductsFilters(country ? forwardQuery : { ...forwardQuery, missing_price: '' })
+  const filters = readProductsFilters(forwardQuery)
   const query = useProducts(filters, true)
   const deleteProduct = useDeleteProduct()
   const deleteAlertRef = useRef<DeleteAlertRef>(null)
   const deleteLockRef = useRef(false)
   const [productToDelete, setProductToDelete] = useState<ProductListItem | null>(null)
   const products = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
-  const total = query.data?.pages.at(-1)?.paginate.total ?? products.length
+  const hasResponse = Boolean(query.data?.pages.length)
+  const initialLoading = validProductsRanges(filters) && (query.isResolvingCountry || (query.isPending && !hasResponse))
+  const total = query.data?.pages.at(-1)?.paginate.total
   const loadMoreRef = useInfiniteScroll({
     enabled: Boolean(query.hasNextPage && !query.isFetchingNextPage),
     onLoadMore: query.fetchNextPage,
@@ -49,7 +51,11 @@ function ProductsContent() {
   const listHeader = (
     <div className="min-w-0">
       <h2 className="font-semibold text-foreground">{t('products.listTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('products.total', { count: total })}</p>
+      {hasResponse ? (
+        <p className="text-sm text-muted-foreground">{t('products.total', { count: total })}</p>
+      ) : !query.isError ? (
+        <Skeleton aria-hidden="true" className="mt-2 h-4 w-28" />
+      ) : null}
     </div>
   )
   const createAction = (
@@ -99,18 +105,18 @@ function ProductsContent() {
       </FiltersWrapper>
       <QueryStateBoundary
         loadingFallback={loading}
-        isLoading={query.isLoading}
-        isLoadingError={query.isError && !query.data}
+        isLoading={initialLoading}
+        isLoadingError={query.isError && !hasResponse}
         isRefetchError={query.isRefetchError}
         isPaused={query.isPaused}
         isFetching={query.isFetching}
-        hasData={products.length > 0}
+        hasData={hasResponse}
         onRetry={query.refetch}
       >
-        <TableProvider data={products} isLoading={query.isLoading} refetch={query.refetch} name="products">
+        <TableProvider data={products} isLoading={initialLoading} refetch={query.refetch} name="products">
           <ResponsiveDataLayout
             header={listHeader}
-            isEmpty={products.length === 0}
+            isEmpty={hasResponse && products.length === 0}
             empty={
               <EmptyState
                 icon={<Package />}
@@ -122,7 +128,9 @@ function ProductsContent() {
           >
             <ProductsList
               products={products}
-              onEdit={(product) => navigate(Routes.productEditPath(product.id) + (country ? withCountry(search, country.code) : ''))}
+              onEdit={(product) =>
+                navigate(Routes.productEditPath(product.id) + (country ? withCountry(search, country.code) : ''))
+              }
               onDelete={setProductToDelete}
               actionsDisabled={deleteProduct.isPending}
             />

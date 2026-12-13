@@ -72,7 +72,7 @@ describe('Product Edit mapping', () => {
     values.discountPercentage = null
     expect(
       buildProductUpdatePayload(values, { name: { ar: true }, description: { en: true }, discountPercentage: true })
-    ).toEqual({ name: { ar: 'اسم جديد' }, description: { en: null }, discountPercentage: null })
+    ).toEqual({ name: { ar: 'اسم جديد' }, description: { en: null } })
   })
 
   it('clears personalization dependents when toggled off and includes only new images', () => {

@@ -1,4 +1,3 @@
-import { availabilitySchema, offerSchema } from './product-markets.service'
 import { normalizeDashboardProductVariant } from '@/modules/products/api/product-variants.service'
 import type {
   PersonalizationLanguage,
@@ -31,17 +30,15 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
   if (typeof payload.earnsLoyaltyPoints !== 'boolean') throw new Error('Product loyalty eligibility is invalid')
   const numericValues = [
     payload.categoryId,
-    payload.basePrice,
     payload.maxCartItemQuantity,
     payload.sortOrder,
-    payload.discountPercentage,
     payload.isPersonalizable ? payload.personalizationMaxLength : null,
-    payload.isPersonalizable ? payload.personalizationFee : null,
   ].filter((value): value is number => value !== null)
   if (numericValues.some((value) => !Number.isFinite(value))) {
     throw new Error('Product Create contains an invalid numeric value')
   }
   if (payload.images.length === 0) throw new Error('Product Create requires at least one image')
+  if (!payload.prices?.length) throw new Error('Product Create requires at least one country price')
 
   const body = new FormData()
   // Temporary compatibility field required by the backend; never editable form state.
@@ -53,21 +50,11 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
   appendOptional(body, 'name[en]', payload.name.en.trim())
   appendOptional(body, 'description[ar]', payload.description.ar.trim())
   appendOptional(body, 'description[en]', payload.description.en.trim())
-  if (payload.availability) {
-    const availability = availabilitySchema.parse(payload.availability)
-    body.set('availability[mode]', availability.mode)
-    if (availability.mode === 'specific')
-      for (const code of new Set(availability.country_codes)) body.append('availability[country_codes][]', code)
-  } else {
-    if (payload.basePrice === null) throw new Error('Product Create requires a base price')
-    body.set('base_price', String(payload.basePrice))
-    appendOptional(body, 'discount_percentage', payload.discountPercentage)
-    appendOptional(body, 'discount_end_at', formatProductDateTime(payload.discountEndAt))
-  }
+  if (!payload.prices?.length) throw new Error('Product Create requires a country price')
+  payload.prices.forEach((price, index) => appendProductPrice(body, `prices[${index}]`, price))
   body.set('is_personalizable', String(toApiBoolean(payload.isPersonalizable)))
   if (payload.isPersonalizable) {
     appendOptional(body, 'personalization_max_length', payload.personalizationMaxLength)
-    appendOptional(body, 'personalization_fee', payload.personalizationFee)
     payload.personalizationLanguages.forEach((language) => body.append('personalization_languages[]', language))
   }
   body.set('max_cart_item_quantity', String(payload.maxCartItemQuantity))
@@ -81,15 +68,33 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
     Object.entries(variant.attributes).forEach(([key, value]) => {
       body.set(`${prefix}[attributes][${key}]`, value)
     })
-    if (!payload.availability) appendOptional(body, `${prefix}[price_override]`, variant.priceOverride)
+    variant.prices?.forEach((price, index) => {
+      body.set(`${prefix}[prices][${index}][country_id]`, String(price.country_id))
+      body.set(`${prefix}[prices][${index}][price_override]`, price.price_override)
+    })
     body.set(`${prefix}[is_active]`, String(toApiBoolean(variant.isActive)))
-    if (!payload.availability) variant.stocks.forEach((stock, stockIndex) => {
+    variant.stocks.forEach((stock, stockIndex) => {
       const stockPrefix = `${prefix}[stocks][${stockIndex}]`
       body.set(`${stockPrefix}[warehouse_id]`, String(stock.warehouseId))
       body.set(`${stockPrefix}[quantity]`, String(stock.quantity))
     })
   })
   return body
+}
+
+function appendProductPrice(
+  body: FormData,
+  prefix: string,
+  price: NonNullable<ProductCreatePayload['prices']>[number]
+) {
+  body.set(`${prefix}[country_id]`, String(price.country_id))
+  body.set(`${prefix}[base_price]`, price.base_price)
+  body.set(
+    `${prefix}[discount_percentage]`,
+    price.discount_percentage === null ? 'null' : String(price.discount_percentage)
+  )
+  body.set(`${prefix}[discount_end_at]`, price.discount_end_at ?? 'null')
+  body.set(`${prefix}[personalization_fee]`, price.personalization_fee ?? 'null')
 }
 
 export function formatProductDateTime(value: string | null) {
@@ -136,6 +141,15 @@ function productLoyaltyEligibility(value: unknown): boolean | null {
 export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
   const description = Array.isArray(raw.description) || raw.description === null ? {} : raw.description
   return {
+    prices: (raw.prices ?? []).map(
+      ({ country_id, base_price, discount_percentage, discount_end_at, personalization_fee }) => ({
+        country_id,
+        base_price,
+        discount_percentage,
+        discount_end_at,
+        personalization_fee,
+      })
+    ),
     id: finiteNumber(raw.id, 'id'),
     categoryId: raw.category_id === null ? null : finiteNumber(raw.category_id, 'category'),
     sku: raw.sku,
@@ -148,8 +162,11 @@ export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
     discountEndAt: raw.discount_end_at ?? null,
     earnsLoyaltyPoints: productLoyaltyEligibility(raw.earns_loyalty_points),
     isPersonalizable: apiBoolean(raw.is_personalizable, 'personalizable flag'),
-    personalizationMaxLength: nullableFiniteNumber(raw.personalization_max_length, 'personalization max length'),
-    personalizationFee: nullableFiniteNumber(raw.personalization_fee, 'personalization fee'),
+    personalizationMaxLength: nullableFiniteNumber(
+      raw.personalization_max_length ?? null,
+      'personalization max length'
+    ),
+    personalizationFee: nullableFiniteNumber(raw.personalization_fee ?? null, 'personalization fee'),
     personalizationLanguages: Array.isArray(raw.personalization_languages)
       ? raw.personalization_languages.filter(
           (language): language is PersonalizationLanguage => language === 'ar' || language === 'en'
@@ -159,8 +176,8 @@ export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
     isNewArrival: apiBoolean(raw.is_new_arrival, 'new arrival flag'),
     isActive: apiBoolean(raw.is_active, 'active flag'),
     sortOrder: finiteNumber(raw.sort_order, 'sort order'),
-    simulatedViewersCount: finiteNumber(raw.simulated_viewers_count, 'simulated viewers count'),
-    simulatedOrdersCount: finiteNumber(raw.simulated_orders_count, 'simulated orders count'),
+    simulatedViewersCount: nullableFiniteNumber(raw.simulated_viewers_count ?? null, 'simulated viewers count'),
+    simulatedOrdersCount: nullableFiniteNumber(raw.simulated_orders_count ?? null, 'simulated orders count'),
     category: raw.category
       ? {
           id: finiteNumber(raw.category.id, 'category id'),
@@ -203,17 +220,10 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
           },
         }
       : {}),
-    ...(payload.basePrice !== undefined ? { base_price: payload.basePrice } : {}),
-    ...(payload.discountPercentage !== undefined ? { discount_percentage: payload.discountPercentage } : {}),
-    ...(payload.discountEndAt !== undefined
-      ? { discount_end_at: payload.discountEndAt === null ? null : formatProductDateTime(payload.discountEndAt) }
-      : {}),
+    ...(payload.prices !== undefined ? { prices: payload.prices } : {}),
     ...(payload.isPersonalizable !== undefined ? { is_personalizable: payload.isPersonalizable } : {}),
     ...(payload.isPersonalizable !== false && payload.personalizationMaxLength !== undefined
       ? { personalization_max_length: payload.personalizationMaxLength }
-      : {}),
-    ...(payload.isPersonalizable !== false && payload.personalizationFee !== undefined
-      ? { personalization_fee: payload.personalizationFee }
       : {}),
     ...(payload.isPersonalizable !== false && payload.personalizationLanguages !== undefined
       ? { personalization_languages: payload.personalizationLanguages }
@@ -224,6 +234,7 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
     ...(payload.sortOrder !== undefined ? { sort_order: payload.sortOrder } : {}),
   }
   if (!payload.images?.length) return json
+  if (payload.prices?.length === 0) throw new Error('Clear country prices separately from image uploads')
 
   const body = new FormData()
   // Temporary compatibility field required by the backend; never editable form state.
@@ -236,20 +247,11 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
   appendPartial(body, 'name[en]', payload.name?.en === null ? null : payload.name?.en?.trim())
   appendPartial(body, 'description[ar]', payload.description?.ar === null ? null : payload.description?.ar?.trim())
   appendPartial(body, 'description[en]', payload.description?.en === null ? null : payload.description?.en?.trim())
-  appendPartial(body, 'base_price', payload.basePrice)
-  appendPartial(body, 'discount_percentage', payload.discountPercentage)
-  appendPartial(
-    body,
-    'discount_end_at',
-    payload.discountEndAt === undefined || payload.discountEndAt === null
-      ? payload.discountEndAt
-      : formatProductDateTime(payload.discountEndAt)
-  )
+  payload.prices?.forEach((price, index) => appendProductPrice(body, `prices[${index}]`, price))
   if (payload.isPersonalizable !== undefined)
     body.set('is_personalizable', String(toApiBoolean(payload.isPersonalizable)))
   if (payload.isPersonalizable !== false) {
     appendPartial(body, 'personalization_max_length', payload.personalizationMaxLength)
-    appendPartial(body, 'personalization_fee', payload.personalizationFee)
     payload.personalizationLanguages?.forEach((language) => body.append('personalization_languages[]', language))
   }
   appendPartial(body, 'max_cart_item_quantity', payload.maxCartItemQuantity)
@@ -264,27 +266,27 @@ export function normalizeProductListItem(raw: RawProductListItem): ProductListIt
   return normalizeProductIndexRow(raw)
 }
 
-function normalizeProductIndexRow(raw: RawProductListItem, code?: string): ProductListItem {
-  const countryOffer = code
-    ? offerSchema.pick({ state: true, regular_price: true, sale_price: true }).extend({ country_code: offerSchema.shape.country.shape.code }).parse(raw.country_offer)
-    : undefined
-  if (countryOffer && countryOffer.country_code !== code) throw new Error('Product offer country mismatch')
-  const basePrice = code || raw.base_price == null ? null : raw.base_price.trim() === '' ? Number.NaN : Number(raw.base_price)
+function normalizeProductIndexRow(raw: RawProductListItem, countryId?: number): ProductListItem {
+  const selectedPrice =
+    countryId === undefined ? null : (raw.prices?.find((row) => row.country_id === countryId) ?? null)
+  const basePrice = selectedPrice
+    ? finiteNumber(selectedPrice.base_price, 'base price')
+    : countryId === undefined && raw.base_price != null
+      ? finiteNumber(raw.base_price, 'base price')
+      : null
   if (basePrice !== null && !Number.isFinite(basePrice)) throw new Error('Product base price is unavailable')
 
   let discountPercentage: number | null = null
-  if (!code && raw.discount_percentage != null) {
-    discountPercentage =
-      typeof raw.discount_percentage === 'string' && raw.discount_percentage.trim() === ''
-        ? Number.NaN
-        : Number(raw.discount_percentage)
+  if ((selectedPrice?.discount_percentage ?? (countryId === undefined ? raw.discount_percentage : null)) != null) {
+    const source = selectedPrice?.discount_percentage ?? raw.discount_percentage
+    discountPercentage = typeof source === 'string' && source.trim() === '' ? Number.NaN : Number(source)
 
     if (!Number.isFinite(discountPercentage)) {
       throw new Error('Product discount percentage is unavailable')
     }
   }
 
-  const images = raw.images.map((image, index) =>
+  const images = (raw.images ?? []).map((image, index) =>
     typeof image === 'string' ? { id: -(index + 1), url: image } : normalizeProductMedia(image)
   )
 
@@ -295,40 +297,47 @@ function normalizeProductIndexRow(raw: RawProductListItem, code?: string): Produ
     name: { ...raw.name },
     slug: raw.slug,
     basePrice,
-    ...(countryOffer ? { countryOffer } : {}),
+    ...(countryId !== undefined
+      ? {
+          selectedPrice: selectedPrice
+            ? { ...selectedPrice, discount_percentage: selectedPrice.discount_percentage ?? null }
+            : null,
+        }
+      : {}),
     discountPercentage,
-    discountEndAt: code ? null : raw.discount_end_at ?? null,
+    discountEndAt: raw.discount_end_at ?? null,
     earnsLoyaltyPoints: productLoyaltyEligibility(raw.earns_loyalty_points),
     isPersonalizable: apiBoolean(raw.is_personalizable, 'personalizable flag'),
     isNewArrival: apiBoolean(raw.is_new_arrival, 'new arrival flag'),
     isActive: apiBoolean(raw.is_active, 'active flag'),
     sortOrder: finiteNumber(raw.sort_order, 'sort order'),
-    simulatedViewersCount: finiteNumber(raw.simulated_viewers_count, 'simulated viewers count'),
-    simulatedOrdersCount: finiteNumber(raw.simulated_orders_count, 'simulated orders count'),
-    variantCount: raw.variants.length,
+    simulatedViewersCount: nullableFiniteNumber(raw.simulated_viewers_count ?? null, 'simulated viewers count'),
+    simulatedOrdersCount: nullableFiniteNumber(raw.simulated_orders_count ?? null, 'simulated orders count'),
+    variantCount: raw.variants?.length ?? 0,
     images,
-    createdAt: raw.created_at,
-    updatedAt: raw.updated_at,
+    createdAt: raw.created_at ?? '',
+    updatedAt: raw.updated_at ?? '',
   }
 }
 
 export const productsHttpTransport = {
-  async list(filters: ProductsFilters, page: number, signal?: AbortSignal, countryCode?: string) {
+  async list(filters: ProductsFilters, page: number, signal?: AbortSignal, countryCode?: string, countryId?: number) {
     return (
       await $http.get<ProductsIndexResponse>({
         url: '/dashboard/products',
         ...(countryCode ? { countryCode, suppressForbiddenRedirect: true } : {}),
-        query: { ...serializeProductsFilters(filters), page },
+        query: { ...serializeProductsFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })
     ).data
   },
-  async create(body: FormData | Record<string, unknown>) {
+  async create(body: FormData | Record<string, unknown>, countryCode?: string) {
     const isFormData = body instanceof FormData
     return (
       await $http.post<ProductCreateResponse>({
         url: '/dashboard/products',
+        ...(countryCode ? { countryCode, suppressForbiddenRedirect: true } : {}),
         data: body,
         ...(isFormData ? { isFormData: true } : {}),
         suppressSuccessNotification: true,
@@ -336,7 +345,11 @@ export const productsHttpTransport = {
       })
     ).data
   },
-  async show(id: number, signal?: AbortSignal, options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }) {
+  async show(
+    id: number,
+    signal?: AbortSignal,
+    options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }
+  ) {
     return (
       await $http.get<RawProductDetailResponse>({
         url: `/dashboard/products/${id}`,
@@ -371,9 +384,15 @@ export const productsHttpTransport = {
 }
 
 export const productsService = {
-  async list(filters: ProductsFilters, page: number, signal?: AbortSignal, code?: string): Promise<PaginatedData<ProductListItem>> {
-    const response = await productsHttpTransport.list(filters, page, signal, code)
-    const items = response.data.map((raw) => normalizeProductIndexRow(raw, code))
+  async list(
+    filters: ProductsFilters,
+    page: number,
+    signal?: AbortSignal,
+    code?: string,
+    countryId?: number
+  ): Promise<PaginatedData<ProductListItem>> {
+    const response = await productsHttpTransport.list(filters, page, signal, code, countryId)
+    const items = response.data.map((raw) => normalizeProductIndexRow(raw, countryId))
 
     return {
       items,
@@ -390,11 +409,15 @@ export const productsService = {
       extra: null,
     }
   },
-  async create(payload: ProductCreatePayload) {
-    const response = await productsHttpTransport.create(serializeProductCreate(payload))
+  async create(payload: ProductCreatePayload, countryCode?: string) {
+    const response = await productsHttpTransport.create(serializeProductCreate(payload), countryCode)
     return response.data
   },
-  async show(id: number, signal?: AbortSignal, options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }) {
+  async show(
+    id: number,
+    signal?: AbortSignal,
+    options?: { suppressForbiddenRedirect?: boolean; countryCode?: string }
+  ) {
     return normalizeProductDetail((await productsHttpTransport.show(id, signal, options)).data)
   },
   async update(id: number, payload: ProductUpdatePayload) {

@@ -1,4 +1,3 @@
-import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,12 +21,13 @@ import {
   isSixDigitHexColor,
 } from '@/modules/products/utils/product-variant.utils'
 import { useWarehouses } from '@/modules/warehouses/hooks/useWarehouses'
+import { useProductPriceCountries } from './ProductPriceFields'
 
 type Props = { product: ProductDetail }
 
 export function ProductVariantsSection({ product }: Props) {
-  const { t, i18n } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
+  const { t } = useTranslation()
+  const countries = useProductPriceCountries()
   const [variantToEdit, setVariantToEdit] = useState<ProductDetail['variants'][number] | 'create' | null>(null)
   const [variantToDelete, setVariantToDelete] = useState<number | null>(null)
   const [mediaToDelete, setMediaToDelete] = useState<ProductVariantMediaTarget | null>(null)
@@ -37,13 +37,11 @@ export function ProductVariantsSection({ product }: Props) {
   const mediaLockRef = useRef(false)
   const deleteVariant = useDeleteProductVariant(product.id)
   const deleteMedia = useDeleteProductVariantMedia(product.id)
-  const warehousesQuery = useWarehouses(undefined, undefined, !managed)
+  const warehousesQuery = useWarehouses()
   const warehouses = useMemo(
     () => warehousesQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [warehousesQuery.data]
   )
-  const numberFormatter = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language])
-  const number = (value: number | null) => value === null ? '—' : numberFormatter.format(value)
   const deletingMedia = deleteMedia.isPending ? (deleteMedia.variables ?? null) : null
 
   useEffect(() => {
@@ -169,13 +167,20 @@ export function ProductVariantsSection({ product }: Props) {
                         : t('products.variants.noAttributes')}
                     </dd>
                   </div>
-                  {!managed && <div>
+                  <div>
                     <dt className="text-muted-foreground">{t('products.variants.fields.priceOverride')}</dt>
                     <dd className="text-foreground">
-                      {number(variant.priceOverride ?? product.basePrice)}
-                      {variant.priceOverride === null ? ` (${t('products.variants.usesBasePrice')})` : null}
+                      {(variant.prices ?? []).map((price) => {
+                        const country = countries.data?.find(({ id }) => id === price.country_id)
+                        return (
+                          <span key={price.country_id} className="block" dir="ltr">
+                            {country?.code ?? price.country_id}: {price.price_override} {country?.currency.code ?? ''}
+                          </span>
+                        )
+                      })}
+                      {!(variant.prices ?? []).length && t('products.variants.usesBasePrice')}
                     </dd>
-                  </div>}
+                  </div>
                 </dl>
 
                 {variant.images.length > 0 ? (
@@ -216,7 +221,7 @@ export function ProductVariantsSection({ product }: Props) {
                     })}
                   </ul>
                 ) : null}
-                {!managed && <ProductVariantStocks
+                <ProductVariantStocks
                   productId={product.id}
                   variant={variant}
                   warehouses={warehouses}
@@ -229,7 +234,7 @@ export function ProductVariantsSection({ product }: Props) {
                   onRetryWarehouses={
                     warehousesQuery.isFetchNextPageError ? warehousesQuery.fetchNextPage : warehousesQuery.refetch
                   }
-                />}
+                />
               </DashboardCard>
             )
           })}

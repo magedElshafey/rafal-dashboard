@@ -18,7 +18,6 @@ import type { ProductListItem } from '@/modules/products/types/product.types'
 import { getLocalizedProductName } from '@/modules/products/utils/product-list.utils'
 import { MissingTranslationBadge } from '@/modules/countries/MissingTranslationBadge'
 import { useDashboardCountry } from '@/modules/countries/dashboard-country'
-import { offerMoney } from './ProductCountryMarkets'
 
 type Props = {
   products: readonly ProductListItem[]
@@ -58,13 +57,17 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
 
   const price = (product: ProductListItem) =>
     country
-      ? offerMoney(product.countryOffer?.regular_price ?? null, country.currency, country.currency_decimals)
+      ? product.selectedPrice
+        ? `${product.selectedPrice.base_price} ${product.selectedPrice.currency.code}`
+        : '—'
       : product.basePrice === null
         ? '—'
         : numberFormatter.format(product.basePrice)
   const discount = (product: ProductListItem) =>
     country
-      ? offerMoney(product.countryOffer?.sale_price ?? null, country.currency, country.currency_decimals)
+      ? product.selectedPrice?.discount_percentage == null
+        ? '—'
+        : percentFormatter.format(product.selectedPrice.discount_percentage / 100)
       : product.discountPercentage === null
         ? '—'
         : percentFormatter.format(product.discountPercentage / 100)
@@ -73,9 +76,15 @@ export function ProductsList({ products, onEdit, onDelete, actionsDisabled = fal
   const newArrival = (product: ProductListItem) =>
     product.isNewArrival ? <Badge variant="secondary">{t('products.flags.newArrival')}</Badge> : '—'
   const status = (product: ProductListItem) => (
-    <Badge variant={(country ? product.countryOffer?.state === 'available' : product.isActive) ? 'success' : 'outline'}>
+    <Badge
+      variant={
+        (country ? product.isActive && Boolean(product.selectedPrice) : product.isActive) ? 'success' : 'outline'
+      }
+    >
       {country
-        ? t(`products.markets.${product.countryOffer?.state ?? 'missing_price'}`)
+        ? product.selectedPrice
+          ? t(product.isActive ? 'products.status.active' : 'products.status.inactive')
+          : t('products.markets.missing_price')
         : t(product.isActive ? 'products.status.active' : 'products.status.inactive')}
     </Badge>
   )

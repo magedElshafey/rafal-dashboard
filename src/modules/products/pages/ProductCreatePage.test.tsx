@@ -13,6 +13,9 @@ import { productVariantStocksService } from '@/modules/products/api/product-vari
 import ProductCreatePage from '@/modules/products/pages/ProductCreatePage'
 import { productsKeys } from '@/modules/products/queries/products.keys'
 import { warehousesService } from '@/modules/warehouses/api/warehouses.service'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import type { Country } from '@/modules/countries/country-contract'
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
@@ -28,7 +31,7 @@ HTMLElement.prototype.hasPointerCapture = vi.fn(() => false)
 HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()
 
-function renderPage() {
+function renderPage(country?: Country) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
@@ -36,11 +39,13 @@ function renderPage() {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/dashboard/products/new']}>
-        <Routes>
-          <Route path="/dashboard/products/new" element={<ProductCreatePage />} />
-          <Route path="/dashboard/products" element={<p>Products Index destination</p>} />
-          <Route path="/dashboard/products/:id/edit" element={<p>Product Edit destination</p>} />
-        </Routes>
+        <DashboardCountry.Provider value={country ?? null}>
+          <Routes>
+            <Route path="/dashboard/products/new" element={<ProductCreatePage />} />
+            <Route path="/dashboard/products" element={<p>Products Index destination</p>} />
+            <Route path="/dashboard/products/:id/edit" element={<p>Product Edit destination</p>} />
+          </Routes>
+        </DashboardCountry.Provider>
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -52,7 +57,10 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, incl
   await user.click(await screen.findByRole('option', { name: 'Jewelry' }))
   await user.type(screen.getByRole('textbox', { name: 'SKU' }), ' RFL-NEW ')
   await user.type(screen.getByRole('textbox', { name: 'Arabic Name' }), ' منتج جديد ')
-  await user.type(screen.getByRole('spinbutton', { name: 'Base Price' }), '25.5')
+  await user.click(await screen.findByRole('button', { name: 'Add country price' }))
+  await user.click(screen.getByRole('combobox', { name: 'Country' }))
+  await user.click(await screen.findByRole('option', { name: /Saudi Arabia/ }))
+  await user.type(screen.getByRole('textbox', { name: 'Base Price' }), '25.50')
   await user.type(screen.getByRole('spinbutton', { name: 'Maximum Cart Item Quantity' }), '10')
   if (includeImage) {
     await user.upload(screen.getByLabelText('Browse images'), new File(['image'], 'product.png', { type: 'image/png' }))
@@ -66,6 +74,38 @@ async function addValidVariant(user: ReturnType<typeof userEvent.setup>, sku = '
 }
 
 describe('ProductCreatePage', () => {
+  it('exposes initial warehouse stock assignment in a selected country', async () => {
+    const country: Country = {
+      code: 'SA',
+      name: { ar: 'السعودية', en: 'Saudi Arabia' },
+      currency: 'SAR',
+      currency_decimals: 2,
+      dial_code: '966',
+      status: 'live',
+      is_main: true,
+      vat_rate: null,
+      languages: ['ar', 'en'],
+    }
+    const create = vi.spyOn(productsService, 'create').mockResolvedValue({ id: 43 })
+    const user = userEvent.setup()
+    renderPage(country)
+    await fillRequiredFields(user)
+    await addValidVariant(user, 'VAR-68')
+    await user.click(screen.getByRole('button', { name: 'Add Stock' }))
+    await user.click(screen.getByRole('combobox', { name: 'Warehouse' }))
+    await user.click(await screen.findByRole('option', { name: 'Main Warehouse' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '0')
+    await user.click(screen.getByRole('button', { name: 'Create Product' }))
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variants: [expect.objectContaining({ stocks: [{ warehouseId: 1, quantity: 0 }] })],
+        }),
+        'SA'
+      )
+    )
+    expect(warehousesService.list).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), 'SA')
+  })
   it.each([
     { language: 'en', eligible: true },
     { language: 'en', eligible: false },
@@ -99,11 +139,21 @@ describe('ProductCreatePage', () => {
     expect(body.get('earns_loyalty_points')).toBe(eligible ? '1' : '0')
     expect(body.get('variants[0][sku]')).toBe('VAR-ONE')
     expect(body.getAll('images[]')).toHaveLength(1)
-    expect(body.get('base_price')).toBe('25.5')
+    expect(body.get('prices[0][base_price]')).toBe('25.50')
     expect(await screen.findByText('Product Edit destination')).toBeInTheDocument()
   })
 
   beforeEach(async () => {
+    vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([
+      {
+        id: 1,
+        code: 'SA',
+        name: { ar: 'السعودية', en: 'Saudi Arabia' },
+        currency_code: 'SAR',
+        currency: { code: 'SAR', symbol: 'SAR', decimals: 2 },
+        is_active: true,
+      } as LaravelCountry,
+    ])
     URL.createObjectURL = vi.fn(() => 'blob:product')
     URL.revokeObjectURL = vi.fn()
     vi.spyOn(categoriesService, 'list').mockResolvedValue({
@@ -163,7 +213,7 @@ describe('ProductCreatePage', () => {
     expect(screen.getByRole('heading', { name: 'Create Product', level: 1 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Basic Information' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Description' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Pricing & Discount' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Country prices' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Personalization' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Product Images' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Product Settings' })).toBeInTheDocument()
@@ -189,7 +239,7 @@ describe('ProductCreatePage', () => {
     expect(screen.getByRole('combobox', { name: 'Attribute Name' })).toHaveValue('')
     expect(screen.getByLabelText('Attribute Value')).toHaveValue('')
     expect(screen.getAllByRole('textbox', { name: 'SKU' })[0]).toHaveValue(' RFL-NEW ')
-    expect(screen.getByRole('spinbutton', { name: 'Base Price' })).toHaveValue(25.5)
+    expect(screen.getByRole('textbox', { name: 'Base Price' })).toHaveValue('25.50')
     await user.type(screen.getByRole('combobox', { name: 'Attribute Name' }), 'New Key')
     expect(screen.getByRole('combobox', { name: 'Attribute Name' })).toHaveValue('New Key')
   })
@@ -250,7 +300,7 @@ describe('ProductCreatePage', () => {
     expect(create).not.toHaveBeenCalled()
     await user.click(screen.getByRole('checkbox', { name: 'Arabic' }))
     await user.click(screen.getByRole('button', { name: 'Create Product' }))
-    expect(await screen.findByText('Language rejected')).toBeInTheDocument()
+    expect(await screen.findByText(i18n.t('validations.server'))).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Personalization Languages' })).toHaveAttribute('aria-invalid', 'true')
   })
 
@@ -261,10 +311,8 @@ describe('ProductCreatePage', () => {
     await fillRequiredFields(user)
     const toggle = screen.getByRole('switch', { name: 'Personalizable' })
     const maxLength = screen.getByRole('spinbutton', { name: 'Maximum Personalization Length' })
-    const fee = screen.getByRole('spinbutton', { name: 'Personalization Fee' })
 
     expect(maxLength).toBeDisabled()
-    expect(fee).toBeDisabled()
     await user.click(toggle)
     expect(maxLength).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Create Product' }))
@@ -272,12 +320,9 @@ describe('ProductCreatePage', () => {
     expect(create).not.toHaveBeenCalled()
 
     await user.type(maxLength, '12')
-    await user.type(fee, '3.5')
     await user.click(toggle)
     expect(maxLength).toBeDisabled()
-    expect(fee).toBeDisabled()
     expect(maxLength).toHaveValue(null)
-    expect(fee).toHaveValue(null)
   })
 
   it('preserves entered values and hides raw details when Create fails', async () => {
@@ -294,7 +339,7 @@ describe('ProductCreatePage', () => {
     )
     expect(screen.getAllByRole('textbox', { name: 'SKU' })[0]).toHaveValue(' RFL-NEW ')
     expect(screen.getByRole('textbox', { name: 'Arabic Name' })).toHaveValue(' منتج جديد ')
-    expect(screen.getByRole('spinbutton', { name: 'Base Price' })).toHaveValue(25.5)
+    expect(screen.getByRole('textbox', { name: 'Base Price' })).toHaveValue('25.50')
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent('Jewelry')
     expect(screen.queryByText('unsafe database stack detail')).not.toBeInTheDocument()
   })
@@ -319,9 +364,7 @@ describe('ProductCreatePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Create Product' }))
 
-    expect(await screen.findByText('Arabic name from server')).toBeInTheDocument()
-    expect(screen.getByText('English description from server')).toBeInTheDocument()
-    expect(screen.getByText('Image from server')).toBeInTheDocument()
+    expect(await screen.findAllByText(i18n.t('validations.server'))).toHaveLength(3)
     expect(screen.getByRole('textbox', { name: 'Arabic Name' })).toHaveValue(' منتج جديد ')
   })
 
@@ -453,7 +496,7 @@ describe('ProductCreatePage', () => {
     await user.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '4')
     await user.click(screen.getByRole('button', { name: 'Create Product' }))
 
-    expect(await screen.findByText('Warehouse is unavailable')).toBeInTheDocument()
+    expect(await screen.findByText(i18n.t('validations.server'))).toBeInTheDocument()
     expect(screen.getAllByRole('textbox', { name: 'SKU' })[1]).toHaveValue('VAR-ONE')
     expect(screen.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue(4)
   })
@@ -464,7 +507,7 @@ describe('ProductCreatePage', () => {
       response: {
         data: {
           errors: {
-            'variants.0.price_override': ['Price override is invalid'],
+            'variants.0.prices.0.price_override': ['Price override is invalid'],
             'variants.0.is_active': ['Variant active state is invalid'],
             'variants.0.attributes.color': ['Variant color is invalid'],
           },
@@ -476,14 +519,16 @@ describe('ProductCreatePage', () => {
     await fillRequiredFields(user)
     await user.click(screen.getByRole('button', { name: 'Add Variant' }))
     await user.type(screen.getAllByRole('textbox', { name: 'SKU' })[1], 'VAR-COLOR')
+    await user.click(screen.getAllByRole('button', { name: 'Add country price' })[1])
+    await user.click(screen.getAllByRole('combobox', { name: 'Country' })[1])
+    await user.click(await screen.findByRole('option', { name: /Saudi Arabia/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Price Override' }), '80.00')
     await user.type(screen.getByRole('combobox', { name: 'Attribute Name' }), 'color')
     fireEvent.change(screen.getByLabelText('Attribute Value'), { target: { value: '#c8102e' } })
     await user.click(screen.getByRole('button', { name: 'Create Product' }))
 
-    expect(await screen.findByText('Price override is invalid')).toBeInTheDocument()
-    expect(screen.getByText('Variant active state is invalid')).toBeInTheDocument()
-    expect(screen.getByText('Variant color is invalid')).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: 'Price Override' })).toHaveAttribute('aria-invalid', 'true')
+    expect(await screen.findAllByText(i18n.t('validations.server'))).toHaveLength(3)
+    expect(screen.getByRole('textbox', { name: 'Price Override' })).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getAllByRole('checkbox', { name: 'Active' })[1]).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Attribute Value')).toHaveAttribute('aria-invalid', 'true')
   })
@@ -527,7 +572,7 @@ describe('ProductCreatePage', () => {
         categoryId: 1,
         sku: 'RFL-NEW',
         name: { ar: 'منتج جديد', en: '' },
-        basePrice: 25.5,
+        prices: [expect.objectContaining({ country_id: 1, base_price: '25.50' })],
         sortOrder: 0,
         images: [expect.any(File)],
       })

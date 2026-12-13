@@ -1,5 +1,15 @@
 {
   "products": {
+    "pricing": {
+      "countryPrices": "Country prices",
+      "country": "Country",
+      "add": "Add country price",
+      "remove": "Remove price",
+      "empty": "Add at least one country price.",
+      "inactive": "Inactive",
+      "invalid": "Check country prices, currencies and decimal precision.",
+      "clearWithImages": "Remove all country prices separately from uploading new images."
+    },
     "markets": {
       "title": "Countries and prices",
       "availability": "Available in",
@@ -316,6 +326,7 @@
         "feedback": {
           "saved": "Variant stock saved successfully.",
           "saveError": "Variant stock could not be saved. Your changes have been preserved.",
+          "forbidden": "You cannot update stock for the selected country.",
           "deleted": "Variant stock removed successfully.",
           "deleteError": "Variant stock could not be removed."
         }

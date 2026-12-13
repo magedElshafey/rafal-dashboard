@@ -1,4 +1,3 @@
-import { useDashboardCountry } from '@/modules/countries/dashboard-country'
 import { useMemo, useRef } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +12,8 @@ import {
   buildProductVariantUpdatePayload,
   productVariantToFormValues,
 } from '@/modules/products/utils/product-variant.utils'
+import { useProductPriceCountries } from './ProductPriceFields'
+import { validatePriceRows, variantPricesToWrite } from '../utils/product-pricing'
 
 const FORM_ID = 'product-variant-form'
 
@@ -20,7 +21,7 @@ type Props = { productId: number; open: boolean; variant: ProductVariant | null;
 
 export function ProductVariantDrawer({ productId, open, variant, onOpenChange }: Props) {
   const { t } = useTranslation()
-  const managed = Boolean(useDashboardCountry())
+  const countries = useProductPriceCountries()
   const createVariant = useCreateProductVariant(productId)
   const updateVariant = useUpdateProductVariant(productId, variant?.id ?? 0)
   const lockRef = useRef(false)
@@ -34,13 +35,34 @@ export function ProductVariantDrawer({ productId, open, variant, onOpenChange }:
     if (lockRef.current) return
     lockRef.current = true
     try {
+      const prices = variantPricesToWrite(values.prices ?? [])
       if (variant) {
-        const payload = buildProductVariantUpdatePayload(values, variant)
-        if (managed) delete payload.priceOverride
+        const payload = buildProductVariantUpdatePayload({ ...values, prices }, variant)
+        if (payload.prices !== undefined) {
+          try {
+            if (prices.length && !countries.data) throw new Error('Countries unavailable')
+            validatePriceRows(prices, countries.data ?? [], 'variant')
+          } catch {
+            methods.setError('prices', { message: t('products.pricing.invalid') })
+            return
+          }
+        }
+        if (payload.prices?.length === 0 && payload.images?.length) {
+          methods.setError('prices', { message: t('products.pricing.clearWithImages') })
+          return
+        }
         await updateVariant.mutateAsync(payload)
       } else {
-        const payload = buildProductVariantCreatePayload(values)
-        if (managed) delete payload.priceOverride
+        if (prices.length) {
+          try {
+            if (!countries.data) throw new Error('Countries unavailable')
+            validatePriceRows(prices, countries.data, 'variant')
+          } catch {
+            methods.setError('prices', { message: t('products.pricing.invalid') })
+            return
+          }
+        }
+        const payload = buildProductVariantCreatePayload({ ...values, prices })
         await createVariant.mutateAsync(payload)
       }
       methods.reset(initialValues)

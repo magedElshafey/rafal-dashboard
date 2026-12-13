@@ -6,7 +6,6 @@ import type {
   ProductCreateVariantFormValues,
 } from '@/modules/products/types/product.types'
 import { normalizeVariantAttributeRows } from '@/modules/products/utils/product-variant.utils'
-import type { ProductAvailability } from '../api/product-markets.service'
 
 export function createEmptyProductStock(): ProductCreateStockFormValues {
   return { warehouseId: null, quantity: null }
@@ -17,6 +16,7 @@ export function createEmptyProductVariant(): ProductCreateVariantFormValues {
     sku: '',
     attributes: [{ key: '', value: '' }],
     priceOverride: null,
+    prices: [],
     isActive: true,
     stocks: [],
   }
@@ -31,6 +31,7 @@ export function createEmptyProductCreateFormValues(): ProductCreateFormValues {
     name: { ar: '', en: '' },
     description: { ar: '', en: '' },
     basePrice: null,
+    prices: [],
     discountPercentage: null,
     discountEndAt: '',
     isPersonalizable: false,
@@ -46,18 +47,13 @@ export function createEmptyProductCreateFormValues(): ProductCreateFormValues {
   }
 }
 
-export function buildProductCreatePayload(values: ProductCreateFormValues, availability?: ProductAvailability): ProductCreatePayload {
-  if (
-    values.categoryId === null ||
-    (!availability && values.basePrice === null) ||
-    values.maxCartItemQuantity === null ||
-    values.sortOrder === null
-  ) {
+export function buildProductCreatePayload(values: ProductCreateFormValues): ProductCreatePayload {
+  if (values.categoryId === null || values.maxCartItemQuantity === null || values.sortOrder === null) {
     throw new Error('Required Product Create values are missing')
   }
 
   return {
-    ...(availability ? { availability } : {}),
+    prices: values.prices ?? [],
     earnsLoyaltyPoints: values.earnsLoyaltyPoints,
     categoryId: values.categoryId,
     sku: values.sku.trim(),
@@ -79,6 +75,7 @@ export function buildProductCreatePayload(values: ProductCreateFormValues, avail
       sku: variant.sku.trim(),
       attributes: normalizeVariantAttributeRows(variant.attributes),
       priceOverride: variant.priceOverride,
+      prices: variant.prices ?? [],
       isActive: variant.isActive,
       stocks: variant.stocks.map((stock) => {
         if (stock.warehouseId === null || stock.quantity === null) {

@@ -80,25 +80,31 @@ afterEach(() => {
   useAuth.setState({ isAuthenticated: false, countryProfile: null })
 })
 
-it('serializes dynamic availability in the aggregate create and omits old price fields', () => {
+it('serializes country prices in aggregate create and omits legacy fields', () => {
   expect(selectedAvailability({ allCountries: false, countryCodes: [] })).toBeNull()
   const values = {
     ...createEmptyProductCreateFormValues(),
     categoryId: 2,
     maxCartItemQuantity: 1,
     basePrice: 100,
+    prices: [
+      {
+        country_id: 1,
+        base_price: '100.00',
+        discount_percentage: null,
+        discount_end_at: null,
+        personalization_fee: null,
+      },
+    ],
     images: { files: [new File(['image'], 'test.png', { type: 'image/png' })], remote: [], removedExistingIds: [] },
   }
-  const all = selectedAvailability({ allCountries: true, countryCodes: ['AE'] })!
-  const allBody = serializeProductCreate(buildProductCreatePayload(values, all))
-  expect(allBody.get('availability[mode]')).toBe('all')
+  const allBody = serializeProductCreate(buildProductCreatePayload(values))
+  expect(allBody.get('prices[0][country_id]')).toBe('1')
+  expect(allBody.get('prices[0][base_price]')).toBe('100.00')
   expect(allBody.has('availability[country_codes][]')).toBe(false)
   expect(allBody.has('base_price')).toBe(false)
-  const specific = selectedAvailability({ allCountries: false, countryCodes: ['AE', 'AE'] })!
-  expect(
-    serializeProductCreate(buildProductCreatePayload(values, specific)).getAll('availability[country_codes][]')
-  ).toEqual(['AE'])
-  expect(serializeProductCreate(buildProductCreatePayload(values)).get('base_price')).toBe('100')
+  expect(serializeProductCreate(buildProductCreatePayload(values)).getAll('availability[country_codes][]')).toEqual([])
+  expect(serializeProductCreate(buildProductCreatePayload(values)).has('base_price')).toBe(false)
 })
 
 it('renders independent prices and updates only the chosen AE variant offer', async () => {
@@ -139,9 +145,9 @@ it('renders independent prices and updates only the chosen AE variant offer', as
   expect(invalidate).not.toHaveBeenCalledWith({ queryKey: productsKeys.countryLists('SA') })
 })
 
-it('passes missing-price as a state filter and partitions the list without partitioning product core', () => {
+it('ignores the obsolete missing-price filter and partitions country list queries', () => {
   const filters = readProductsFilters({ missing_price: '1' })
-  expect(serializeProductsFilters(filters)).toEqual({ missing_price: 1 })
+  expect(serializeProductsFilters(filters)).toEqual({})
   expect(productsKeys.countryList('AE', filters)).not.toEqual(productsKeys.countryList('SA', filters))
   expect(productsKeys.detail(55)).toEqual(['products', 'detail', 55])
 })

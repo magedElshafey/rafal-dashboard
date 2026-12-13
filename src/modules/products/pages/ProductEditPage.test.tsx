@@ -391,7 +391,7 @@ describe('ProductEditPage', () => {
     expect(arabic).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'English' })).not.toBeChecked()
     expect(screen.getByRole('spinbutton', { name: 'Maximum Personalization Length' })).toHaveValue(null)
-    expect(screen.getByRole('spinbutton', { name: 'Personalization Fee' })).toHaveValue(null)
+    expect(screen.queryByRole('spinbutton', { name: 'Personalization Fee' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: 'Personalizable' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Maximum Personalization Length' }), '20')
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
@@ -408,7 +408,7 @@ describe('ProductEditPage', () => {
     renderPage()
     await user.click(await screen.findByRole('checkbox', { name: 'Arabic' }))
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
-    expect(await screen.findByText('Language selection rejected')).toBeInTheDocument()
+    expect(await screen.findByText(i18n.t('validations.server'))).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Personalization Languages' })).toHaveAttribute('aria-invalid', 'true')
   })
 
@@ -429,6 +429,30 @@ describe('ProductEditPage', () => {
     expect(queryClient.getQueryData(productsKeys.detail(7))).toMatchObject({ sku: 'AUTHORITATIVE' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: productsKeys.lists() })
     expect(toastMocks.success).toHaveBeenCalledWith('Product updated successfully.')
+  })
+
+  it('omits unchanged country pricing with a non-null discount timestamp on a SKU update', async () => {
+    const priced = {
+      ...product,
+      prices: [
+        {
+          country_id: 1,
+          base_price: '140.00',
+          discount_percentage: 10,
+          discount_end_at: '2026-12-31T20:00:37+03:00',
+          personalization_fee: '20.00',
+        },
+      ],
+    }
+    vi.mocked(productsService.show).mockResolvedValue(priced)
+    const update = vi.spyOn(productsService, 'update').mockResolvedValue({ ...priced, sku: 'CHANGED' })
+    const user = userEvent.setup()
+    renderPage()
+    const sku = await screen.findByRole('textbox', { name: 'SKU' })
+    await user.clear(sku)
+    await user.type(sku, 'CHANGED')
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(7, { sku: 'CHANGED' }))
   })
 
   it('sends the cart quantity limit only when changed', async () => {

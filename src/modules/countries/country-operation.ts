@@ -21,9 +21,10 @@ export function useCountryOperationMutation<TData, TError, TVariables, TContext>
       state.sessionVersion === session &&
       (!code ||
         (state.isAuthenticated &&
-          state.countryProfile !== null &&
-          typeof state.countryProfile === 'object' &&
-          authorizedCountries(state.countryProfile).some((country) => country.code === code)))
+          (state.countryProfile === 'legacy' ||
+            (state.countryProfile !== null &&
+              typeof state.countryProfile === 'object' &&
+              authorizedCountries(state.countryProfile).some((country) => country.code === code)))))
     )
   }
   return useMutation({
