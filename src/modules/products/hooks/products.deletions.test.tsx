@@ -87,10 +87,13 @@ describe('Product deletion cache ownership', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: productsKeys.lists() })
   })
 
-  it('preserves Product state and shows actionable feedback on a Variant conflict', async () => {
+  it.each([
+    'Cannot delete product: it still has variants. Delete its variants first.',
+    'لا يمكن حذف المنتج لأنه ما زال يحتوي على خيارات. يرجى حذف خياراته أولاً.',
+  ])('preserves Product state and localizes the variant conflict: %s', async (message) => {
     const error = Object.assign(new Error('conflict'), {
       isAxiosError: true,
-      response: { data: { message: 'Cannot delete product: it still has variants. Delete its variants first.' } },
+      response: { status: 409, data: { message } },
     })
     vi.spyOn(productsService, 'delete').mockRejectedValue(error)
     const { client, invalidate, wrapper } = setup()
@@ -101,9 +104,7 @@ describe('Product deletion cache ownership', () => {
     expect(client.getQueryData(productsKeys.detail(7))).toEqual(product)
     expect(invalidate).not.toHaveBeenCalled()
     await waitFor(() =>
-      expect(toastMocks.error).toHaveBeenCalledWith(
-        'Cannot delete product: it still has variants. Delete its variants first.'
-      )
+      expect(toastMocks.error).toHaveBeenCalledWith(i18n.t('products.feedback.deleteVariantConflict'))
     )
   })
 })
