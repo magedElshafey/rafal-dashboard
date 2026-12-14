@@ -17,9 +17,33 @@ const row = (id: number, status = 'pending') => ({
   id,
   status,
   affiliate: { id: 801, name: `Synthetic ${id}`, code: 'SYN801' },
+  currency: 'SAR',
   iban: 'SYNTHETIC',
   amount: '125.50',
   created_at: '2026-12-01',
+})
+
+it.each(['en', 'ar'])('renders nullable IBAN and masked display in %s', async (language) => {
+  await i18n.changeLanguage(language)
+  http.get.mockResolvedValue(
+    envelope([
+      { ...row(910), amount: '100', iban: null, iban_masked: 'SA••••1234' },
+      { ...row(911), iban: null, iban_masked: null },
+      row(912),
+    ])
+  )
+  mount()
+  expect((await screen.findAllByText('SA••••1234')).length).toBe(2)
+  expect(screen.getAllByText(i18n.t('affiliates.summary.unavailable')).length).toBe(4)
+  expect(screen.getAllByText('100 SAR')).toHaveLength(2)
+  expect(screen.getAllByText('Synthetic 912')).toHaveLength(2)
+  expect(screen.queryByText('SYNTHETIC')).not.toBeInTheDocument()
+})
+
+it('still rejects a payout missing a required status', async () => {
+  http.get.mockResolvedValue(envelope([{ ...row(913), status: undefined }]))
+  mount()
+  expect(await screen.findByTestId('query-state-loading-error')).toBeInTheDocument()
 })
 const envelope = (items: unknown[] = [], page = 1, last = 1) => ({
   data: {

@@ -129,7 +129,7 @@ export default function AffiliatePayoutsPage() {
                             `${row.amount} ${row.currency ?? ''}`
                           )
                         ) : col.id === 'iban' ? (
-                          row.iban
+                          row.iban_masked || t('affiliates.summary.unavailable')
                         ) : (
                           row.affiliate[col.id as 'name' | 'code']
                         )}
@@ -161,7 +161,7 @@ export default function AffiliatePayoutsPage() {
                                 ? t('affiliates.summary.unavailable')
                                 : `${row.amount} ${row.currency ?? ''}`
                               : col.id === 'iban'
-                                ? row.iban
+                                ? row.iban_masked || t('affiliates.summary.unavailable')
                                 : row.affiliate.code}
                         </bdi>
                       </ResponsiveDataFact>
