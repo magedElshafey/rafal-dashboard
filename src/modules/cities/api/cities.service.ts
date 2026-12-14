@@ -81,12 +81,18 @@ function normalizeCity(city: City): City {
 }
 
 const citiesHttpTransport = {
-  async list(page: number, signal?: AbortSignal, filters: CitiesFilters = emptyCitiesFilters, countryCode?: string) {
+  async list(
+    page: number,
+    signal?: AbortSignal,
+    filters: CitiesFilters = emptyCitiesFilters,
+    countryCode?: string,
+    countryId?: number
+  ) {
     return (
       await $http.get<CitiesIndexResponse>({
         url: '/dashboard/cities',
         ...countryRequest(countryCode),
-        query: { ...serializeCitiesFilters(filters), page },
+        query: { ...serializeCitiesFilters(filters), ...(countryId ? { country_id: countryId } : {}), page },
         signal,
         suppressErrorNotification: true,
       })
@@ -132,9 +138,10 @@ export const citiesService = {
     page: number,
     signal?: AbortSignal,
     filters: CitiesFilters = emptyCitiesFilters,
-    countryCode?: string
+    countryCode?: string,
+    countryId?: number
   ): Promise<PaginatedData<City>> {
-    const response = await citiesHttpTransport.list(page, signal, filters, countryCode)
+    const response = await citiesHttpTransport.list(page, signal, filters, countryCode, countryId)
     const items = response.data.map(normalizeCity)
     return {
       items,

@@ -43,6 +43,11 @@ export function WarehouseFilters({ showValidation }: WarehouseFiltersProps) {
         valueKey="id"
         labelKey="label"
         isLoading={citiesQuery.isLoading}
+        isError={citiesQuery.isError}
+        isRetrying={citiesQuery.isFetching}
+        onRetry={citiesQuery.refetch}
+        errorMessage={t('warehouses.form.citiesError')}
+        retryLabel={t('warehouses.form.citiesRetry')}
         isFetchingNextPage={citiesQuery.isFetchingNextPage}
         hasNextPage={citiesQuery.hasNextPage}
         onLoadMore={citiesQuery.fetchNextPage}

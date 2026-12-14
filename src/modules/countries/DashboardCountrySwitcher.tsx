@@ -46,6 +46,10 @@ export function DashboardCountrySwitcher() {
       onValueChange={(code) => {
         if (countries.some((item) => item.code === code)) {
           const search = new URLSearchParams(location.search)
+          if (location.pathname === Routes.warehouses && search.has('city_id')) {
+            search.delete('city_id')
+            search.delete('page')
+          }
           if ([Routes.banners, Routes.coupons, Routes.shippingMethods].some((path) => path === location.pathname))
             search.delete('edit')
           navigate({ pathname: location.pathname, search: withCountry(search.toString(), code), hash: location.hash })

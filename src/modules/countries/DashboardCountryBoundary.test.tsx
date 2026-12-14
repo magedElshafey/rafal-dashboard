@@ -92,6 +92,14 @@ afterEach(() => {
 })
 
 describe('dashboard country selection', () => {
+  it('drops the previous warehouse city and page while retaining independent filters', async () => {
+    mount('/dashboard/warehouses?country=sa&city_id=9&page=3&sort_dir=asc', profile)
+    fireEvent.keyDown(await screen.findByRole('combobox'), { key: 'ArrowDown' })
+    const target = await screen.findByRole('option', { name: /AED/ })
+    target.focus()
+    fireEvent.keyDown(target, { key: 'Enter' })
+    expect(await screen.findByText('?country=ae&sort_dir=asc')).toBeInTheDocument()
+  })
   it.each(['/dashboard/banners', '/dashboard/coupons', '/dashboard/shipping-methods'])(
     'clears the selected edit record on country switch in %s',
     async (path) => {
