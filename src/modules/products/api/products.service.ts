@@ -138,7 +138,7 @@ function productLoyaltyEligibility(value: unknown): boolean | null {
 export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
   const description = Array.isArray(raw.description) || raw.description === null ? {} : raw.description
   return {
-    prices: (raw.prices ?? []).map(
+    prices: raw.prices?.map(
       ({ country_id, base_price, discount_percentage, discount_end_at, personalization_fee }) => ({
         country_id,
         base_price,

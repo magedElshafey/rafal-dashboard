@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -9,6 +9,8 @@ import i18n from '@/config/i18'
 import { bannersService } from '@/modules/banners/api/banners.service'
 import BannersPage from '@/modules/banners/pages/BannersPage'
 import type { Banner, BannerPayload } from '@/modules/banners/types/banner.types'
+import { dashboardCountryRecordsKey } from '@/modules/countries/useDashboardCountryRecord'
+import { productsKeys } from '@/modules/products/queries/products.keys'
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
@@ -23,7 +25,17 @@ vi.mock('@/modules/products/hooks/useProducts', () => ({
   }),
 }))
 vi.mock('@/modules/products/hooks/useProduct', () => ({
-  useProduct: () => ({ isLoading: false, isFetching: false, isError: false }),
+  useProduct: (id: number | null) =>
+    useQuery({
+      queryKey: productsKeys.detail(id ?? 0),
+      enabled: id !== null,
+      queryFn: async () => ({
+        id,
+        name: { en: 'Selected product', ar: 'المنتج المحدد' },
+        isActive: true,
+        prices: [{ country_id: 1 }],
+      }),
+    }),
 }))
 vi.mock('@/modules/categories/hooks/useCategories', () => ({
   useCategories: () => ({
@@ -130,6 +142,10 @@ function renderPage(initialEntry = '/dashboard/banners') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   })
+  queryClient.setQueryDefaults(dashboardCountryRecordsKey, { gcTime: Infinity })
+  queryClient.setQueryData(dashboardCountryRecordsKey, [
+    { id: 1, code: 'SA', is_active: true, name: { ar: 'السعودية', en: 'Saudi Arabia' } },
+  ])
   return {
     queryClient,
     ...render(

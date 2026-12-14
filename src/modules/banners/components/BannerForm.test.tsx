@@ -1,4 +1,6 @@
 import type { ComponentProps } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { dashboardCountryRecordsKey } from '@/modules/countries/useDashboardCountryRecord'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,11 +78,24 @@ it('keeps an unavailable linked-product draft unpublished until server blockers 
   expect(screen.getByText(i18n.t('dashboard.completion.publicationBlocked'))).toBeVisible()
 })
 
+it('lets staff deactivate a blocked active banner and requires the server blocker to clear before publishing', async () => {
+  const { onSubmit } = renderForm({ ...saved, is_active: true, publication_blockers: ['linked_product_unavailable'] })
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Submit' }))
+  expect(onSubmit).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('checkbox', { name: i18n.t('banners.fields.active') }))
+  await user.click(screen.getByRole('button', { name: 'Submit' }))
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({ is_active: false, product_id: 37 })
+})
+
 function renderForm(banner = saved) {
+  const client = new QueryClient()
+  client.setQueryData(dashboardCountryRecordsKey, [])
   const onDirtyChange = vi.fn()
   const onSubmit = vi.fn<ComponentProps<typeof BannerForm>['onSubmit']>(async () => {})
   const form = () => (
-    <>
+    <QueryClientProvider client={client}>
       <BannerForm
         formId="test-banner"
         mode="edit"
@@ -92,7 +107,7 @@ function renderForm(banner = saved) {
       <button type="submit" form="test-banner">
         Submit
       </button>
-    </>
+    </QueryClientProvider>
   )
   const view = render(form())
   return { ...view, onSubmit, onDirtyChange, hydrate: () => view.rerender(form()) }

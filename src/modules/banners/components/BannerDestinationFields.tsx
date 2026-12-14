@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { FormSelect } from '@/components/form'
 import { useProducts } from '@/modules/products/hooks/useProducts'
 import { useProduct } from '@/modules/products/hooks/useProduct'
+import { useDashboardCountryRecords } from '@/modules/countries/useDashboardCountryRecord'
+import { bannerProductWarning } from '../utils/banner-product-eligibility'
 import { emptyProductsFilters } from '@/modules/products/utils/product-filters'
 import { getLocalizedProductName } from '@/modules/products/utils/product-list.utils'
 import { useCategories } from '@/modules/categories/hooks/useCategories'
@@ -70,12 +72,27 @@ function DestinationSelect({
 }
 
 function ProductDestination({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation()
   const { control } = useFormContext<BannerFormValues>()
   const id = useWatch({ control, name: 'product_id' })
-  const list = useProducts(emptyProductsFilters, true)
-  const loaded = list.data?.pages.some((page) => page.items.some((item) => item.id === id))
-  const detail = useProduct(!list.isLoading && !loaded && Number.isSafeInteger(id) && Number(id) > 0 ? id : null)
-  return <DestinationSelect type="product" disabled={disabled} list={list} detail={detail} selected={detail.data} />
+  const ownerId = useWatch({ control, name: 'countryId' }) ?? null
+  const list = useProducts(emptyProductsFilters, { countryId: ownerId })
+  const detail = useProduct(id && id > 0 ? id : null)
+  const directory = useDashboardCountryRecords()
+  const warning =
+    id &&
+    bannerProductWarning(
+      id,
+      ownerId,
+      detail.isError || detail.isFetching ? undefined : detail.data,
+      directory.isError || directory.isFetching ? undefined : directory.data
+    )
+  return (
+    <div>
+      <DestinationSelect type="product" disabled={disabled} list={list} detail={detail} selected={detail.data} />
+      {warning ? <p role="status">{t(warning.key, { markets: warning.markets })}</p> : null}
+    </div>
+  )
 }
 
 function CategoryDestination({ disabled }: { disabled: boolean }) {

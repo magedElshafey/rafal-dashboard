@@ -115,6 +115,9 @@
       "loyalty": "Loyalty"
     },
     "destination": {
+      "unverified": "Market availability is unverified. You can save this banner as inactive.",
+      "inactiveProduct": "This product is inactive. Choose an active product or save the banner as inactive.",
+      "missingPrices": "This product has no price in {{markets}}. Change the destination or market, or save the banner as inactive.",
       "placeholder": "Select a destination",
       "choose": "Choose one destination type and select a product or category. The existing destination is missing or inconsistent.",
       "loading": "Loading destinations…",

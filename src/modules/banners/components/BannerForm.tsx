@@ -15,6 +15,12 @@ import { BannerDestinationFields } from './BannerDestinationFields'
 import { bannerPositions } from '../types/banner.types'
 import { ContentLanguageFields } from '@/modules/countries/ContentLanguageFields'
 import { CountryOwnershipField } from '@/modules/countries/CountryOwnershipField'
+import { useQueryClient } from '@tanstack/react-query'
+import { productsKeys } from '@/modules/products/queries/products.keys'
+import type { ProductDetail } from '@/modules/products/types/product.types'
+import type { LaravelCountry } from '@/modules/countries/laravel-countries.service'
+import { dashboardCountryRecordsKey } from '@/modules/countries/useDashboardCountryRecord'
+import { bannerProductWarning } from '../utils/banner-product-eligibility'
 
 export type BannerSubmitIntent = 'create' | 'create-another' | 'edit'
 
@@ -55,6 +61,7 @@ const platformOptions = [
 
 export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, onSubmit }: BannerFormProps) {
   const { t, i18n } = useTranslation()
+  const client = useQueryClient()
   const schema = useMemo(
     () =>
       createBannerSchema(mode, Boolean(banner?.image_url), {
@@ -106,6 +113,20 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
     if (values.is_active && banner?.publication_blockers?.length) {
       methods.setError('is_active', { message: t('dashboard.completion.publicationBlocked') })
       return
+    }
+    if (values.is_active && values.destination_type === 'product' && values.product_id) {
+      const product = client.getQueryState<ProductDetail>(productsKeys.detail(values.product_id))
+      const directory = client.getQueryState<LaravelCountry[]>(dashboardCountryRecordsKey)
+      const warning = bannerProductWarning(
+        values.product_id,
+        values.countryId ?? null,
+        product?.status === 'success' && product.fetchStatus === 'idle' ? product.data : undefined,
+        directory?.status === 'success' && directory.fetchStatus === 'idle' ? directory.data : undefined
+      )
+      if (warning) {
+        methods.setFocus('product_id')
+        return
+      }
     }
     const normalized: BannerFormValues = {
       ...values,
@@ -208,7 +229,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
       <FormCheckbox
         name="is_active"
         label={t('banners.fields.active')}
-        disabled={isSubmitting || Boolean(banner?.publication_blockers?.length)}
+        disabled={isSubmitting || Boolean(banner?.publication_blockers?.length && !banner.is_active)}
       />
     </FormWrapper>
   )
