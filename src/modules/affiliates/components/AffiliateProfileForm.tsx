@@ -9,6 +9,8 @@ import { AffiliateStatusBadge } from '@/modules/affiliates/components/AffiliateS
 import { createAffiliateProfileSchema } from '@/modules/affiliates/schemas/affiliate.schema'
 import type { Affiliate, AffiliateProfileFormValues } from '@/modules/affiliates/types/affiliate.types'
 import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
+import { normalizeAffiliatePlatform } from '../utils/affiliate-platform'
+import { AffiliatePlatformField } from './AffiliatePlatformField'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 
 type Props = {
@@ -55,7 +57,7 @@ export function AffiliateProfileForm({ affiliate, formId, isSubmitting, onDirtyC
       name: formValues.name.trim().replace(/\s+/g, ' '),
       mobile: formValues.mobile.trim(),
       email: formValues.email.trim().toLowerCase(),
-      platform: formValues.platform.trim().toLowerCase(),
+      platform: normalizeAffiliatePlatform(formValues.platform, t('affiliates.platforms.website')),
       username: formValues.username.trim(),
     }
     try {
@@ -110,7 +112,7 @@ export function AffiliateProfileForm({ affiliate, formId, isSubmitting, onDirtyC
         maxLength={254}
         required
       />
-      <FormInput name="platform" label={t('affiliates.fields.platform')} maxLength={50} required />
+      <AffiliatePlatformField />
       <FormInput name="username" label={t('affiliates.fields.username')} dir="ltr" maxLength={100} required />
       <section aria-labelledby="affiliate-edit-read-only" className="space-y-4 border-t border-border pt-5">
         <h2 id="affiliate-edit-read-only" className="font-semibold">

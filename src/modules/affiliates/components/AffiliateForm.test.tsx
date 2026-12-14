@@ -1,24 +1,100 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
 import { AffiliateForm } from './AffiliateForm'
+import { AffiliateProfileForm } from './AffiliateProfileForm'
+import type { Affiliate, AffiliateFormValues, AffiliateProfileFormValues } from '../types/affiliate.types'
 import { affiliatesService } from '../api/affiliates.service'
 import { clearQueryClientAtAuthBoundary } from '@/lib/react-query/query-client'
 beforeEach(async () => {
   await i18n.changeLanguage('en')
 })
 afterEach(() => vi.restoreAllMocks())
-function mount() {
+function mount(onSubmit = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
     <QueryClientProvider client={client}>
-      <AffiliateForm formId="create" isSubmitting={false} onSubmit={vi.fn()} />
+      <AffiliateForm formId="create" isSubmitting={false} onSubmit={onSubmit} />
     </QueryClientProvider>
   )
   return { ...view, client }
 }
+
+it.each(['en', 'ar'])('submits Website as the API value in %s Create', async (language) => {
+  await i18n.changeLanguage(language)
+  const onSubmit = vi.fn(async (_values: AffiliateFormValues) => {})
+  mount(onSubmit)
+  const user = userEvent.setup()
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.name') }), 'Synthetic')
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.mobile') }), '0551234567')
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.email') }), 'test@example.com')
+  await user.click(screen.getByRole('button', { name: i18n.t('affiliates.platforms.website') }))
+  expect(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.platform') })).toHaveValue('website')
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.username') }), 'synthetic')
+  fireEvent.submit(document.getElementById('create')!)
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ platform: 'website' }), expect.anything())
+  )
+})
+
+it('normalizes a manually entered Arabic Website label in Create', async () => {
+  await i18n.changeLanguage('ar')
+  const onSubmit = vi.fn(async (_values: AffiliateFormValues) => {})
+  mount(onSubmit)
+  const user = userEvent.setup()
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.name') }), 'Synthetic')
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.mobile') }), '0551234567')
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.email') }), 'test@example.com')
+  await user.type(
+    screen.getByRole('textbox', { name: i18n.t('affiliates.fields.platform') }),
+    i18n.t('affiliates.platforms.website')
+  )
+  await user.type(screen.getByRole('textbox', { name: i18n.t('affiliates.fields.username') }), 'synthetic')
+  fireEvent.submit(document.getElementById('create')!)
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ platform: 'website' }), expect.anything())
+  )
+})
+
+it.each(['Website', 'Instagram', 'TikTok'])(
+  'preserves canonical and existing platform values in Edit: %s',
+  async (platform) => {
+    const onSubmit = vi.fn(async (_values: AffiliateProfileFormValues) => {})
+    const affiliate = {
+      id: 101,
+      name: 'Synthetic',
+      mobile: '0551234567',
+      email: 'test@example.com',
+      platform: 'instagram',
+      username: 'synthetic',
+      code: 'SYN101',
+      status: 'active',
+      createdAt: '2026-12-01',
+      updatedAt: '2026-12-01',
+    } as Affiliate
+    render(
+      <AffiliateProfileForm
+        affiliate={affiliate}
+        formId="edit"
+        isSubmitting={false}
+        onDirtyChange={vi.fn()}
+        onSubmit={onSubmit}
+      />
+    )
+    const input = screen.getByRole('textbox', { name: i18n.t('affiliates.fields.platform') })
+    await userEvent.clear(input)
+    await userEvent.type(input, platform)
+    fireEvent.submit(document.getElementById('edit')!)
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ platform: platform.toLowerCase() }),
+        expect.anything()
+      )
+    )
+  }
+)
 it('does not overwrite code after a manual edit is undone while generation is pending', async () => {
   let resolve!: (result: { code: string }) => void
   vi.spyOn(affiliatesService, 'generateCode').mockImplementation(

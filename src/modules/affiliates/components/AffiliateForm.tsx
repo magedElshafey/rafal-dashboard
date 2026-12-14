@@ -13,6 +13,8 @@ import { FormInput } from '@/components/form/FormInput'
 import { createAffiliateSchema } from '@/modules/affiliates/schemas/affiliate.schema'
 import type { AffiliateFormValues } from '@/modules/affiliates/types/affiliate.types'
 import { applyAffiliateValidationErrors } from '../utils/affiliate-feedback'
+import { normalizeAffiliatePlatform } from '../utils/affiliate-platform'
+import { AffiliatePlatformField } from './AffiliatePlatformField'
 
 export const EMPTY_AFFILIATE_FORM_VALUES: AffiliateFormValues = {
   name: '',
@@ -121,7 +123,7 @@ export function AffiliateForm({ formId, isSubmitting, onSubmit }: Props) {
       name: values.name.trim().replace(/\s+/g, ' '),
       mobile: values.mobile.trim(),
       email: values.email.trim().toLowerCase(),
-      platform: values.platform.trim().toLowerCase(),
+      platform: normalizeAffiliatePlatform(values.platform, t('affiliates.platforms.website')),
       username: values.username.trim(),
       code: values.code.trim().toUpperCase(),
     }
@@ -194,14 +196,7 @@ export function AffiliateForm({ formId, isSubmitting, onSubmit }: Props) {
         <h2 id="affiliate-social-information" className="font-semibold text-foreground">
           {t('affiliates.form.socialInformation')}
         </h2>
-        <FormInput
-          name="platform"
-          label={t('affiliates.fields.platform')}
-          placeholder={t('affiliates.form.platformPlaceholder')}
-          autoComplete="off"
-          maxLength={50}
-          required
-        />
+        <AffiliatePlatformField placeholder={t('affiliates.form.platformPlaceholder')} />
         <FormInput
           name="username"
           label={t('affiliates.fields.username')}

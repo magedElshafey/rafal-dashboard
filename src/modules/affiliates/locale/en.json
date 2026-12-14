@@ -32,6 +32,9 @@
       "lastLogin": "Last login",
       "termsAccepted": "Terms accepted"
     },
+    "platforms": {
+      "website": "Website"
+    },
     "status": {
       "active": "Active",
       "suspended": "Suspended"

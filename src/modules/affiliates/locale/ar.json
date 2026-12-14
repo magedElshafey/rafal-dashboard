@@ -36,6 +36,9 @@
       "lastLogin": "آخر تسجيل دخول",
       "termsAccepted": "قبول الشروط"
     },
+    "platforms": {
+      "website": "موقع إلكتروني"
+    },
     "status": {
       "active": "نشط",
       "suspended": "موقوف"
