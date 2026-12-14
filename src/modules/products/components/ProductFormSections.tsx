@@ -199,7 +199,9 @@ export function ProductFormSections({
 
       <ProductFormSection
         title={t('products.create.sections.images.title')}
-        description={t('products.create.sections.images.description')}
+        description={t(
+          requireImages ? 'products.create.sections.images.description' : 'products.edit.imagesDescription'
+        )}
       >
         {existingImages.length > 0 ? (
           <ProductExistingImages

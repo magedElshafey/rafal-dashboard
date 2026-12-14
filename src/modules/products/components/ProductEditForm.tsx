@@ -6,6 +6,16 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ProductFormSections } from '@/modules/products/components/ProductFormSections'
 import { createProductFormSchema } from '@/modules/products/schemas/product-create.schema'
@@ -44,6 +54,8 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
   const countries = useProductPriceCountries()
   const back = useCountryLink(Routes.products)
   const lock = useRef(false)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const [replacement, setReplacement] = useState<{ count: number; decide: (confirmed: boolean) => void } | null>(null)
   const dirtyFieldsRef = useRef<Readonly<FieldNamesMarkedBoolean<ProductFormValues>>>({})
   const [state, setState] = useState({ isDirty: false, isValid: true })
   const initialValues = useRef(productDetailToFormValues(product)).current
@@ -97,6 +109,12 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
         methods.setError('prices', { message: t('products.pricing.clearWithImages') })
         return
       }
+      const count = payload.images?.length ?? 0
+      if (product.images.length && count) {
+        const confirmed = await new Promise<boolean>((decide) => setReplacement({ count, decide }))
+        setReplacement(null)
+        if (!confirmed) return
+      }
       const updated = await onSubmit(payload)
       methods.reset(productDetailToFormValues(updated))
     } catch (error) {
@@ -129,11 +147,37 @@ export function ProductEditForm({ product, isSubmitting, onSubmit, onDeleteImage
         <Button asChild variant="outline" size="lg">
           <Link to={back}>{t('products.actions.cancel')}</Link>
         </Button>
-        <Button type="submit" size="lg" disabled={isSubmitting || !state.isDirty || !state.isValid}>
+        <Button ref={saveButton} type="submit" size="lg" disabled={isSubmitting || !state.isDirty || !state.isValid}>
           {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
           {isSubmitting ? t('products.actions.saving') : t('products.actions.save')}
         </Button>
       </div>
+      <AlertDialog
+        open={!!replacement}
+        onOpenChange={(open) => {
+          if (!open) replacement?.decide(false)
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            saveButton.current?.focus()
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('products.edit.replaceTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('products.edit.replaceDescription', { existing: product.images.length, selected: replacement?.count })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel type="button">{t('products.actions.cancel')}</AlertDialogCancel>
+            <AlertDialogAction type="button" onClick={() => replacement?.decide(true)}>
+              {t('products.edit.replaceAction')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </FormWrapper>
   )
 }
