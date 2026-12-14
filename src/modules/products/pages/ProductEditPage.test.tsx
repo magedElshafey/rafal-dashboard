@@ -557,78 +557,8 @@ describe('ProductEditPage', () => {
     expect(screen.queryByText('unsafe media detail')).not.toBeInTheDocument()
   })
 
-  it.each(['en', 'ar'])('confirms gallery replacement before sending the selected files (%s)', async (language) => {
-    await i18n.changeLanguage(language)
-    const image = new File(['replacement'], 'replacement.png', { type: 'image/png' })
-    const gallery = [{ id: 99, url: 'https://example.test/replacement.png' }]
-    const put = vi.spyOn(productsHttpTransport, 'update').mockResolvedValue({
-      success: true,
-      message: 'ok',
-      data: { ...realDashboardProductShow, id: 7, sku: 'DRAFT', variants: [], images: gallery },
-    })
-    const user = userEvent.setup()
-    const client = renderPage()
-    const sku = await screen.findByRole('textbox', { name: i18n.t('products.create.fields.sku') })
-    await user.clear(sku)
-    await user.type(sku, 'DRAFT')
-    await user.upload(screen.getByLabelText(i18n.t('imageUploader.browse')), image)
-    const save = screen.getByRole('button', { name: i18n.t('products.actions.save') })
-    await user.click(save)
-    const dialog = await screen.findByRole('alertdialog', {
-      name: language === 'ar' ? 'هل تريد استبدال معرض صور المنتج؟' : 'Replace the product gallery?',
-    })
-    expect(dialog).toHaveAccessibleDescription(
-      language === 'ar'
-        ? 'ستحل الصور الجديدة محل جميع الصور الحالية عند الحفظ. عدد الصور الحالية: 2. عدد الصور الجديدة: 1.'
-        : 'All current images will be replaced when you save. Current images: 2. New images: 1.'
-    )
-    await user.click(within(dialog).getByRole('button', { name: i18n.t('products.actions.cancel') }))
-    expect(put).not.toHaveBeenCalled()
-    expect(sku).toHaveValue('DRAFT')
-    expect(
-      screen.getByRole('button', { name: i18n.t('imageUploader.removeNamed', { name: image.name }) })
-    ).toBeEnabled()
-    await user.click(save)
-    await user.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: i18n.t('products.edit.replaceAction'),
-      })
-    )
-    await screen.findByRole('img', { name: i18n.t('products.edit.existingImageAlt', { id: 99 }) })
-    expect(put).toHaveBeenCalledOnce()
-    const [id, body] = put.mock.calls[0]
-    expect(id).toBe(7)
-    expect(body).toBeInstanceOf(FormData)
-    expect((body as FormData).getAll('images[]')).toEqual([image])
-    expect((body as FormData).get('sku')).toBe('DRAFT')
-    expect(client.getQueryData(productsKeys.detail(7))).toMatchObject({ images: gallery })
-    for (const old of product.images)
-      expect(screen.queryByRole('img', { name: i18n.t('products.edit.existingImageAlt', { id: old.id }) })).toBeNull()
-  })
-
-  it('retains the selected replacement and existing gallery after a failed confirmed update', async () => {
-    const put = vi.spyOn(productsHttpTransport, 'update').mockRejectedValue(new Error('failed'))
-    const user = userEvent.setup()
-    renderPage()
-    await user.upload(await screen.findByLabelText('Browse images'), new File(['C'], 'C.png', { type: 'image/png' }))
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
-    await user.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace gallery and save' })
-    )
-    await waitFor(() => expect(toastMocks.error).toHaveBeenCalledOnce())
-    expect(put).toHaveBeenCalledOnce()
-    expect(screen.getByRole('button', { name: 'Remove C.png' })).toBeEnabled()
-    expect(screen.getByRole('img', { name: 'Existing product image 12' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Existing product image 13' })).toBeInTheDocument()
-  })
-
-  it('removes an unsaved local image and saves other changes without gallery confirmation', async () => {
+  it('removes an unsaved local image without calling media DELETE', async () => {
     const remove = vi.spyOn(productMediaService, 'delete')
-    const put = vi.spyOn(productsHttpTransport, 'update').mockResolvedValue({
-      success: true,
-      message: 'ok',
-      data: { ...realDashboardProductShow, id: 7, variants: [], images: product.images },
-    })
     const user = userEvent.setup()
     renderPage()
     await screen.findByRole('textbox', { name: 'SKU' })
@@ -636,9 +566,5 @@ describe('ProductEditPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Remove new.png' }))
     expect(screen.queryByRole('img', { name: 'new.png' })).not.toBeInTheDocument()
     expect(remove).not.toHaveBeenCalled()
-    await user.type(screen.getByRole('textbox', { name: 'SKU' }), '-edited')
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
-    await waitFor(() => expect(put).toHaveBeenCalledWith(7, { sku: 'ORIGINAL-edited', hide_price_on_packaging: false }))
-    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

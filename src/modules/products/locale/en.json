@@ -186,11 +186,7 @@
     },
     "edit": {
       "title": "Edit Product",
-      "description": "Update the product details and manage its images.",
-      "imagesDescription": "Saving new images replaces the entire product gallery. Each file can be up to 5 MB.",
-      "replaceTitle": "Replace the product gallery?",
-      "replaceDescription": "All current images will be replaced when you save. Current images: {{existing}}. New images: {{selected}}.",
-      "replaceAction": "Replace gallery and save",
+      "description": "Update the product information and append new images.",
       "existingImages": "Existing product images",
       "existingImageAlt": "Existing product image {{id}}"
     },
