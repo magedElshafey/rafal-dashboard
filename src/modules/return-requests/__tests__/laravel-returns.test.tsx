@@ -3,6 +3,7 @@ import { screen, fireEvent, waitFor, within, cleanup } from '@testing-library/re
 import i18n from '@/config/i18'
 import { useAuth } from '@/store/auth'
 import { laravelReturns, permitted, executable, type ReturnDetail, type Preview } from '../api/laravel-returns.service'
+import ExpectedReturnsPage from '../pages/ExpectedReturnsPage'
 import { LaravelReturnWorkspace } from '../components/LaravelReturnWorkspace'
 import { renderReturnRequests, installDomMocks } from './test-utils'
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
@@ -284,3 +285,48 @@ it.each([false, true])(
     expect(http.post.mock.calls[0][0].data).toEqual({ exclusions: [] })
   }
 )
+const renderExpectedQueue = () =>
+  renderReturnRequests(<ExpectedReturnsPage />, '/dashboard/warehouses/3/expected-returns?page=1&per_page=15')
+it('renders the successful empty Expected Returns queue with both page controls disabled', async () => {
+  http.get.mockResolvedValue({
+    data: {
+      success: true,
+      message: 'Expected returns retrieved successfully',
+      data: [],
+      meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 },
+    },
+  })
+  renderExpectedQueue()
+  expect(await screen.findByText(i18n.t('returnRequests.empty'))).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+})
+it('preserves Expected Returns rows and navigates forward and back using the server page bounds', async () => {
+  http.get.mockImplementation(async ({ query }) => {
+    const page = Number(query.page)
+    return {
+      data: {
+        success: true,
+        data: [{ ...row, id: page, reference: 'Warehouse return ' + page }],
+        meta: { current_page: page, per_page: 15, total: 16, last_page: 2 },
+      },
+    }
+  })
+  renderExpectedQueue()
+  expect((await screen.findAllByText('Warehouse return 1')).length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect((await screen.findAllByText('Warehouse return 2')).length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+  expect((await screen.findAllByText('Warehouse return 1')).length).toBeGreaterThan(0)
+  expect(http.get).toHaveBeenCalledWith(
+    expect.objectContaining({ url: '/dashboard/warehouse/expected-returns', query: { page: '2', per_page: '15' } })
+  )
+})
+it('keeps a failed Expected Returns request in the retryable error state', async () => {
+  http.get.mockRejectedValue(new Error('Network failure'))
+  renderExpectedQueue()
+  expect(await screen.findByRole('button', { name: i18n.t('queryState.actions.retry') })).toBeInTheDocument()
+  expect(screen.queryByText(i18n.t('returnRequests.empty'))).toBeNull()
+})

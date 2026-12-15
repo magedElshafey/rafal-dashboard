@@ -134,7 +134,7 @@ const opts = (countryCode: string, signal?: AbortSignal) => ({
 type Envelope<T> = {
   success: boolean
   data: T
-  meta?: { current_page: number; per_page: number; has_more_pages: boolean }
+  meta?: { current_page: number; per_page: number; has_more_pages?: boolean; last_page?: number }
 }
 const positive = (v: number) => Number.isSafeInteger(v) && v > 0
 export function validItems(items: ReturnItem[]) {
@@ -172,18 +172,21 @@ export const laravelReturns = {
       url: expected ? warehouse : staff,
       query: filters,
     })
-    if (
-      !data.success ||
-      !Array.isArray(data.data) ||
-      !data.meta ||
-      !positive(data.meta.current_page) ||
-      typeof data.meta.has_more_pages !== 'boolean'
-    )
+    const meta = data.meta
+    if (!data.success || !Array.isArray(data.data) || !meta || !positive(meta.current_page))
       throw new Error('Invalid return list')
+    let hasMore = meta.has_more_pages
+    if (hasMore === undefined && expected && typeof meta.last_page === 'number' && positive(meta.last_page))
+      hasMore = meta.current_page < meta.last_page
+    if (typeof hasMore !== 'boolean') throw new Error('Invalid return list')
     const items = data.data.filter(
       (r) => positive(r?.id) && typeof r.reference === 'string' && typeof r.order_number === 'string'
     )
-    return { items, meta: data.meta, invalidRows: data.data.length - items.length }
+    return {
+      items,
+      meta: { current_page: meta.current_page, per_page: meta.per_page, has_more_pages: hasMore },
+      invalidRows: data.data.length - items.length,
+    }
   },
   async detail(country: string, id: number, signal: AbortSignal) {
     const { data } = await $http.get<Envelope<ReturnDetail>>({ ...opts(country, signal), url: staff + '/' + id })
