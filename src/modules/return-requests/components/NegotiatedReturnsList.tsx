@@ -12,16 +12,18 @@ import {
 import { Routes } from '@/routes/routes'
 import { withCountry } from '@/modules/countries/dashboard-country'
 import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
-import type { NegotiatedSummary } from '../types/partial-return.types'
+import type { ReturnRow } from '../api/laravel-returns.service'
 import { ReturnRequestStatusBadge } from './ReturnRequestStatusBadge'
 
 export function NegotiatedReturnsList({
   items,
   countryCode,
   expected = false,
+  onSelect,
 }: {
-  items: NegotiatedSummary[]
+  items: ReturnRow[]
   countryCode: string
+  onSelect?: (id: number) => void
   expected?: boolean
 }) {
   const { t, i18n } = useTranslation()
@@ -30,59 +32,43 @@ export function NegotiatedReturnsList({
     : ['reference', 'order', 'customer', 'requested', 'estimate', 'status', 'submissionDate', 'waiting']
   const label = (key: string) =>
     key === 'warehouse' ? t('returnRequests.review.filters.warehouse_id') : t(`returnRequests.review.${key}`)
-  const values = (item: NegotiatedSummary) => {
-    const legacy = item.contract_kind === 'legacy_return_v0'
-    const staff = !legacy && item.projection === 'staff' ? item : null
-    const created = legacy ? item.created_at : staff?.created_at
-    const reference = legacy ? t('returnRequests.requestTitle', { id: item.id }) : item.reference
-    if (expected && !legacy)
-      return [
-        <Link className="underline" to={Routes.returnRequestDetailPath(item.id) + withCountry('', countryCode)}>
-          <bdi>{reference}</bdi>
-        </Link>,
-        <bdi>{item.order_number}</bdi>,
-        item.approved_quantity ?? '—',
-        item.original_warehouse_id,
-        <ReturnRequestStatusBadge value={item.status} />,
-        item.approved_at ? (
-          <time dateTime={item.approved_at}>
-            {formatDateTime(item.approved_at, { locale: resolveAppLocale(i18n.language) })}
-          </time>
-        ) : (
-          '—'
-        ),
-        item.approved_at
-          ? t('returnRequests.review.waitingDays', {
-              count: Math.max(0, Math.floor((Date.now() - Date.parse(item.approved_at)) / 86400000)),
-            })
-          : '—',
-      ]
-    return [
+  const values = (item: ReturnRow) => {
+    const date = expected ? item.approved_at : item.created_at
+    const status = item.status?.label ? (
+      <>
+        <ReturnRequestStatusBadge value={item.status.value} label={item.status.label} />
+        {item.has_refund_error && <span className="block">{t('returnRequests.refund.failed')}</span>}
+      </>
+    ) : (
+      '—'
+    )
+    const reference = onSelect ? (
+      <button type="button" className="underline" onClick={() => onSelect(item.id)}>
+        {item.reference}
+      </button>
+    ) : (
       <Link className="underline" to={Routes.returnRequestDetailPath(item.id) + withCountry('', countryCode)}>
-        <bdi>{reference}</bdi>
-      </Link>,
-      <bdi>{legacy ? item.order.order_number : item.order_number}</bdi>,
-      <bdi>{legacy ? item.user.name : (staff?.customer_display_name ?? t('returnRequests.unavailable'))}</bdi>,
-      staff?.requested_quantity ?? '—',
-      staff?.estimated_amount ? (
-        <bdi>
-          {staff.estimated_amount} {staff.currency}
-        </bdi>
-      ) : (
-        '—'
-      ),
-      <ReturnRequestStatusBadge value={item.status} />,
-      created ? (
-        <time dateTime={created}>{formatDateTime(created, { locale: resolveAppLocale(i18n.language) })}</time>
-      ) : (
-        '—'
-      ),
-      created && ['pending', 'requested'].includes(item.status)
-        ? t('returnRequests.review.waitingDays', {
-            count: Math.max(0, Math.floor((Date.now() - Date.parse(created)) / 86400000)),
-          })
-        : '—',
-    ]
+        <bdi>{item.reference}</bdi>
+      </Link>
+    )
+    const when = date ? (
+      <time dateTime={date}>{formatDateTime(date, { locale: resolveAppLocale(i18n.language) })}</time>
+    ) : (
+      '—'
+    )
+    const wait = item.waiting_days == null ? '—' : t('returnRequests.review.waitingDays', { count: item.waiting_days })
+    return expected
+      ? [reference, item.order_number, item.units_approved ?? '—', item.warehouse?.name ?? '—', status, when, wait]
+      : [
+          reference,
+          item.order_number,
+          item.customer?.name?.trim() || '—',
+          item.units_requested ?? '—',
+          item.estimated_total ?? '—',
+          status,
+          when,
+          wait,
+        ]
   }
   return (
     <>

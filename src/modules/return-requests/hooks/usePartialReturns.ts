@@ -1,4 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
+import {
+  laravelReturns,
+  permitted,
+  type ReturnDetail,
+  type ReturnCommand as LaravelCommand,
+} from '../api/laravel-returns.service'
+import { ordersKeys } from '@/modules/orders/queries/orders.keys'
 import { useAuth } from '@/store/auth'
 import { partialReturnsService } from '../api/partial-returns.service'
 import {
@@ -161,4 +170,51 @@ export function usePartialReturnCommand(countryCode: string, detail: Wire.Negoti
       return mutation.mutateAsync({ command, scope, detail: original })
     },
   }
+}
+export function useLaravelList(country: string, expected: boolean, filters: Record<string, string>, enabled: boolean) {
+  const scope = useReturnScope(country),
+    { i18n } = useTranslation()
+  return useQuery({
+    queryKey: [...partialReturnsKeys.lists(scope), 'laravel', i18n.language, expected, filters],
+    retry: false,
+    enabled:
+      enabled &&
+      isReturnScopeCurrent(scope) &&
+      hasStaffPermission(useAuth.getState(), expected ? 'returns.receive' : 'returns.view'),
+    queryFn: ({ signal }) => laravelReturns.list(country, expected, filters, signal),
+  })
+}
+export function useLaravelDetail(country: string, id: number) {
+  const scope = useReturnScope(country),
+    { i18n } = useTranslation()
+  return useQuery({
+    queryKey: [...partialReturnsKeys.detail(scope, id), 'laravel', i18n.language],
+    retry: false,
+    enabled: isReturnScopeCurrent(scope) && hasStaffPermission(useAuth.getState(), 'returns.view'),
+    queryFn: ({ signal }) => laravelReturns.detail(country, id, signal),
+  })
+}
+export function useLaravelCommand(country: string, detail: ReturnDetail, expectedWarehouseRow = false) {
+  const scope = useReturnScope(country),
+    client = useQueryClient()
+  return useMutation({
+    retry: false,
+    gcTime: 0,
+    mutationFn: async (command: LaravelCommand) => {
+      if (!isReturnScopeCurrent(scope) || !permitted(useAuth.getState(), detail, command.action, expectedWarehouseRow))
+        throw new Error('Return action unavailable')
+      await laravelReturns.command(country, detail.id, command)
+    },
+    onSettled: async () => {
+      if (!isReturnScopeCurrent(scope)) return
+      await Promise.all([
+        client.invalidateQueries({ queryKey: partialReturnsKeys.detail(scope, detail.id) }),
+        client.invalidateQueries({ queryKey: partialReturnsKeys.lists(scope) }),
+        ...(detail.order?.id
+          ? [client.invalidateQueries({ queryKey: ordersKeys.detail(detail.order.id, country) })]
+          : []),
+        client.invalidateQueries({ queryKey: ordersKeys.lists(country), refetchType: 'none' }),
+      ])
+    },
+  })
 }

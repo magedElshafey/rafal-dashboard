@@ -43,6 +43,8 @@ export function normalizeOrderDetail(value: unknown): OrderDetail {
     ...identity(raw),
     customer: raw.customer,
     ...(raw.affiliate ? { affiliate: raw.affiliate } : {}),
+    returns: raw.returns,
+    returnLabel: raw.return_label,
     ...(raw.return_lines !== undefined ? { returnLines: raw.return_lines } : {}),
     shippingAddress: address
       ? {

@@ -82,6 +82,8 @@ export type OrderGift = {
   }
 }
 export type OrderDetail = Omit<OrderIdentity, 'customer'> & {
+  returns?: RawOrderDetail['returns']
+  returnLabel?: RawOrderDetail['return_label']
   returnLines?: RawOrderDetail['return_lines']
   affiliate?: RawOrderDetail['affiliate']
   customer: RawOrderDetail['customer']

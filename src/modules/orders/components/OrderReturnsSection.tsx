@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useDashboardCountry, withCountry } from '@/modules/countries/dashboard-country'
 import { useAuth } from '@/store/auth'
-import { canReadReturns } from '@/modules/return-requests/utils/partial-return-access'
+import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
 import { Routes } from '@/routes/routes'
 import type { OrderDetail } from '../types/order.types'
 import { OrderDetailsSection } from './OrderDetailsSection'
@@ -11,6 +11,36 @@ export function OrderReturnsSection({ order }: { order?: OrderDetail }) {
   const { t } = useTranslation(),
     actor = useAuth(),
     country = useDashboardCountry()
+  const view = hasStaffPermission(actor, 'returns.view')
+  if (order && (order.returnLabel || order.returns?.length)) {
+    const labels: Record<string, string> = {
+      in_progress: 'processing',
+      partially_returned: 'partial',
+      fully_returned: 'full',
+    }
+    return (
+      <OrderDetailsSection title={t('returnRequests.title')}>
+        {order.returnLabel && labels[order.returnLabel] && (
+          <p>{t('returnRequests.refund.orderLabel.' + labels[order.returnLabel])}</p>
+        )}
+        {order.returns?.map((row, index) => (
+          <p key={row.id ?? index}>
+            {row.id && view ? (
+              <Link
+                className="underline"
+                to={Routes.returnRequestDetailPath(row.id) + withCountry('', country?.code ?? '')}
+              >
+                {row.reference || t('returnRequests.view')}
+              </Link>
+            ) : (
+              row.reference
+            )}{' '}
+            {row.status?.label}
+          </p>
+        ))}
+      </OrderDetailsSection>
+    )
+  }
   if (!order?.returnSummary) return null
   const summary = order.returnSummary,
     code = country?.code ?? ''
@@ -32,7 +62,7 @@ export function OrderReturnsSection({ order }: { order?: OrderDetail }) {
           </bdi>
         </p>
       ))}
-      {canReadReturns(actor) && (
+      {view && (
         <div className="flex flex-wrap gap-3">
           {summary.open_return_id && (
             <Link
@@ -42,7 +72,10 @@ export function OrderReturnsSection({ order }: { order?: OrderDetail }) {
               {t('returnRequests.refund.openReturn')}
             </Link>
           )}
-          <Link className="underline" to={Routes.returnRequests + withCountry(`?order_id=${order.id}`, code)}>
+          <Link
+            className="underline"
+            to={Routes.returnRequests + withCountry(`?order_number=${encodeURIComponent(order.orderNumber)}`, code)}
+          >
             {t('returnRequests.refund.orderReturns')}
           </Link>
         </div>

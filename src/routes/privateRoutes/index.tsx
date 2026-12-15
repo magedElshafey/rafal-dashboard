@@ -17,15 +17,16 @@ const BlogPostsPage = lazy(() => import('@/modules/blogs/pages/BlogPostsPage'))
 const DashboardPage = lazy(() => import('@/modules/dashboard/pages/DashboardPage'))
 const OrdersPage = lazy(() => import('@/modules/orders/pages/OrdersPage'))
 const OrderDetailPage = lazy(() => import('@/modules/orders/pages/OrderDetailPage'))
-const ReturnRequestsPage = lazy(() => import('@/modules/return-requests/pages/ReturnRequestsPage'))
+const ReturnRequestsPage = lazy(() => import('@/modules/return-requests/pages/NegotiatedReturnsPage'))
 const ContactMessagesPage = lazy(() => import('@/modules/contact-messages/pages/ContactMessagesPage'))
 const ContactMessageDetailPage = lazy(() => import('@/modules/contact-messages/pages/ContactMessageDetailPage'))
-const ReturnRequestDetailPage = lazy(() => import('@/modules/return-requests/pages/ReturnRequestDetailPage'))
+const ReturnRequestDetailPage = lazy(() => import('@/modules/return-requests/pages/NegotiatedReturnDetailPage'))
 const RolesPage = lazy(() => import('@/modules/roles/pages/RolesPage'))
 const AdminsPage = lazy(() => import('@/modules/admins/pages/AdminsPage'))
 const BannersPage = lazy(() => import('@/modules/banners/pages/BannersPage'))
 const CategoriesPage = lazy(() => import('@/modules/categories/pages/CategoriesPage'))
 const CategoryDetailsPage = lazy(() => import('@/modules/categories/pages/CategoryDetailsPage'))
+const ExpectedReturnsPage = lazy(() => import('@/modules/return-requests/pages/ExpectedReturnsPage'))
 const WarehousesPage = lazy(() => import('@/modules/warehouses/pages/WarehousesPage'))
 const InventoryPage = lazy(() => import('@/modules/inventory/pages/InventoryPage'))
 const WarehouseInventoryPage = lazy(() => import('@/modules/warehouses/pages/WarehouseInventoryPage'))
@@ -96,6 +97,7 @@ export const PrivateRoutes: RouteObject[] = [
       { path: Routes.categoryDetail, Component: CategoryDetailsPage },
       { path: Routes.warehouses, Component: WarehousesPage },
       { path: Routes.inventory, Component: InventoryPage },
+      { path: Routes.warehouseExpectedReturns, Component: ExpectedReturnsPage },
       { path: Routes.warehouseInventory, Component: WarehouseInventoryPage },
       { path: Routes.regions, Component: RegionsPage },
       { path: Routes.cities, Component: CitiesPage },

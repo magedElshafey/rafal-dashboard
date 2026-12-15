@@ -7,16 +7,7 @@ import { OrderDetailsSection } from './OrderDetailsSection'
 export function OrderMoneySummary({ order }: { order?: OrderDetail }) {
   const { t, i18n } = useTranslation()
   const money = order?.money
-  // RC.2 O1 carries a fractional rate; legacy Orders carries percentage units.
-  // This is presentation only: all historical VAT amounts remain server-owned.
-  const vatRate =
-    money?.vat.rate == null
-      ? '—'
-      : order?.returnSummary
-        ? new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 20 }).format(
-            Number(money.vat.rate)
-          )
-        : `${money.vat.rate}%`
+  const vatRate = money?.vat.rate == null ? '—' : `${money.vat.rate}%`
   const format = (amount: string | null | undefined) =>
     money && amount != null ? orderMoneyLabel(amount, money.currency, i18n.language) : '—'
   const fields = [

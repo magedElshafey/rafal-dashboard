@@ -1,5 +1,22 @@
 {
   "returnRequests": {
+    "laravel": {
+      "validation": "Laravel rejected the submitted values. Check the details and submit a corrected request.",
+      "page": "Page {{page}}",
+      "photos": "Up to four photos, 5 MB each. Attach a photo for damaged or nonmatching items.",
+      "previewError": "Check exclusion quantities and reasons, then request a new preview.",
+      "total": "Refund total",
+      "vat": "VAT",
+      "fees": "Fees",
+      "fees_vat": "VAT on fees",
+      "points": "Loyalty points",
+      "manual": "Manual refund",
+      "tap": "I have already refunded this amount in the Tap dashboard.",
+      "reference": "Tap refund reference",
+      "record": "Record Tap refund",
+      "submitted": "Command acknowledged. Check the refreshed return status.",
+      "confirm": "Confirm"
+    },
     "refund": {
       "title": "Refund management",
       "exclusions": "Condition exclusions",

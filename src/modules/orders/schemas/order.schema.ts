@@ -118,6 +118,16 @@ export const rawOrderGiftSchema = z.object({
 export const rawOrderDetailSchema = z
   .object({
     currency: orderCurrency.optional(),
+    return_label: z.string().nullish(),
+    returns: z
+      .array(
+        z.object({
+          id: z.number().optional(),
+          reference: z.string().nullish(),
+          status: z.object({ value: z.string(), label: z.string() }).nullish(),
+        })
+      )
+      .nullish(),
     return_lines: z.array(returnLineAggregateSchema).optional(),
     ...identity,
     affiliate: z

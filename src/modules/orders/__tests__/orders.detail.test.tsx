@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
 import OrderDetailPage from '../pages/OrderDetailPage'
 import { VariantAttributes } from '../components/OrderItems'
+import { OrderReturnsSection } from '../components/OrderReturnsSection'
 import { OrderMoneySummary } from '../components/OrderMoneySummary'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { ordersKeys } from '../queries/orders.keys'
@@ -79,23 +80,22 @@ describe('Order Show', () => {
     expect(screen.getByText(i18n.t('orders.status.completed'))).toBeInTheDocument()
     expect(screen.queryByText('refunded', { exact: true })).not.toBeInTheDocument()
   })
-  it.each([false, true])('renders 15 percent without changing money for O1=%s', (partial) => {
-    const order = normalizeOrderDetail(show.data)
-    order.money!.vat.rate = partial ? '0.15' : '15'
-    if (partial)
-      order.returnSummary = {
-        label: 'partial',
-        refunded_total: '162.00',
-        currency: 'SAR',
-        order_version: 6,
-        open_return_id: null,
-        can_request_return: true,
-        window_closes_at: '2026-12-16T00:00:00Z',
-      }
+  it.each(['15', '0.15'])('preserves Laravel VAT percentage units (%s) when returns are present', (rate) => {
+    const order = normalizeOrderDetail({
+      ...show.data,
+      return_label: 'partially_returned',
+      returns: [{ id: 7, reference: 'R-A', status: { value: 'received', label: 'Ready for refund' } }],
+    })
+    order.money!.vat.rate = rate
     const original = structuredClone(order.money)
-    renderOrders(<OrderMoneySummary order={order} />)
-    expect(screen.getByText('15%', { exact: true })).toBeInTheDocument()
-    expect(screen.queryByText('0.15%', { exact: true })).not.toBeInTheDocument()
+    renderOrders(
+      <>
+        <OrderMoneySummary order={order} />
+        <OrderReturnsSection order={order} />
+      </>
+    )
+    expect(screen.getByText(rate + '%', { exact: true })).toBeInTheDocument()
+    expect(screen.getByText('R-A', { exact: false })).toHaveTextContent('Ready for refund')
     expect(order.money).toEqual(original)
   })
   it.each([

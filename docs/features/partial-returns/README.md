@@ -1,5 +1,7 @@
 # Partial Returns — Dashboard
 
+For Laravel integration, use the [shared integration baseline in the sibling Storefront repository](../../../../Rafal/docs/features/partial-returns/laravel-integration/README.md).
+
 ## Current phase
 
 - Phase 09: **Backend handoff completed**; [Storefront-owned package](../../../../Rafal/docs/features/partial-returns/backend-handoff/README.md). Phase 08 accepted for local simulation. Production acceptance and owner decisions remain pending. See [implementation status](implementation-status.md).

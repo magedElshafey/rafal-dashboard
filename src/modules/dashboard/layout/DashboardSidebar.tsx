@@ -1,3 +1,6 @@
+import { useAuth } from '@/store/auth'
+import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
+import { Routes } from '@/routes/routes'
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -42,6 +45,7 @@ export function DashboardSidebar({
   onToggleCollapsed,
   onResizeCommit,
 }: DashboardSidebarProps) {
+  const canViewReturns = useAuth((actor) => hasStaffPermission(actor, 'returns.view'))
   const { t } = useTranslation()
   const direction = useDirection()
   const resizeSessionRef = useRef<ResizeSession | null>(null)
@@ -150,9 +154,11 @@ export function DashboardSidebar({
         aria-label={t('dashboard.sidebar.navigation')}
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-2 py-4"
       >
-        {dashboardNavigation.map((item) => (
-          <DashboardNavItem key={item.to} item={item} collapsed={collapsed} onNavigate={onMobileClose} />
-        ))}
+        {dashboardNavigation
+          .filter((item) => item.to !== Routes.returnRequests || canViewReturns)
+          .map((item) => (
+            <DashboardNavItem key={item.to} item={item} collapsed={collapsed} onNavigate={onMobileClose} />
+          ))}
       </nav>
 
       <div className="hidden shrink-0 border-t border-border p-3 md:block">

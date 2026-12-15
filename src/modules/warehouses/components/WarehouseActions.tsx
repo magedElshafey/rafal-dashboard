@@ -1,9 +1,10 @@
 import { Boxes, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { useCountryLink } from '@/modules/countries/dashboard-country'
 import { Routes } from '@/routes/routes'
 import { useAuth } from '@/store/auth'
-import { canReceiveReturns } from '@/modules/return-requests/utils/partial-return-access'
+import { hasStaffPermission } from '@/modules/auth/utils/staff-authorization'
 
 import { DashboardCardActions } from '@/components/shared/dashboard/molecules/DashboardCardAction/DashboardCardAction'
 import type { WarehouseListItem } from '@/modules/warehouses/types/warehouse.types'
@@ -19,19 +20,20 @@ export function WarehouseActions({ warehouse, onEdit, onDelete, disabled = false
   const { t } = useTranslation()
   const navigate = useNavigate()
   const actor = useAuth()
+  const expectedReturnsPath = useCountryLink(Routes.warehouseExpectedReturnsPath(warehouse.id))
   return (
     <DashboardCardActions
       disabled={disabled}
       triggerMode="menu"
       triggerLabel={t('warehouses.actions.forWarehouse', { name: warehouse.name })}
       actions={[
-        ...(canReceiveReturns(actor, warehouse.id)
+        ...(hasStaffPermission(actor, 'returns.receive')
           ? [
               {
                 id: 'expected-returns',
                 label: t('returnRequests.receipt.expected'),
                 icon: Boxes,
-                onClick: () => navigate(Routes.warehouseExpectedReturnsPath(warehouse.id)),
+                onClick: () => navigate(expectedReturnsPath),
               },
             ]
           : []),

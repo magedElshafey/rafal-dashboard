@@ -26,10 +26,21 @@ function LiveQuote({ enabled, onDraft }: { enabled: boolean; onDraft: (draft: Re
   return null
 }
 
-function ReviewFields({ detail, disabled, onEdit }: { detail: StaffReturn; disabled: boolean; onEdit: () => void }) {
+export function ReviewFields({
+  lines,
+  disabled,
+  onEdit,
+  templates,
+}: {
+  lines: { id: number; name: string; requested_quantity: number }[]
+  disabled: boolean
+  onEdit: () => void
+  templates?: string[]
+}) {
   const { t } = useTranslation()
   const {
     register,
+    setValue,
     getValues,
     control,
     formState: { errors },
@@ -38,8 +49,8 @@ function ReviewFields({ detail, disabled, onEdit }: { detail: StaffReturn; disab
   return (
     <fieldset disabled={disabled} onChange={onEdit} className="space-y-4">
       <legend className="mb-3 font-semibold">{t('returnRequests.workspace.reviewDecision')}</legend>
-      {detail.lines.map((line) => {
-        const id = String(line.order_line_id),
+      {lines.map((line) => {
+        const id = String(line.id),
           prefix = `lines.${id}` as const
         const draft = values.lines?.[id],
           reduced = Number(draft?.approved) < line.requested_quantity
@@ -51,10 +62,7 @@ function ReviewFields({ detail, disabled, onEdit }: { detail: StaffReturn; disab
             aria-label={t('returnRequests.review.line', { id })}
           >
             <h3 className="font-medium">
-              <bdi>
-                {detail.order_lines.find((item) => item.order_line_id === line.order_line_id)?.name ??
-                  t('returnRequests.review.line', { id })}
-              </bdi>
+              <bdi>{line.name || t('returnRequests.review.line', { id })}</bdi>
             </h3>
             <label className="block">
               {t('returnRequests.review.approved')}
@@ -143,6 +151,11 @@ function ReviewFields({ detail, disabled, onEdit }: { detail: StaffReturn; disab
           </section>
         )
       })}
+      {templates?.map((text) => (
+        <Button type="button" variant="outline" key={text} onClick={() => setValue('instructions', text)}>
+          {text}
+        </Button>
+      ))}
       <label className="block">
         {t('returnRequests.review.instructions')}
         <textarea
@@ -164,7 +177,7 @@ function ReviewFields({ detail, disabled, onEdit }: { detail: StaffReturn; disab
           {errors.instructions.message}
         </p>
       )}
-      <Button type="submit">{t('returnRequests.review.prepare')}</Button>
+      <Button type="submit">{t(templates ? 'returnRequests.review.confirm' : 'returnRequests.review.prepare')}</Button>
     </fieldset>
   )
 }
@@ -346,7 +359,15 @@ export function ReturnReviewForm({
         onSubmit={prepare}
         submissionDisabled={blocked}
       >
-        <ReviewFields detail={origin} disabled={blocked} onEdit={clear} />
+        <ReviewFields
+          lines={origin.lines.map((line) => ({
+            id: line.order_line_id,
+            requested_quantity: line.requested_quantity,
+            name: origin.order_lines.find((i) => i.order_line_id === line.order_line_id)?.name ?? '',
+          }))}
+          disabled={blocked}
+          onEdit={clear}
+        />
         <LiveQuote enabled={!blocked && !confirmation} onDraft={updateEstimate} />
       </FormWrapper>
       {preview && !changed && allowed && <ReturnQuoteSummary quote={preview} />}
