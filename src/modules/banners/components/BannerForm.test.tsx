@@ -132,6 +132,27 @@ beforeEach(async () => {
 })
 
 describe('Banner edit hydration', () => {
+  it('reveals and focuses the English browse button for an image_en server error', async () => {
+    const { onSubmit } = renderForm()
+    onSubmit.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 422, data: { errors: { image_en: ['Invalid image'] } } },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'English' })).toHaveAttribute('aria-selected', 'true'))
+    expect(document.activeElement).toHaveAccessibleName(i18n.t('imageUploader.browse'))
+    expect(document.activeElement).toHaveAccessibleDescription(i18n.t('validations.server'))
+  })
+  it('focuses the earlier actionable field regardless of server error order', async () => {
+    const { onSubmit } = renderForm()
+    onSubmit.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 422, data: { errors: { image_en: ['Invalid image'], 'title[ar]': ['Invalid title'] } } },
+    })
+    await userEvent.click(screen.getByRole('tab', { name: 'English' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /^Arabic Title/ })).toHaveFocus())
+  })
   it.each(['product', 'category'] as const)('prefills %s and preserves untouched fields on submit', async (type) => {
     const user = userEvent.setup()
     const record = {

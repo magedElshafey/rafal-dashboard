@@ -23,6 +23,7 @@ export type EntityFormDrawerProps<TMode extends EntityFormDrawerMode = EntityFor
   onSubmit?: () => void
   onSubmitAndCreateAnother?: () => void
   onCancel?: () => void
+  onCloseAutoFocus?: (event: Event) => void
 
   isLoading?: boolean
   isSubmitting?: boolean

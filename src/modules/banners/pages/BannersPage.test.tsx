@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '@/config/i18'
@@ -138,6 +138,10 @@ function installServiceFixtures() {
   })
 }
 
+function RouteSearch() {
+  return <output data-testid="route-search">{useLocation().search}</output>
+}
+
 function renderPage(initialEntry = '/dashboard/banners') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
@@ -151,6 +155,7 @@ function renderPage(initialEntry = '/dashboard/banners') {
     ...render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[initialEntry]}>
+          <RouteSearch />
           <BannersPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -225,7 +230,7 @@ describe('BannersPage', () => {
       ).toBe(true)
     )
 
-    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.click(screen.getByRole('button', { name: 'Filter (3)' }))
     const appliedRequestCount = list.mock.calls.length
     await user.click(screen.getByRole('combobox', { name: 'Sort by' }))
     await user.click(await screen.findByRole('option', { name: 'Starts at' }))
@@ -257,8 +262,8 @@ describe('BannersPage', () => {
       ).toBe(true)
     )
 
-    await user.click(screen.getByRole('button', { name: 'Filter' }))
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(screen.getByRole('button', { name: 'Filter (3)' }))
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     await waitFor(() =>
       expect(
         list.mock.calls.some(
@@ -267,10 +272,62 @@ describe('BannersPage', () => {
             filters?.platform === null &&
             filters.isActive === null &&
             filters.activeNow === null &&
-            filters.sortBy === null
+            filters.sortBy === 'starts_at'
         )
       ).toBe(true)
     )
+  })
+
+  it('clears only narrowing filters and keeps sort, scope and unowned search', async () => {
+    banners = []
+    renderPage('/dashboard/banners?country=sa&content_scope=all&sort_dir=asc&search=keep&other=x&is_active=0&page=4')
+    expect(await screen.findByText('No banners match these filters')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Filter (1)' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(await screen.findByText('No banners yet')).toBeVisible()
+    expect(screen.getByTestId('route-search').textContent).toBe(
+      '?country=sa&content_scope=all&sort_dir=asc&search=keep&other=x'
+    )
+  })
+
+  it('keeps pagination for sort-only apply and clearing an unapplied draft', async () => {
+    banners = []
+    renderPage('/dashboard/banners?sort_dir=asc&page=4')
+    await screen.findByText('No banners yet')
+    const trigger = screen.getByRole('button', { name: 'Filter' })
+    await userEvent.click(trigger)
+    await userEvent.click(screen.getByRole('combobox', { name: 'Platform' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Web' }))
+    expect(trigger).toHaveTextContent(/^Filter$/)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(screen.getByTestId('route-search').textContent).toBe('?sort_dir=asc&page=4')
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it('keeps cached empty data through refresh failure and retry', async () => {
+    banners = []
+    const { queryClient } = renderPage()
+    await screen.findByText('No banners yet')
+    vi.mocked(bannersService.list).mockRejectedValueOnce(new Error('refresh failed'))
+    await act(() => queryClient.refetchQueries({ predicate: (query) => query.queryKey.includes('banners') }))
+    expect(await screen.findByTestId('query-state-refetch-error')).toBeVisible()
+    expect(screen.getByText('No banners yet')).toBeVisible()
+    banners = [banner(2)]
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+    await screen.findAllByText('Banner 2')
+    expect(screen.queryByTestId('query-state-refetch-error')).toBeNull()
+  })
+
+  it('restores keyboard focus to the empty-state Create button', async () => {
+    banners = []
+    renderPage()
+    const empty = await screen.findByRole('region', { name: 'No banners yet' })
+    const trigger = within(empty).getByRole('button', { name: 'Create Banner' })
+    await userEvent.click(trigger)
+    await screen.findByRole('dialog')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it('uses the shared empty and safe retry states', async () => {

@@ -4,7 +4,8 @@ import type { BannerPlatform, BannersFilters, BannerSortBy, BannerSortDir } from
 export const bannerPlatformValues: BannerPlatform[] = ['web', 'mobile', 'both']
 export const bannerSortValues: BannerSortBy[] = ['sort_order', 'created_at', 'starts_at']
 export const bannerSortDirections: BannerSortDir[] = ['asc', 'desc']
-export const bannerFilterNames = ['platform', 'is_active', 'active_now', 'sort_by', 'sort_dir']
+export const bannerNarrowingNames = ['platform', 'is_active', 'active_now']
+export const bannerFilterNames = [...bannerNarrowingNames, 'sort_by', 'sort_dir']
 
 export const emptyBannersFilters: BannersFilters = {
   platform: null,

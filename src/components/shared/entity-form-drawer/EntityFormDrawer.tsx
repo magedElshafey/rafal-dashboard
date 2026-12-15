@@ -42,6 +42,7 @@ function EntityFormDrawer<TMode extends EntityFormDrawerMode>({
   onSubmit,
   onSubmitAndCreateAnother,
   onCancel,
+  onCloseAutoFocus,
   isLoading = false,
   isSubmitting = false,
   isSubmitDisabled = false,
@@ -109,6 +110,7 @@ function EntityFormDrawer<TMode extends EntityFormDrawerMode>({
       <SheetContent
         side="right"
         showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={(event) => {
           if (isClosePrevented) {
             event.preventDefault()

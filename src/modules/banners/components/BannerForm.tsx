@@ -145,6 +145,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
         ends_at: 'ends_at',
         sort_order: 'sort_order',
         image: 'image',
+        image_en: 'englishImage',
       })
     }
   }
@@ -163,6 +164,7 @@ export function BannerForm({ formId, mode, banner, isSubmitting, onDirtyChange, 
     >
       <CountryOwnershipField disabled={isSubmitting} defaultToSelected={mode === 'create'} />
       <ContentLanguageFields
+        recoverFormFocus
         arabic={<FormInput name="title.ar" label={t('banners.fields.titleAr')} dir="rtl" required autoFocus />}
         english={
           <>

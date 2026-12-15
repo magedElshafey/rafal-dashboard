@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { DashboardCountrySwitcher } from '@/modules/countries/DashboardCountrySwitcher'
-import { DashboardNotificationsButton } from '@/modules/dashboard/layout/DashboardNotificationsButton'
 import { DashboardFullscreenToggle } from '@/modules/dashboard/layout/DashboardFullscreenToggle'
 import { DashboardThemeToggle } from '@/modules/dashboard/layout/DashboardThemeToggle'
 import { DashboardUserMenu } from '@/modules/dashboard/layout/DashboardUserMenu'
@@ -28,7 +27,6 @@ export function DashboardTopbar({ onOpenNavigation }: DashboardTopbarProps) {
         <Menu className="size-5" aria-hidden />
       </Button>
       <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
-        <DashboardNotificationsButton />
         <DashboardCountrySwitcher />
         <DashboardThemeToggle />
         <DashboardFullscreenToggle />

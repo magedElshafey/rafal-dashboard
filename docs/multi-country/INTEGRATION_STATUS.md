@@ -1,5 +1,15 @@
 # EPIC-12 integration status — D01 checkpoint
 
+## Final Dashboard UX refinements, 2026-12-15
+
+The topbar identifies a single market without a selector and keeps the market code visible for multiple markets. Translation report announcement links follow the destination permission. Banner validation reveals and focuses the first actionable invalid control, including the English upload button for `image_en`.
+
+Banner filter counts and filtered empty states use applied narrowing filters, including explicit false. Clearing preserves sorting, country, content scope and unrelated URL state. Failed refreshes retain cached empty results and offer Retry. The filter and Banner create drawers return keyboard focus to their openers.
+
+Local Chrome verification used fixtures in English LTR and Arabic RTL at 360, 768 and 1280 CSS pixels. Products used cards at the two smaller widths and a horizontally scrollable desktop table. Live Banner save enforcement and RAF-787 outgoing serialization remain independently unverified.
+
+## D01 checkpoint
+
 Updated 2026-12-12. `references/MULTI_COUNTRY_INTEGRATION_GUIDE.pdf` is the approved backend contract and business behavior source, including Section 8 differences. D01 covers country management and country-owned settings; the wider integration remains in progress.
 
 - Implemented numeric-ID dashboard country list, detail, create, update, activation, deactivation and delete using `countries.view/create/update/delete`. Country code and currency are immutable on update; default countries cannot be deactivated or deleted. Laravel handles in-use delete conflicts.

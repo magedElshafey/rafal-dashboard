@@ -49,6 +49,21 @@ it('renders server counts, edit links, feed exclusion and server pagination', as
   fireEvent.click(screen.getByRole('button', { name: i18n.t('dashboard.content.next') }))
   await waitFor(() => expect(read).toHaveBeenLastCalledWith(2, undefined, expect.any(AbortSignal)))
 })
+it.each([false, true])('keeps announcement rows and checks destination access (%s)', async (canEdit) => {
+  useAuth.setState({
+    isAuthenticated: true,
+    effectivePermissions: canEdit ? ['translations.manage', 'announcements.manage'] : ['translations.manage'],
+  })
+  vi.spyOn(translationsService, 'missing').mockResolvedValue({
+    ...report,
+    data: { ...report.data, records: [{ ...report.data.records[0], type: 'announcements', title: 'Holiday notice' }] },
+  })
+  mount()
+  expect(await screen.findByText('Holiday notice')).toBeVisible()
+  const edit = screen.queryByRole('link', { name: i18n.t('dashboard.content.edit') })
+  if (canEdit) expect(edit).toHaveAttribute('href', '/dashboard/content/announcement')
+  else expect(edit).toBeNull()
+})
 it('keeps country in drawer edit links', () => {
   expect(translationEditLink({ ...report.data.records[0], type: 'coupons', country_code: 'AE' }, 'SA')).toBe(
     '/dashboard/coupons?edit=4&country=ae'

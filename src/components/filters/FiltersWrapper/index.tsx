@@ -40,6 +40,7 @@ const FiltersWrapperDialog = ({
   onCancel,
   onReset,
   onApply,
+  onCloseAutoFocus,
   className = 'sm:max-w-120 sm:rounded-s-3xl',
   bodyClassName = 'space-y-5 bg-surface-page px-6 py-6',
 }: FilterDialogProps) => {
@@ -50,6 +51,7 @@ const FiltersWrapperDialog = ({
       <SheetContent
         side="right"
         showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           'flex h-dvh max-h-dvh w-full max-w-none flex-col items-stretch gap-0 overflow-hidden rounded-none! border-0 bg-surface p-0 shadow-xl sm:max-w-107',
           className
@@ -113,6 +115,7 @@ const FiltersWrapper = ({
   searchLabel,
   filterLabel,
   filterNames = EMPTY_FILTER_NAMES,
+  resetFilterNames,
   children,
   dialogTitle,
   open,
@@ -141,6 +144,7 @@ const FiltersWrapper = ({
   const isDialogControlled = typeof open === 'boolean'
   const isOpen = open ?? internalOpen
   const wasOpenRef = useRef(false)
+  const openingButton = useRef<HTMLButtonElement | null>(null)
   const filterNamesKey = filterNames.join('\u0000')
   const managedFilterNames = useMemo(
     () => (filterNamesKey ? filterNamesKey.split('\u0000') : EMPTY_FILTER_NAMES),
@@ -190,10 +194,21 @@ const FiltersWrapper = ({
   }, [handleOpenChange, onFilter])
 
   const handleResetDraft = useCallback(() => {
-    setDraftQuery(null)
+    const names = resetFilterNames ?? [...(showSearch ? [searchName] : []), ...managedFilterNames]
+    const retainedNames = managedFilterNames.filter((name) => !names.includes(name))
+    setDraftQuery(pickQueryByNames(forwardQuery, retainedNames))
     onReset?.()
-    forwardReplaceQueries([searchName, ...managedFilterNames], null, queryUpdateOptions)
-  }, [forwardReplaceQueries, managedFilterNames, onReset, queryUpdateOptions, searchName])
+    if (names.some((name) => forwardQuery?.[name])) forwardReplaceQueries(names, null, queryUpdateOptions)
+  }, [
+    forwardQuery,
+    forwardReplaceQueries,
+    managedFilterNames,
+    onReset,
+    queryUpdateOptions,
+    resetFilterNames,
+    searchName,
+    showSearch,
+  ])
 
   const handleCancel = useCallback(() => {
     onCancel?.()
@@ -207,9 +222,19 @@ const FiltersWrapper = ({
 
     const nextDraftQuery = applyResult ?? draftQuery
 
-    forwardReplaceQueries(managedFilterNames, nextDraftQuery, queryUpdateOptions)
+    if (managedFilterNames.some((name) => (nextDraftQuery?.[name] || '') !== (forwardQuery?.[name] || ''))) {
+      forwardReplaceQueries(managedFilterNames, nextDraftQuery, queryUpdateOptions)
+    }
     handleOpenChange(false)
-  }, [draftQuery, forwardReplaceQueries, handleOpenChange, managedFilterNames, onApply, queryUpdateOptions])
+  }, [
+    draftQuery,
+    forwardQuery,
+    forwardReplaceQueries,
+    handleOpenChange,
+    managedFilterNames,
+    onApply,
+    queryUpdateOptions,
+  ])
 
   const shouldRenderSearch = showTrigger && showSearch
   const shouldRenderFilterTrigger = showTrigger && showFilterTrigger
@@ -233,7 +258,10 @@ const FiltersWrapper = ({
             <Button
               type="button"
               variant="secondary"
-              onClick={handleFilterClick}
+              onClick={(event) => {
+                openingButton.current = event.currentTarget
+                handleFilterClick()
+              }}
               className={cn(
                 'min-h-12 w-full rounded-lg border border-border bg-muted px-5 text-foreground hover:bg-accent focus-visible:ring-ring/20 md:w-auto',
                 buttonClassName
@@ -256,6 +284,13 @@ const FiltersWrapper = ({
           closeLabel={closeLabel}
           onCancel={onCancel ? handleCancel : undefined}
           onReset={handleResetDraft}
+          onCloseAutoFocus={(event) => {
+            if (openingButton.current?.isConnected) {
+              event.preventDefault()
+              openingButton.current.focus()
+            }
+            openingButton.current = null
+          }}
           onApply={handleApply}
           className={dialogClassName}
           bodyClassName={dialogBodyClassName}

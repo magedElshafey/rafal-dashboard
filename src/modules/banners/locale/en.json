@@ -8,6 +8,8 @@
     "total_other": "{{count}} banners",
     "loadingMore": "Loading more banners",
     "filters": {
+      "applied": "Filter ({{count}})",
+      "clear": "Clear filters",
       "title": "Banner filters",
       "all": "All",
       "yes": "Yes",
@@ -79,6 +81,7 @@
       "deleteNamed": "Delete {{title}}"
     },
     "empty": {
+      "filtered": "No banners match these filters",
       "title": "No banners yet",
       "description": "Create the first promotional banner."
     },

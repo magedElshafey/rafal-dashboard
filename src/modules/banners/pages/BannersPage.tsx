@@ -22,14 +22,14 @@ import { BannersListSkeleton } from '@/modules/banners/components/BannersListSke
 import { useBanners } from '@/modules/banners/hooks/useBanners'
 import { useDeleteBanner } from '@/modules/banners/hooks/useDeleteBanner'
 import type { Banner } from '@/modules/banners/types/banner.types'
-import { bannerFilterNames, readBannersFilters } from '@/modules/banners/utils/banner-filters'
+import { bannerFilterNames, bannerNarrowingNames, readBannersFilters } from '@/modules/banners/utils/banner-filters'
 import QueryProvider from '@/store/queryContext/queryContext'
 import { useQuery } from '@/store/queryContext/useQueryContext'
 import { useSearchParams } from 'react-router-dom'
 
 function BannersContent() {
   const { t, i18n } = useTranslation()
-  const { forwardQuery } = useQuery()
+  const { forwardQuery, forwardReplaceQueries } = useQuery()
   const drawer = useEntityFormDrawer<number>()
   const [search] = useSearchParams()
   const editId = Number(search.get('edit'))
@@ -41,6 +41,7 @@ function BannersContent() {
     }
   }, [editId, drawer])
   const filters = readBannersFilters(forwardQuery)
+  const appliedCount = [filters.platform, filters.isActive, filters.activeNow].filter((value) => value !== null).length
   const bannersQuery = useBanners(filters)
   const deleteBanner = useDeleteBanner()
   const deleteAlertRef = useRef<DeleteAlertRef>(null)
@@ -58,8 +59,16 @@ function BannersContent() {
     if (bannerToDelete) deleteAlertRef.current?.handleOpen(true)
   }, [bannerToDelete])
 
-  const createButton = (
-    <Button onClick={drawer.openCreate}>
+  const createTrigger = useRef<HTMLButtonElement | null>(null)
+  const headerCreateButton = useRef<HTMLButtonElement | null>(null)
+  const createButton = (inHeader: boolean) => (
+    <Button
+      ref={inHeader ? headerCreateButton : undefined}
+      onClick={(event) => {
+        createTrigger.current = event.currentTarget
+        drawer.openCreate()
+      }}
+    >
       <Plus aria-hidden="true" />
       {t('banners.createBanner')}
     </Button>
@@ -93,11 +102,14 @@ function BannersContent() {
 
   return (
     <main className="min-w-0 space-y-4">
-      <DashboardPageHeader title={t('banners.title')} actions={createButton} />
+      <DashboardPageHeader title={t('banners.title')} actions={createButton(true)} />
       <ContentListScopeToggle />
       <FiltersWrapper
         showSearch={false}
         filterNames={bannerFilterNames}
+        resetFilterNames={bannerNarrowingNames}
+        filterLabel={appliedCount ? t('banners.filters.applied', { count: appliedCount }) : undefined}
+        resetLabel={t('banners.filters.clear')}
         resetQueryNamesOnChange={['page']}
         dialogTitle={t('banners.filters.title')}
       >
@@ -110,7 +122,7 @@ function BannersContent() {
         isRefetchError={bannersQuery.isRefetchError}
         isPaused={bannersQuery.isPaused}
         isFetching={bannersQuery.isFetching}
-        hasData={banners.length > 0}
+        hasData={Boolean(bannersQuery.data)}
         onRetry={bannersQuery.refetch}
       >
         <TableProvider data={banners} isLoading={bannersQuery.isLoading} refetch={bannersQuery.refetch} name="banners">
@@ -120,9 +132,17 @@ function BannersContent() {
             empty={
               <EmptyState
                 icon={<ImageIcon />}
-                title={t('banners.empty.title')}
-                description={t('banners.empty.description')}
-                primaryAction={createButton}
+                title={t(appliedCount ? 'banners.empty.filtered' : 'banners.empty.title')}
+                description={appliedCount ? undefined : t('banners.empty.description')}
+                primaryAction={
+                  appliedCount ? (
+                    <Button onClick={() => forwardReplaceQueries(bannerNarrowingNames, null)}>
+                      {t('banners.filters.clear')}
+                    </Button>
+                  ) : (
+                    createButton(false)
+                  )
+                }
               />
             }
           >
@@ -153,7 +173,19 @@ function BannersContent() {
         </TableProvider>
       </QueryStateBoundary>
 
-      <BannerDrawer open={drawer.open} mode={drawer.mode} bannerId={drawer.entityId} onOpenChange={drawer.setOpen} />
+      <BannerDrawer
+        open={drawer.open}
+        mode={drawer.mode}
+        bannerId={drawer.entityId}
+        onOpenChange={drawer.setOpen}
+        onCloseAutoFocus={(event) => {
+          if (drawer.mode !== 'create') return
+          event.preventDefault()
+          const trigger = createTrigger.current
+          ;(trigger?.isConnected ? trigger : headerCreateButton.current)?.focus()
+          createTrigger.current = null
+        }}
+      />
       <DeleteAlert
         ref={deleteAlertRef}
         title={t('banners.delete.title')}

@@ -18,6 +18,7 @@ it('requires exact translation permission, preserves both values across keyboard
       onSubmit={submit}
     >
       <ContentLanguageFields
+        recoverFormFocus
         shared
         arabic={<FormInput name="ar" label="Arabic title" />}
         english={<FormInput name="en" label="English title" />}
@@ -34,6 +35,7 @@ it('requires exact translation permission, preserves both values across keyboard
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(screen.getByRole('tab', { name: 'Arabic' })).toHaveAttribute('aria-selected', 'true'))
   expect(screen.getByText('Arabic required')).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Arabic title' })).toHaveFocus()
   fireEvent.change(screen.getByRole('textbox', { name: 'Arabic title' }), { target: { value: 'Arabic' } })
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Arabic' }), { key: 'ArrowRight' })
   expect(screen.getByRole('tab', { name: 'English' })).toHaveFocus()

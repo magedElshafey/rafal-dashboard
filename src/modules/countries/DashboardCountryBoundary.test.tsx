@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuth } from '@/store/auth'
 import '@/config/i18'
 import { DashboardCountryBoundary } from './DashboardCountryBoundary'
-import { DashboardCountrySwitcher } from './DashboardCountrySwitcher'
+import { DashboardTopbar } from '@/modules/dashboard/layout/DashboardTopbar'
+import { ThemeProvider } from '@/components/theme/ThemeProvider'
+import i18n from '@/config/i18'
 import { useCountryLink, useDashboardCountry } from './dashboard-country'
 import type { Country, CountryProfile } from './country-contract'
 import { rememberCountry } from './country-preference'
@@ -54,7 +56,9 @@ function Workspace() {
       <button onClick={() => navigate(-1)}>Back</button>
       <button onClick={() => navigate(1)}>Forward</button>
       <button onClick={() => navigate('/dashboard/roles')}>Open roles</button>
-      <DashboardCountrySwitcher />
+      <ThemeProvider>
+        <DashboardTopbar onOpenNavigation={() => {}} />
+      </ThemeProvider>
       <DashboardCountryBoundary>
         <LocationView />
       </DashboardCountryBoundary>
@@ -92,6 +96,14 @@ afterEach(() => {
 })
 
 describe('dashboard country selection', () => {
+  it('shows a single market as text and omits the inert notification action', async () => {
+    listSelectableCountries.mockResolvedValue([sa])
+    mount('/dashboard/orders?country=sa', profile)
+    await screen.findByText('SAR')
+    expect(screen.getByRole('banner').querySelector('bdi')).toHaveTextContent(/^SA$/)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('button', { name: i18n.t('dashboard.topbar.notifications') })).toBeNull()
+  })
   it('drops the previous warehouse city and page while retaining independent filters', async () => {
     mount('/dashboard/warehouses?country=sa&city_id=9&page=3&sort_dir=asc', profile)
     fireEvent.keyDown(await screen.findByRole('combobox'), { key: 'ArrowDown' })

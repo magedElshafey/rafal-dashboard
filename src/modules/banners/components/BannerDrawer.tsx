@@ -17,6 +17,7 @@ type BannerDrawerProps = {
   mode: 'create' | 'edit'
   bannerId: number | null
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 import { bannerPositions } from '../types/banner.types'
@@ -44,7 +45,7 @@ function toPayload(values: BannerFormValues): BannerPayload {
   }
 }
 
-export function BannerDrawer({ open, mode, bannerId, onOpenChange }: BannerDrawerProps) {
+export function BannerDrawer({ open, mode, bannerId, onOpenChange, onCloseAutoFocus }: BannerDrawerProps) {
   const { t } = useTranslation()
   const [isDirty, setIsDirty] = useState(false)
   const submissionLockRef = useRef(false)
@@ -103,6 +104,7 @@ export function BannerDrawer({ open, mode, bannerId, onOpenChange }: BannerDrawe
       open={open}
       mode={mode}
       onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
       titles={{ create: t('banners.createBanner'), edit: t('banners.editBanner') }}
       descriptions={{ create: t('banners.form.createDescription'), edit: t('banners.form.editDescription') }}
       submitLabels={{ create: t('banners.actions.create'), edit: t('banners.actions.update') }}
@@ -110,6 +112,7 @@ export function BannerDrawer({ open, mode, bannerId, onOpenChange }: BannerDrawe
       cancelLabel={t('banners.actions.cancel')}
       closeLabel={t('banners.actions.close')}
       formId={FORM_ID}
+      footerClassName="[&_button]:whitespace-normal [&_button]:leading-tight"
       isLoading={isDetailLoading}
       isSubmitting={isSubmitting}
       isSubmitDisabled={mode === 'edit' && (!isDirty || !isDetailReady)}

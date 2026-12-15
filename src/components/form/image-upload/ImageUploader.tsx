@@ -172,8 +172,7 @@ export function ImageUploader({
       <div
         role="group"
         aria-label={ariaLabel ?? label ?? t('imageUploader.label')}
-        aria-describedby={`${hintId}${resolvedError ? ` ${errorId}` : ''}`}
-        aria-invalid={Boolean(resolvedError)}
+        aria-describedby={hintId}
         className={cn(
           'rounded-2xl border border-dashed border-border bg-black-50 p-4 transition-colors sm:p-6',
           'focus-within:border-brand-500 focus-within:ring-3 focus-within:ring-brand-500/20',
@@ -229,6 +228,8 @@ export function ImageUploader({
             type="button"
             variant="ghost"
             disabled={disabled || isProcessing}
+            aria-invalid={Boolean(resolvedError)}
+            aria-describedby={resolvedError ? errorId : undefined}
             className="mt-1 text-brand-600"
             onClick={() => inputRef.current?.click()}
           >
@@ -247,7 +248,7 @@ export function ImageUploader({
         {t('imageUploader.selectedCount', { count: totalCount })}
       </p>
       {resolvedError ? (
-        <p id={errorId} role="alert" className="text-xs text-error-600">
+        <p id={errorId} role={error ? undefined : 'alert'} className="text-xs text-error-600">
           {resolvedError}
         </p>
       ) : null}

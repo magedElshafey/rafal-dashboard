@@ -11,6 +11,7 @@ export interface FilterDialogProps {
   closeLabel?: string
   onCancel?: () => void
   onReset?: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onApply?: () => void
   className?: string
   bodyClassName?: string
@@ -45,4 +46,6 @@ export interface FiltersWrapperProps {
   dialogClassName?: string
   dialogBodyClassName?: string
   filterNames?: string[]
+  /** Keys cleared by Reset when the dialog also manages independent sorting controls. */
+  resetFilterNames?: string[]
 }

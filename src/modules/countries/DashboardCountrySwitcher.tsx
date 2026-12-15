@@ -22,7 +22,7 @@ export function DashboardCountrySwitcher() {
   const location = useLocation()
   const navigate = useNavigate()
   const countries = directory.data ?? []
-  if (countries.length < 2) return null
+  if (!countries.length || !directory.isEnabled) return null
   const selected = new URLSearchParams(location.search).get('country')?.toUpperCase()
   const country = countries.find(({ code }) => code === selected)
   const name = (item: Country) => item.name[i18n.dir() === 'rtl' ? 'ar' : 'en']
@@ -35,10 +35,16 @@ export function DashboardCountrySwitcher() {
         className="size-5 shrink-0"
         aria-hidden="true"
       />{' '}
-      <span className="truncate">{name(item)}</span>
+      <bdi className="shrink-0 font-medium">{item.code}</bdi>
+      <span className="truncate" title={name(item)}>
+        {name(item)}
+      </span>
       <bdi className="shrink-0 text-xs text-muted-foreground">{item.currency}</bdi>
     </span>
   )
+  if (countries.length === 1) {
+    return country ? <span className="inline-flex min-w-0 max-w-44 sm:max-w-60">{label(country)}</span> : null
+  }
   return (
     <Select
       dir={i18n.dir()}

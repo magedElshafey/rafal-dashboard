@@ -45,6 +45,7 @@ export default function TranslationsPage() {
   const { t } = useTranslation()
   const country = useDashboardCountry()
   const allowed = useAuth((state) => hasStaffPermission(state, 'translations.manage'))
+  const canManageAnnouncements = useAuth((state) => hasStaffPermission(state, 'announcements.manage'))
   const [search, setSearch] = useSearchParams()
   const number = Number(search.get('page') ?? 1)
   const page = Number.isSafeInteger(number) && number > 0 ? number : 1
@@ -87,7 +88,8 @@ export default function TranslationsPage() {
               </ResponsiveDataTableRow>
             )}
             {query.data.data.records.map((row) => {
-              const link = translationEditLink(row, country?.code)
+              const link =
+                row.type === 'announcements' && !canManageAnnouncements ? null : translationEditLink(row, country?.code)
               return (
                 <ResponsiveDataTableRow key={`${row.type}:${row.country_code}:${row.id}`}>
                   <ResponsiveDataTableCell>

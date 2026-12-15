@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { AppTabs } from '@/components/shared/tabs/AppTabs'
@@ -10,11 +10,13 @@ export function ContentLanguageFields({
   english,
   shared = false,
   englishRequired = false,
+  recoverFormFocus = false,
 }: {
   arabic: ReactNode
   english: ReactNode
   shared?: boolean
   englishRequired?: boolean
+  recoverFormFocus?: boolean
 }) {
   const { t } = useTranslation()
   const [language, setLanguage] = useState<'ar' | 'en'>('ar')
@@ -23,14 +25,43 @@ export function ContentLanguageFields({
   const {
     formState: { submitCount },
   } = useFormContext()
-  useEffect(() => {
-    if (!submitCount) return
-    const invalid = panel.current?.querySelector<HTMLElement>('[hidden] [aria-invalid="true"]')
-    if (invalid)
-      setLanguage(
-        invalid.closest('[data-content-language]')?.getAttribute('data-content-language') === 'ar' ? 'ar' : 'en'
+  const handledSubmit = useRef(0)
+  useLayoutEffect(() => {
+    const form = panel.current?.closest('form')
+    if (!form || submitCount === handledSubmit.current) return
+    if (!recoverFormFocus) {
+      handledSubmit.current = submitCount
+      const hidden = panel.current?.querySelector('[hidden] [aria-invalid="true"]')?.closest('[data-content-language]')
+      if (hidden) setLanguage(hidden.getAttribute('data-content-language') === 'ar' ? 'ar' : 'en')
+      return
+    }
+    const controls = form.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
+    for (const control of controls) {
+      if (
+        !control.matches(
+          'button, input:not([type="hidden"]), select, textarea, [contenteditable="true"], [tabindex]'
+        ) ||
+        control.matches(':disabled') ||
+        control.closest('[inert], [aria-disabled="true"], [aria-hidden="true"]')
       )
-  }, [submitCount])
+        continue
+      const hidden = control.closest('[hidden]')
+      if (hidden) {
+        if (hidden.parentElement !== panel.current || hidden.parentElement?.closest('[hidden]')) continue
+        const next = hidden.getAttribute('data-content-language')
+        if (next === 'ar' || next === 'en') {
+          setLanguage(next)
+          return
+        }
+        continue
+      }
+      control.focus({ preventScroll: true })
+      if (control !== document.activeElement) continue
+      control.scrollIntoView?.({ block: 'nearest' })
+      break
+    }
+    handledSubmit.current = submitCount
+  }, [submitCount, language, recoverFormFocus])
   const allowed = useAuth((state) => hasStaffPermission(state, 'translations.manage'))
   return (
     <div className="space-y-4">
