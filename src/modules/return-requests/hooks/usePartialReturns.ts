@@ -7,6 +7,7 @@ import {
   type ReturnDetail,
   type ReturnCommand as LaravelCommand,
 } from '../api/laravel-returns.service'
+import { useDashboardCountryRecord } from '@/modules/countries/useDashboardCountryRecord'
 import { ordersKeys } from '@/modules/orders/queries/orders.keys'
 import { useAuth } from '@/store/auth'
 import { partialReturnsService } from '../api/partial-returns.service'
@@ -174,15 +175,27 @@ export function usePartialReturnCommand(countryCode: string, detail: Wire.Negoti
 export function useLaravelList(country: string, expected: boolean, filters: Record<string, string>, enabled: boolean) {
   const scope = useReturnScope(country),
     { i18n } = useTranslation()
-  return useQuery({
-    queryKey: [...partialReturnsKeys.lists(scope), 'laravel', i18n.language, expected, filters],
+  const directory = useDashboardCountryRecord(enabled)
+  const countryId = directory.country?.code === country ? directory.country.id : undefined
+  const query = useQuery({
+    queryKey: [...partialReturnsKeys.lists(scope), 'laravel', i18n.language, countryId, expected, filters],
     retry: false,
     enabled:
       enabled &&
+      !!countryId &&
       isReturnScopeCurrent(scope) &&
       hasStaffPermission(useAuth.getState(), expected ? 'returns.receive' : 'returns.view'),
-    queryFn: ({ signal }) => laravelReturns.list(country, expected, filters, signal),
+    queryFn: ({ signal }) => {
+      if (!countryId) throw new Error('Country directory unavailable')
+      return laravelReturns.list(country, countryId, expected, filters, signal)
+    },
   })
+  return {
+    ...query,
+    isLoading: query.isLoading || (!!country && directory.isPending),
+    isError: query.isError || (!countryId && !directory.isPending),
+    refetch: countryId ? query.refetch : directory.refetch,
+  }
 }
 export function useLaravelDetail(country: string, id: number) {
   const scope = useReturnScope(country),

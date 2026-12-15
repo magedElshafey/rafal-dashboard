@@ -3,6 +3,13 @@ import { screen, fireEvent, waitFor, within, cleanup } from '@testing-library/re
 import i18n from '@/config/i18'
 import { useAuth } from '@/store/auth'
 import { laravelReturns, permitted, executable, type ReturnDetail, type Preview } from '../api/laravel-returns.service'
+import { useState } from 'react'
+import axios from 'axios'
+import { createHttpClient } from '@/utils/create-http-client'
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import type { Country } from '@/modules/countries/country-contract'
+import { laravelCountriesService, type LaravelCountry } from '@/modules/countries/laravel-countries.service'
+import NegotiatedReturnsPage from '../pages/NegotiatedReturnsPage'
 import ExpectedReturnsPage from '../pages/ExpectedReturnsPage'
 import { LaravelReturnWorkspace } from '../components/LaravelReturnWorkspace'
 import { renderReturnRequests, installDomMocks } from './test-utils'
@@ -63,7 +70,7 @@ it.each([true, false])('reads observed list pagination and preserves nullable va
   http.get.mockResolvedValue({
     data: { success: true, data: [row], meta: { current_page: 1, per_page: 15, has_more_pages: more } },
   })
-  const list = await laravelReturns.list('SA', false, { page: '1' }, new AbortController().signal)
+  const list = await laravelReturns.list('SA', 37, false, { page: '1' }, new AbortController().signal)
   expect(list.meta.has_more_pages).toBe(more)
   expect(list.items[0].estimated_total).toBeNull()
   expect(list.items[0].customer?.name).toBe('')
@@ -285,8 +292,33 @@ it.each([false, true])(
     expect(http.post.mock.calls[0][0].data).toEqual({ exclusions: [] })
   }
 )
-const renderExpectedQueue = () =>
-  renderReturnRequests(<ExpectedReturnsPage />, '/dashboard/warehouses/3/expected-returns?page=1&per_page=15')
+const markets = [
+  { code: 'SA', id: 37 },
+  { code: 'AE', id: 82 },
+]
+const selectedMarkets: Country[] = markets.map(({ code }) => ({
+  code,
+  name: { en: code, ar: code },
+  status: 'live',
+  currency: code === 'SA' ? 'SAR' : 'AED',
+  currency_decimals: 2,
+  dial_code: code === 'SA' ? '+966' : '+971',
+  is_main: code === 'SA',
+  vat_rate: null,
+  languages: ['ar', 'en'],
+}))
+function mockCountryDirectory() {
+  vi.spyOn(laravelCountriesService, 'list').mockResolvedValue(markets as LaravelCountry[])
+}
+const renderExpectedQueue = () => {
+  mockCountryDirectory()
+  return renderReturnRequests(
+    <DashboardCountry.Provider value={selectedMarkets[0]}>
+      <ExpectedReturnsPage />
+    </DashboardCountry.Provider>,
+    '/dashboard/warehouses/3/expected-returns?page=1&per_page=15'
+  )
+}
 it('renders the successful empty Expected Returns queue with both page controls disabled', async () => {
   http.get.mockResolvedValue({
     data: {
@@ -321,7 +353,10 @@ it('preserves Expected Returns rows and navigates forward and back using the ser
   fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
   expect((await screen.findAllByText('Warehouse return 1')).length).toBeGreaterThan(0)
   expect(http.get).toHaveBeenCalledWith(
-    expect.objectContaining({ url: '/dashboard/warehouse/expected-returns', query: { page: '2', per_page: '15' } })
+    expect.objectContaining({
+      url: '/dashboard/warehouse/expected-returns',
+      query: { page: '2', per_page: '15', country_id: 37 },
+    })
   )
 })
 it('keeps a failed Expected Returns request in the retryable error state', async () => {
@@ -329,4 +364,58 @@ it('keeps a failed Expected Returns request in the retryable error state', async
   renderExpectedQueue()
   expect(await screen.findByRole('button', { name: i18n.t('queryState.actions.retry') })).toBeInTheDocument()
   expect(screen.queryByText(i18n.t('returnRequests.empty'))).toBeNull()
+})
+it.each([false, true])(
+  'sends matching country headers and directory IDs across a market switch (warehouse=%s)',
+  async (expected) => {
+    mockCountryDirectory()
+    const requests: { header: unknown; url: string }[] = []
+    const instance = axios.create({
+      adapter: async (config) => {
+        requests.push({ header: config.headers.get('X-Country'), url: instance.getUri(config) })
+        const meta = expected
+          ? { current_page: 1, per_page: 15, last_page: 2 }
+          : { current_page: 1, per_page: 15, has_more_pages: true }
+        return { config, status: 200, statusText: 'OK', headers: {}, data: { success: true, data: [], meta } }
+      },
+    })
+    http.get.mockImplementation(createHttpClient(instance).get)
+    function Page() {
+      const [market, setMarket] = useState(selectedMarkets[0])
+      return (
+        <DashboardCountry.Provider value={market}>
+          <button onClick={() => setMarket(selectedMarkets[1])}>Switch market</button>
+          <NegotiatedReturnsPage expected={expected} />
+        </DashboardCountry.Provider>
+      )
+    }
+    const path = expected ? '/dashboard/warehouses/3/expected-returns' : '/dashboard/return-requests'
+    renderReturnRequests(<Page />, path + '?search=parcel&page=1&per_page=15' + (expected ? '' : '&status=approved'))
+    await screen.findByText(i18n.t('returnRequests.empty'))
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch market' }))
+    await waitFor(() => expect(requests).toHaveLength(2))
+    for (const [index, request] of requests.entries()) {
+      const url = new URL(request.url, 'https://test.invalid')
+      expect(request.header).toBe(markets[index].code)
+      expect(url.pathname).toBe(expected ? '/dashboard/warehouse/expected-returns' : '/dashboard/return-requests')
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        country_id: String(markets[index].id),
+        search: 'parcel',
+        page: '1',
+        per_page: '15',
+        ...(expected ? {} : { status: 'approved' }),
+      })
+    }
+  }
+)
+it('does not send a Returns list request without a resolved market ID', async () => {
+  vi.spyOn(laravelCountriesService, 'list').mockResolvedValue([])
+  renderReturnRequests(
+    <DashboardCountry.Provider value={selectedMarkets[1]}>
+      <NegotiatedReturnsPage />
+    </DashboardCountry.Provider>
+  )
+  expect(await screen.findByRole('button', { name: i18n.t('queryState.actions.retry') })).toBeInTheDocument()
+  expect(http.get).not.toHaveBeenCalled()
 })

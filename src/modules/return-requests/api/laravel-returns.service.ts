@@ -166,11 +166,17 @@ export function executable(p: Preview) {
   )
 }
 export const laravelReturns = {
-  async list(country: string, expected: boolean, filters: Record<string, string>, signal: AbortSignal) {
+  async list(
+    country: string,
+    countryId: number,
+    expected: boolean,
+    filters: Record<string, string>,
+    signal: AbortSignal
+  ) {
     const { data } = await $http.get<Envelope<ReturnRow[]>>({
       ...opts(country, signal),
       url: expected ? warehouse : staff,
-      query: filters,
+      query: { ...filters, country_id: countryId },
     })
     const meta = data.meta
     if (!data.success || !Array.isArray(data.data) || !meta || !positive(meta.current_page))
