@@ -3,7 +3,7 @@
     "laravel": {
       "validation": "Laravel rejected the submitted values. Check the details and submit a corrected request.",
       "page": "Page {{page}}",
-      "photos": "Up to four photos, 5 MB each. Attach a photo for damaged or nonmatching items.",
+      "photos": "Attach up to four JPG, JPEG, PNG or HEIC photos, 5 MB each. A photo is required for damaged or nonmatching items.",
       "previewError": "Check exclusion quantities and reasons, then request a new preview.",
       "total": "Refund total",
       "vat": "VAT",
@@ -102,7 +102,7 @@
     "receipt": {
       "removalFailed": "Removal failed; retry removal before confirming",
       "discard": "Discard failed file",
-      "expected": "Expected Returns",
+      "expected": "Expected returns for your assigned warehouses",
       "expectedWarehouse": "Expected Returns · warehouse {{id}}",
       "search": "Return reference, order reference or customer mobile",
       "title": "Warehouse receipt",

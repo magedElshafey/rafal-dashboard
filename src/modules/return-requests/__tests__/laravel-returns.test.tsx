@@ -41,7 +41,10 @@ beforeEach(async () => {
     effectivePermissions: ['returns.view', 'returns.receive', 'returns.manage', 'orders.refund'],
   })
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 it.each([true, false])('reads observed list pagination and preserves nullable values (%s)', async (more) => {
   http.get.mockResolvedValue({
     data: { success: true, data: [row], meta: { current_page: 1, per_page: 15, has_more_pages: more } },
@@ -93,10 +96,11 @@ it('submits multipart counts from the assigned warehouse queue including missing
     'lines[0][notes]': '',
   })
 })
-it.each([true, false])(
-  'requires a server preview, confirms and locks an ambiguous initial financial submission (manual=%s)',
-  async (manual) => {
-    const p = manual ? preview : { ...preview, manual: false, refund_method: { value: 'tabby', label: 'Tabby' } }
+it.each(['card', 'tabby', 'tamara'])(
+  'requires a server preview, confirms and locks an ambiguous initial %s refund',
+  async (method) => {
+    const manual = method === 'card'
+    const p = manual ? preview : { ...preview, manual: false, refund_method: { value: method, label: method } }
     http.post.mockResolvedValueOnce({ data: { success: true, data: p } }).mockRejectedValueOnce(new Error('Timeout'))
     render({
       ...row,
@@ -148,3 +152,78 @@ it('keeps a fully excluded receipt read-only even if preview includes a positive
   expect(await screen.findByText('24.67')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Record Tap refund' })).toBeNull()
 })
+it('restricts warehouse photo formats, number and size and requires evidence for both exception counts', () => {
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL() {
+        return 'blob:' + crypto.randomUUID()
+      }
+      static revokeObjectURL() {}
+    }
+  )
+  render(
+    {
+      ...row,
+      can: { receive: true },
+      status: { value: 'approved', label: 'Approved' },
+      items: [{ ...row.items[0], qty_approved: 2 }],
+    },
+    true
+  )
+  const field = document.querySelector<HTMLInputElement>('input[type=file]')!
+  for (const label of ['Damaged', 'Nonmatching']) {
+    const count = screen.getByLabelText(label)
+    fireEvent.change(count, { target: { value: '1' } })
+    expect(field.required).toBe(true)
+    fireEvent.change(count, { target: { value: '0' } })
+  }
+  const sample = (name: string, type: string, size = 1) => new File([new Uint8Array(size)], name, { type })
+  const valid = sample('photo.heic', '')
+  for (const [files, expected] of [
+    [[sample('photo.gif', 'image/gif')], false],
+    [[sample('photo.svg', 'image/svg+xml')], false],
+    [[sample('photo.heif', 'image/heif')], false],
+    [[sample('photo.jpg', 'image/jpeg', 5000001)], false],
+    [Array(5).fill(valid), false],
+    [[valid, sample('A.JPG', 'image/jpeg'), sample('b.jpeg', 'image/jpeg'), sample('c.png', 'image/png')], true],
+  ] as const) {
+    fireEvent.change(field, { target: { files } })
+    expect(field.validity.customError).toBe(!expected)
+  }
+})
+it.each([0, 1])(
+  'requires a reason on reduced quantities, and instructions only for approved units (%s)',
+  async (qty) => {
+    http.post.mockResolvedValue({ status: 200, data: { success: true } })
+    render(row)
+    const amount = screen.getByRole('spinbutton')
+    fireEvent.change(amount, { target: { value: '3' } })
+    expect((amount as HTMLInputElement).checkValidity()).toBe(false)
+    fireEvent.change(amount, { target: { value: String(qty) } })
+    const button = screen.getByRole('button', { name: 'Confirm review decision' })
+    fireEvent.click(button)
+    const reason = screen.getByRole('combobox')
+    await waitFor(() => expect(reason).toHaveAttribute('aria-invalid', 'true'))
+    fireEvent.change(reason, { target: { value: 'photos' } })
+    if (qty) {
+      fireEvent.click(button)
+      await waitFor(() => expect(screen.getByLabelText('Return instructions')).toHaveAttribute('aria-invalid', 'true'))
+      fireEvent.change(screen.getByLabelText('Return instructions'), { target: { value: 'Send approved item' } })
+    }
+    fireEvent.click(button)
+    await confirm()
+    await waitFor(() =>
+      expect(http.post).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            lines: [
+              expect.objectContaining({ return_item_id: 81, qty_approved: qty, rejection_reason: expect.any(String) }),
+            ],
+            instructions: qty ? 'Send approved item' : null,
+          },
+        })
+      )
+    )
+  }
+)

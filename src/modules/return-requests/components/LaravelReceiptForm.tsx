@@ -51,7 +51,7 @@ function ReceiptLine({ item }: { item: ReturnItem }) {
         <Input
           type="file"
           multiple
-          accept="image/*,.heic"
+          accept=".jpg,.jpeg,.png,.heic,image/jpeg,image/png,image/heic"
           required={counts[1] + counts[2] > 0}
           name={item.id + '-photos'}
           onChange={(e) => {
@@ -60,7 +60,10 @@ function ReceiptLine({ item }: { item: ReturnItem }) {
               selected.length > 4 ||
                 selected.some(
                   (f) =>
-                    !f.size || f.size > 5000000 || (!f.type.startsWith('image/') && !/\.(heic|heif)$/i.test(f.name))
+                    !f.size ||
+                    f.size > 5000000 ||
+                    !/\.(jpe?g|png|heic)$/i.test(f.name) ||
+                    (f.type !== '' && !['image/jpeg', 'image/png', 'image/heic'].includes(f.type))
                 )
                 ? t('returnRequests.laravel.photos')
                 : ''
