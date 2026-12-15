@@ -20,12 +20,25 @@ const row: ReturnDetail = {
   ],
 }
 const preview: Preview = {
-  total: '24.67',
-  vat: '2.67',
+  total: '127.65',
+  vat: '16.65',
   fees: '0.00',
   fees_vat: '0.00',
-  points: 2,
-  refund_method: { value: 'card', label: 'Tap' },
+  points: 0,
+  refund_method: 'card',
+  currency: 'SAR',
+  exceeds_cap: false,
+  lines: [{ order_item_id: 99, units: 1, amount: '127.65', vat: '16.65', points: 0 }],
+  items: [
+    {
+      return_item_id: 81,
+      order_item_id: 99,
+      received: { sellable: 1, damaged: 0, not_matching: 0 },
+      qty_excluded: 0,
+      exclusion_reason: null,
+      refundable: 1,
+    },
+  ],
   manual: true,
 }
 beforeEach(async () => {
@@ -100,8 +113,10 @@ it.each(['card', 'tabby', 'tamara'])(
   'requires a server preview, confirms and locks an ambiguous initial %s refund',
   async (method) => {
     const manual = method === 'card'
-    const p = manual ? preview : { ...preview, manual: false, refund_method: { value: method, label: method } }
-    http.post.mockResolvedValueOnce({ data: { success: true, data: p } }).mockRejectedValueOnce(new Error('Timeout'))
+    const p = manual ? preview : { ...preview, manual: false, refund_method: method }
+    http.post
+      .mockResolvedValueOnce({ data: { success: true, data: { ...row, preview: p } } })
+      .mockRejectedValueOnce(new Error('Timeout'))
     render({
       ...row,
       status: { value: 'received', label: 'Ready' },
@@ -111,7 +126,7 @@ it.each(['card', 'tabby', 'tamara'])(
     fireEvent.change(screen.getByLabelText('Excluded units'), { target: { value: '1' } })
     fireEvent.change(screen.getByLabelText('Exclusion reason'), { target: { value: 'Used' } })
     fireEvent.click(screen.getByRole('button', { name: 'Review refund' }))
-    expect(await screen.findByText('24.67')).toBeInTheDocument()
+    expect(await screen.findByText('127.65 SAR')).toBeInTheDocument()
     if (manual) {
       fireEvent.click(screen.getByRole('checkbox'))
       fireEvent.change(screen.getByLabelText('Tap refund reference'), { target: { value: 'T-ref' } })
@@ -133,13 +148,37 @@ it.each(['card', 'tabby', 'tamara'])(
     )
   }
 )
+it('distinguishes an invalid exclusion from a failed preview request', async () => {
+  render({
+    ...row,
+    status: { value: 'received', label: 'Ready' },
+    can: { refund: true },
+    items: [{ ...row.items[0], receipt: { qty_sellable: 2, qty_damaged: 0, qty_not_matching: 0 } }],
+  })
+  fireEvent.change(screen.getByLabelText('Excluded units'), { target: { value: '1' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Review refund' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('returnRequests.laravel.previewError'))
+  expect(http.post).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Exclusion reason'), { target: { value: 'Used' } })
+  http.post.mockRejectedValueOnce(new Error('Network failure'))
+  fireEvent.click(screen.getByRole('button', { name: 'Review refund' }))
+  await waitFor(() =>
+    expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('returnRequests.laravel.previewFailed'))
+  )
+  expect(screen.queryByRole('button', { name: 'Confirm refund' })).toBeNull()
+})
 it('denies missing capability, missing permission and unsupported initial payment methods', () => {
   expect(permitted(useAuth.getState(), { ...row, can: undefined }, 'review')).toBe(false)
   expect(permitted({ ...useAuth.getState(), effectivePermissions: [] }, row, 'review')).toBe(false)
-  expect(executable({ ...preview, manual: false, refund_method: { value: 'cod', label: 'COD' } })).toBe(false)
+  expect(executable({ ...preview, manual: false, refund_method: 'cod' })).toBe(false)
 })
 it('keeps a fully excluded receipt read-only even if preview includes a positive fee', async () => {
-  http.post.mockResolvedValue({ data: { success: true, data: preview } })
+  http.post.mockResolvedValue({
+    data: {
+      success: true,
+      data: { ...row, preview: { ...preview, items: [{ ...preview.items[0], refundable: 0, qty_excluded: 1 }] } },
+    },
+  })
   render({
     ...row,
     status: { value: 'received', label: 'Ready' },
@@ -149,7 +188,7 @@ it('keeps a fully excluded receipt read-only even if preview includes a positive
   fireEvent.change(screen.getByLabelText('Excluded units'), { target: { value: '1' } })
   fireEvent.change(screen.getByLabelText('Exclusion reason'), { target: { value: 'Different item' } })
   fireEvent.click(screen.getByRole('button', { name: 'Review refund' }))
-  expect(await screen.findByText('24.67')).toBeInTheDocument()
+  expect(await screen.findByText('127.65 SAR')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Record Tap refund' })).toBeNull()
 })
 it('restricts warehouse photo formats, number and size and requires evidence for both exception counts', () => {
@@ -225,5 +264,23 @@ it.each([0, 1])(
         })
       )
     )
+  }
+)
+it.each([false, true])(
+  'displays authoritative zero-exclusion preview without settling (over cap %s)',
+  async (exceeds_cap) => {
+    http.post.mockResolvedValue({
+      data: { success: true, data: { ...row, refund: { total: null }, preview: { ...preview, exceeds_cap } } },
+    })
+    render({ ...row, status: { value: 'received', label: 'Ready' }, can: { refund: true } })
+    fireEvent.click(screen.getByRole('button', { name: 'Review refund' }))
+    expect(await screen.findByText('127.65 SAR')).toBeInTheDocument()
+    expect(screen.getByText('16.65 SAR')).toBeInTheDocument()
+    expect(screen.getAllByText('0.00 SAR')).toHaveLength(2)
+    expect(screen.getByText('0', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('orders.values.card'))).toBeInTheDocument()
+    expect(Boolean(screen.queryByRole('button', { name: 'Record Tap refund' }))).toBe(!exceeds_cap)
+    expect(http.post).toHaveBeenCalledTimes(1)
+    expect(http.post.mock.calls[0][0].data).toEqual({ exclusions: [] })
   }
 )

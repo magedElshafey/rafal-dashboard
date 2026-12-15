@@ -12,16 +12,23 @@ export function OrderReturnsSection({ order }: { order?: OrderDetail }) {
     actor = useAuth(),
     country = useDashboardCountry()
   const view = hasStaffPermission(actor, 'returns.view')
-  if (order && (order.returnLabel || order.returns?.length)) {
-    const labels: Record<string, string> = {
-      in_progress: 'processing',
-      partially_returned: 'partial',
-      fully_returned: 'full',
-    }
+  const orderQuery = order ? '?order_number=' + encodeURIComponent(order.orderNumber) : ''
+  const orderReturnsPath = Routes.returnRequests + (country ? withCountry(orderQuery, country.code) : orderQuery)
+  const labels: Record<string, string> = {
+    in_progress: 'processing',
+    partially_returned: 'partial',
+    fully_returned: 'full',
+  }
+  if (order && ((order.returnLabel && labels[order.returnLabel]) || order.returns?.length)) {
     return (
       <OrderDetailsSection title={t('returnRequests.title')}>
         {order.returnLabel && labels[order.returnLabel] && (
           <p>{t('returnRequests.refund.orderLabel.' + labels[order.returnLabel])}</p>
+        )}
+        {view && order.returnLabel && labels[order.returnLabel] && !order.returns?.length && (
+          <Link className="underline" to={orderReturnsPath}>
+            {t('returnRequests.refund.orderReturns')}
+          </Link>
         )}
         {order.returns?.map((row, index) => (
           <p key={row.id ?? index}>
@@ -62,7 +69,7 @@ export function OrderReturnsSection({ order }: { order?: OrderDetail }) {
           </bdi>
         </p>
       ))}
-      {view && (
+      {view && summary.label !== 'none' && (
         <div className="flex flex-wrap gap-3">
           {summary.open_return_id && (
             <Link
@@ -72,10 +79,7 @@ export function OrderReturnsSection({ order }: { order?: OrderDetail }) {
               {t('returnRequests.refund.openReturn')}
             </Link>
           )}
-          <Link
-            className="underline"
-            to={Routes.returnRequests + withCountry(`?order_number=${encodeURIComponent(order.orderNumber)}`, code)}
-          >
+          <Link className="underline" to={orderReturnsPath}>
             {t('returnRequests.refund.orderReturns')}
           </Link>
         </div>

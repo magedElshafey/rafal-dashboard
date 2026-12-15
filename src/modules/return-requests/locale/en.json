@@ -4,6 +4,8 @@
       "validation": "Laravel rejected the submitted values. Check the details and submit a corrected request.",
       "page": "Page {{page}}",
       "photos": "Attach up to four JPG, JPEG, PNG or HEIC photos, 5 MB each. A photo is required for damaged or nonmatching items.",
+      "previewFailed":"The refund preview could not be loaded. Refresh the return and try the preview again.",
+      "capExceeded":"The preview exceeds the refundable cap. Refund confirmation is unavailable.",
       "previewError": "Check exclusion quantities and reasons, then request a new preview.",
       "total": "Refund total",
       "vat": "VAT",

@@ -68,9 +68,19 @@ export type Preview = {
   fees: string
   fees_vat: string
   points: number
-  refund_method: Label
+  refund_method: string
+  currency: string
+  exceeds_cap: boolean
   manual: boolean
-  items?: { return_item_id?: number; amount?: string }[]
+  lines: { order_item_id: number; units: number; amount: string; vat: string; points: number }[]
+  items: {
+    return_item_id: number
+    order_item_id: number
+    refundable: number
+    qty_excluded: number
+    exclusion_reason: string | null
+    received: { sellable: number; damaged: number; not_matching: number }
+  }[]
 }
 export type Review = {
   lines: { return_item_id: number; qty_approved: number; rejection_reason: string | null; rafal_fault: boolean }[]
@@ -150,9 +160,10 @@ export function received(item: ReturnItem) {
   return quantities.every((n) => Number.isSafeInteger(n) && n >= 0) ? quantities.reduce((a, b) => a + b, 0) : null
 }
 export function executable(p: Preview) {
-  return p.manual
-    ? ['card', 'tap'].includes(p.refund_method.value)
-    : ['tabby', 'tamara'].includes(p.refund_method.value)
+  return (
+    !p.exceeds_cap &&
+    (p.manual ? ['card', 'tap'].includes(p.refund_method) : ['tabby', 'tamara'].includes(p.refund_method))
+  )
 }
 export const laravelReturns = {
   async list(country: string, expected: boolean, filters: Record<string, string>, signal: AbortSignal) {
@@ -186,20 +197,28 @@ export const laravelReturns = {
     return data.data
   },
   async preview(country: string, id: number, body: Exclusions, signal: AbortSignal) {
-    const { data } = await $http.post<Envelope<Preview>>({
+    const { data } = await $http.post<Envelope<{ id: number; preview: Preview }>>({
       ...opts(country, signal),
       url: staff + '/' + id + '/refund-preview',
       data: body,
     })
-    const p = data.data
+    const isMoney = (n: unknown) => typeof n === 'string' && /^\d+(\.\d+)?$/.test(n)
+    const p = data.data?.preview
     if (
       !data.success ||
       !p ||
-      ![p.total, p.vat, p.fees, p.fees_vat].every((n) => typeof n === 'string' && /^\d+(\.\d+)?$/.test(n)) ||
+      ![p.total, p.vat, p.fees, p.fees_vat].every(isMoney) ||
       !Number.isInteger(p.points) ||
       typeof p.manual !== 'boolean' ||
-      typeof p.refund_method?.value !== 'string' ||
-      typeof p.refund_method.label !== 'string'
+      data.data.id !== id ||
+      typeof p.refund_method !== 'string' ||
+      !p.currency ||
+      typeof p.currency !== 'string' ||
+      typeof p.exceeds_cap !== 'boolean' ||
+      !Array.isArray(p.lines) ||
+      !p.lines.every((line) => isMoney(line?.amount) && isMoney(line?.vat)) ||
+      !Array.isArray(p.items) ||
+      !p.items.every((item) => Number.isSafeInteger(item?.refundable) && item.refundable >= 0)
     )
       throw new Error('Invalid refund preview')
     return p

@@ -1,3 +1,5 @@
+import { DashboardCountry } from '@/modules/countries/dashboard-country'
+import { countrySchema } from '@/modules/countries/country-contract'
 import { useAuth } from '@/store/auth'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -496,3 +498,30 @@ describe('status transitions', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
+it.each([true, false])(
+  'links to country-scoped filtered returns only with permission and an existing return (%s)',
+  (allowed) => {
+    useAuth.setState({ effectivePermissions: allowed ? ['returns.view'] : [] })
+    const country = countrySchema.parse({
+      code: 'SA',
+      name: { en: 'Saudi Arabia', ar: 'السعودية' },
+      currency: 'SAR',
+      currency_decimals: 2,
+      dial_code: '+966',
+      status: 'live',
+      is_main: true,
+      vat_rate: 15,
+      languages: ['en', 'ar'],
+    })
+    const order = normalizeOrderDetail({ ...show.data, order_number: 'RF-10195', return_label: 'in_progress' })
+    renderOrders(
+      <DashboardCountry.Provider value={country}>
+        <OrderReturnsSection order={order} />
+        <OrderReturnsSection order={{ ...order, returnLabel: null, returns: [] }} />
+      </DashboardCountry.Provider>
+    )
+    const link = screen.queryByRole('link', { name: i18n.t('returnRequests.refund.orderReturns') })
+    if (allowed) expect(link).toHaveAttribute('href', '/dashboard/return-requests?order_number=RF-10195&country=sa')
+    else expect(link).toBeNull()
+  }
+)

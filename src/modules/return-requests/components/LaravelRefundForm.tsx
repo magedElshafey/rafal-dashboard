@@ -1,6 +1,8 @@
+import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { laravelReturns, received, executable, type Preview, type Exclusions } from '../api/laravel-returns.service'
 import { useTranslation } from 'react-i18next'
+import { humanizeOrderValue, orderMoneyLabel } from '@/modules/orders/utils/order-presentation'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import type { PrepareReturnCommand, ReturnDetail } from '../api/laravel-returns.service'
@@ -15,22 +17,16 @@ export function LaravelRefundForm({
   allowed: boolean
   prepare: PrepareReturnCommand
 }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     [result, setResult] = useState<{ preview: Preview; body: Exclusions } | null>(null),
-    [error, setError] = useState(false),
+    [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
-  const allExcluded =
-    result &&
-    detail.items.length > 0 &&
-    detail.items.every((item) => {
-      const count = received(item)
-      return (
-        count !== null &&
-        count === (result.body.exclusions.find((line) => line.return_item_id === item.id)?.qty_excluded ?? 0)
-      )
-    })
+  const hasRefundableUnits = result?.preview.items.some((item) => item.refundable > 0)
+  const method = result?.preview.refund_method ?? ''
+  const methodLabel = t('orders.values.' + method, { defaultValue: humanizeOrderValue(method) })
+  const money = (amount: string, currency: string) => orderMoneyLabel(amount, currency, i18n.language)
   return (
     <section className="space-y-3">
       <form
@@ -45,7 +41,7 @@ export function LaravelRefundForm({
               reason = String(fields.get('r' + item.id) ?? '').trim()
             if (qty) {
               if (!reason || !Number.isSafeInteger(qty) || qty < 0 || qty > (received(item) ?? 0)) {
-                setError(true)
+                setError('returnRequests.laravel.previewError')
                 return
               }
               body.exclusions.push({ return_item_id: item.id, qty_excluded: qty, exclusion_reason: reason })
@@ -54,13 +50,18 @@ export function LaravelRefundForm({
           const controller = new AbortController()
           request.current = controller
           setBusy(true)
-          setError(false)
+          setError('')
           setResult(null)
           try {
             const preview = await laravelReturns.preview(country, detail.id, body, controller.signal)
             if (!controller.signal.aborted) setResult({ preview, body })
-          } catch {
-            if (!controller.signal.aborted) setError(true)
+          } catch (cause) {
+            if (!controller.signal.aborted)
+              setError(
+                axios.isAxiosError(cause) && cause.response?.status === 422
+                  ? 'returnRequests.laravel.previewError'
+                  : 'returnRequests.laravel.previewFailed'
+              )
           } finally {
             request.current = null
             if (!controller.signal.aborted) setBusy(false)
@@ -91,26 +92,46 @@ export function LaravelRefundForm({
           <Button type="submit">{t('returnRequests.refund.prepare')}</Button>
         </fieldset>
       </form>
-      {error && <p role="alert">{t('returnRequests.laravel.previewError')}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       {result && (
         <>
           <dl className="grid grid-cols-2 gap-2">
             {(['total', 'vat', 'fees', 'fees_vat', 'points'] as const).map((k) => (
               <div key={k}>
                 <dt>{t('returnRequests.laravel.' + k)}</dt>
-                <dd>{result.preview[k]}</dd>
+                <dd>{k === 'points' ? result.preview.points : money(result.preview[k], result.preview.currency)}</dd>
               </div>
             ))}
             <div>
               <dt>{t('returnRequests.refund.original_payment')}</dt>
-              <dd>{result.preview.refund_method.label}</dd>
+              <dd>{methodLabel}</dd>
             </div>
             <div>
               <dt>{t('returnRequests.laravel.manual')}</dt>
               <dd>{t('returnRequests.review.' + (result.preview.manual ? 'yes' : 'no'))}</dd>
             </div>
           </dl>
-          {allowed && !allExcluded && executable(result.preview) && Number(result.preview.total) > 0 && (
+          {result.preview.lines.length > 0 && (
+            <details>
+              <summary>{t('returnRequests.refund.quote')}</summary>
+              <ul>
+                {result.preview.lines.map((line) => (
+                  <li key={line.order_item_id}>
+                    {detail.items.find((item) => item.order_item_id === line.order_item_id)?.product_name ||
+                      t('returnRequests.review.line', { id: line.order_item_id })}
+                    {' · '}
+                    {line.units}
+                    {' · '}
+                    {money(line.amount, result.preview.currency)}
+                    {' · '}
+                    {t('returnRequests.laravel.vat')} {money(line.vat, result.preview.currency)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {result.preview.exceeds_cap && <p role="alert">{t('returnRequests.laravel.capExceeded')}</p>}
+          {allowed && hasRefundableUnits && executable(result.preview) && Number(result.preview.total) > 0 && (
             <form
               className="space-y-3"
               onSubmit={(e) => {
@@ -119,7 +140,7 @@ export function LaravelRefundForm({
                   reference = String(fields.get('reference') ?? '').trim(),
                   date = String(fields.get('date') ?? '')
                 if (result.preview.manual && !reference) {
-                  setError(true)
+                  setError('returnRequests.laravel.validation')
                   return
                 }
                 prepare(
@@ -133,13 +154,8 @@ export function LaravelRefundForm({
                     },
                   },
                   [
-                    result.preview.refund_method.label,
-                    [
-                      result.preview.total,
-                      typeof detail.order?.currency === 'string' ? detail.order.currency : detail.order?.currency?.code,
-                    ]
-                      .filter(Boolean)
-                      .join(' '),
+                    methodLabel,
+                    money(result.preview.total, result.preview.currency),
                     reference,
                     date,
                     result.preview.manual ? t('returnRequests.laravel.tap') : null,

@@ -136,7 +136,8 @@
       "pendingVerification": "Pending verification"
     },
     "paymentStatus": { "paid": "Paid", "pending": "Pending", "failed": "Failed" },
-    "values": { "guest": "Guest", "registered": "Registered", "system": "System", "admin": "Admin", "card": "Card" },
+    "values": {
+      "tabby": "Tabby", "tamara": "Tamara", "tap": "Tap", "guest": "Guest", "registered": "Registered", "system": "System", "admin": "Admin", "card": "Card" },
     "affiliate": {
       "title": "Affiliate attribution",
       "name": "Affiliate",
