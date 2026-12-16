@@ -327,6 +327,46 @@ describe('Documented review service subsets', () => {
     await expect(affiliatePayoutsService.show(1)).rejects.toThrow()
     expect(http.get).not.toHaveBeenCalled()
   })
+  it.each(['pending', 'paid', 'rejected'] as const)(
+    'normalizes a flat %s payout while retaining server metadata',
+    async (status) => {
+      http.get.mockResolvedValue(
+        ok({
+          id: payoutId,
+          status,
+          amount: '12.375',
+          currency: 'KWD',
+          affiliate_available_balance: '0.000',
+          warning: 'Synthetic warning',
+          unrelated: 'ignore',
+        })
+      )
+      const result = await affiliatePayoutsService.show(payoutId)
+      expect(result).toMatchObject({
+        payout: { id: payoutId, status, amount: '12.375', currency: 'KWD' },
+        affiliate_available_balance: '0.000',
+        warning: 'Synthetic warning',
+      })
+      expect(result.payout).not.toHaveProperty('unrelated')
+      expect(affiliatePayoutsService.isDecisionBlocked(payoutId)).toBe(status !== 'pending')
+      expect(http.post).not.toHaveBeenCalled()
+    }
+  )
+
+  it('rejects a flat payout with the wrong ID', async () => {
+    http.get.mockResolvedValue(ok({ id: payoutId + 1, status: 'pending' }))
+    await expect(affiliatePayoutsService.show(payoutId)).rejects.toThrow('Unexpected payout identity')
+  })
+
+  it('rejects invalid detail status and does not fall back from a malformed nested payout', async () => {
+    http.get
+      .mockResolvedValueOnce(ok({ id: payoutId, status: 'unknown' }))
+      .mockResolvedValueOnce(ok({ id: payoutId, status: 'pending', payout: {} }))
+    await expect(affiliatePayoutsService.show(payoutId)).rejects.toThrow()
+    await expect(affiliatePayoutsService.show(payoutId)).rejects.toThrow()
+    expect(http.post).not.toHaveBeenCalled()
+  })
+
   it('maps protected payout identity/IBAN and balance warning without financial calculations', async () => {
     http.get
       .mockResolvedValueOnce({
