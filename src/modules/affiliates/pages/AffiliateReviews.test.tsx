@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/config/i18'
+import { $http } from '@/utils/http'
+import { AxiosHeaders } from 'axios'
 import { affiliateApplicationsService, affiliatePayoutsService } from '../api/affiliate-review.service'
 import AffiliateApplicationsPage from './AffiliateApplicationsPage'
 import AffiliateApplicationDetailPage from './AffiliateApplicationDetailPage'
@@ -128,6 +130,21 @@ beforeEach(async () => {
 })
 afterEach(() => vi.restoreAllMocks())
 describe('Affiliate application and payout UI', () => {
+  it.each(['ar', 'en'])('opens a payout detail route with the flat API response in %s', async (language) => {
+    await i18n.changeLanguage(language)
+    vi.mocked(affiliatePayoutsService.show).mockRestore()
+    const get = vi.spyOn($http, 'get').mockResolvedValue({
+      data: { success: true, message: 'OK', data: { id: 1, status: 'pending', amount: '12.375', currency: 'KWD' } },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+    mount('/payouts/1')
+    expect(await screen.findByText('12.375 KWD')).toBeInTheDocument()
+    expect(screen.getByText(i18n.t('affiliates.reviewStatus.pending'))).toBeInTheDocument()
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: '/dashboard/affiliate-payouts/1' }))
+  })
   it('preserves English backend approval feedback in the Arabic dashboard', async () => {
     await i18n.changeLanguage('ar')
     vi.mocked(affiliateApplicationsService.approve).mockResolvedValue({

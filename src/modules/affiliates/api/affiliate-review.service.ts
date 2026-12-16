@@ -64,6 +64,30 @@ const payoutSchema = z.object({
   rejection_reason: z.string().nullish(),
 })
 const payoutIndex = successSchema.extend({ data: z.array(payoutSchema), meta: paginationSchema })
+const payoutDetailRecord = payoutSchema.partial().required({ id: true, status: true })
+const payoutDetailMetadata = z.object({
+  affiliate_available_balance: optionalMoney,
+  warning: z.string().nullish(),
+})
+const nestedPayoutDetail = payoutDetailMetadata.extend({ payout: payoutDetailRecord })
+const flatPayoutDetail = payoutDetailRecord
+  .merge(payoutDetailMetadata)
+  .transform(({ affiliate_available_balance, warning, ...payout }) => ({
+    payout,
+    affiliate_available_balance,
+    warning,
+  }))
+const payoutDetailResponse = successSchema.extend({
+  data: z.unknown().transform((data, context) => {
+    // If the server sends a wrapper, don't hide an invalid wrapped payout by falling back to flat fields.
+    const schema = typeof data === 'object' && data !== null && 'payout' in data ? nestedPayoutDetail : flatPayoutDetail
+    const parsed = schema.safeParse(data)
+    if (parsed.success) return parsed.data
+    for (const issue of parsed.error.issues) context.addIssue(issue)
+    return z.NEVER
+  }),
+})
+
 const silent = { suppressErrorNotification: true, suppressSuccessNotification: true }
 export type AffiliateApplication = z.infer<typeof applicationSchema>
 export type AffiliatePayout = z.infer<typeof payoutSchema>
@@ -184,15 +208,7 @@ export const affiliatePayoutsService = {
     if (!isAffiliatePayoutFeatureEnabled) throw new Error('Payout access is unavailable')
     assertAffiliateAccess('payouts')
     const response = await $http.get({ url: `/dashboard/affiliate-payouts/${id}`, signal, ...silent })
-    const result = successSchema
-      .extend({
-        data: z.object({
-          payout: payoutSchema.partial().required({ id: true, status: true }),
-          affiliate_available_balance: optionalMoney,
-          warning: z.string().nullish(),
-        }),
-      })
-      .parse(response.data).data
+    const result = payoutDetailResponse.parse(response.data).data
     if (result.payout.id !== id) throw new Error('Unexpected payout identity')
     if (result.payout.status !== 'pending') decisions.add(id)
     return result
