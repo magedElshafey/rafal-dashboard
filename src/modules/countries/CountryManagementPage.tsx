@@ -21,7 +21,7 @@ import { useAuth } from '@/store/auth'
 import { Routes } from '@/routes/routes'
 import { getApiErrorMessage } from '@/utils/error/api-error.helpers'
 import { laravelCountriesService as service, type CountryWrite, type LaravelCountry } from './laravel-countries.service'
-import { useDashboardCountryRecords } from './useDashboardCountryRecord'
+import { dashboardCountryRecordsKey, useDashboardCountryRecords } from './useDashboardCountryRecord'
 
 type FormValues = Omit<CountryWrite, 'vat_rate' | 'sort_order'> & { vat_rate: string; sort_order: string }
 const currencies = ['SAR', 'AED', 'KWD', 'BHD', 'OMR', 'QAR', 'JOD', 'EGP']
@@ -91,7 +91,7 @@ function CountryForm({ country, onSaved }: { country?: LaravelCountry; onSaved: 
     onSuccess: (saved) => {
       if (useAuth.getState().sessionVersion !== session) return
       client.setQueryData(['laravel-countries', 'detail', saved.id], saved)
-      void client.invalidateQueries({ queryKey: ['laravel-countries', 'list'] })
+      void client.invalidateQueries({ queryKey: dashboardCountryRecordsKey })
       void client.invalidateQueries({ queryKey: ['countries', 'directory'] })
       void client.invalidateQueries({ queryKey: ['countries', 'assignable'] })
       onSaved(saved)
@@ -332,10 +332,16 @@ function CountryDetail({ id }: { id: number }) {
         throw new Error('Country permission changed')
       return service.delete(id)
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       if (useAuth.getState().sessionVersion !== session) return
+      const list = { queryKey: dashboardCountryRecordsKey, exact: true }
+      await client.cancelQueries(list)
+      if (useAuth.getState().sessionVersion !== session) return
+      client.setQueryData<LaravelCountry[]>(dashboardCountryRecordsKey, (rows) =>
+        rows?.filter((country) => country.id !== id)
+      )
       client.removeQueries({ queryKey: ['laravel-countries', 'detail', id] })
-      void client.invalidateQueries({ queryKey: ['laravel-countries', 'list'] })
+      void client.invalidateQueries(list)
       void client.invalidateQueries({ queryKey: ['countries', 'directory'] })
       void client.invalidateQueries({ queryKey: ['countries', 'assignable'] })
       navigate(Routes.countries)

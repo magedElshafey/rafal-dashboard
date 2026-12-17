@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -7,6 +7,7 @@ import i18n from '@/config/i18'
 import { useAuth } from '@/store/auth'
 import { canManageCountries } from './country-management-access'
 import CountryManagementPage from './CountryManagementPage'
+import { dashboardCountryRecordsKey } from './useDashboardCountryRecord'
 import { laravelCountriesService as service, type LaravelCountry } from './laravel-countries.service'
 
 class ResizeObserverMock {
@@ -51,7 +52,7 @@ const ae: LaravelCountry = {
 
 function mount(path = '/dashboard/settings/countries', permissions = ['countries.view'], roles = ['Staff']) {
   useAuth.setState({ isAuthenticated: true, verifiedRoles: roles, effectivePermissions: permissions })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnMount: false } } })
   return {
     client,
     ...render(
@@ -144,4 +145,31 @@ it('offers delete only with countries.delete for a non-default country', async (
   await user.click(await screen.findByRole('button', { name: 'Delete country' }))
   await user.click(screen.getAllByRole('button', { name: 'Delete country' }).at(-1)!)
   await waitFor(() => expect(remove).toHaveBeenCalledWith(2))
+})
+
+it('removes the confirmed deletion from the cached list even when an older read finishes later', async () => {
+  vi.mocked(service.list).mockResolvedValueOnce([sa, ae])
+  vi.mocked(service.detail).mockResolvedValue(ae)
+  const remove = vi.spyOn(service, 'delete').mockResolvedValue()
+  const user = userEvent.setup()
+  const { client } = mount(undefined, ['countries.view', 'countries.delete'])
+  const row = await screen.findByRole('row', { name: new RegExp(ae.name.ar) })
+  await user.click(within(row).getByRole('button'))
+  await user.click(await screen.findByRole('button', { name: 'Delete country' }))
+
+  let finishRead!: (rows: LaravelCountry[]) => void
+  vi.mocked(service.list).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishRead = resolve
+      })
+  )
+  const staleRead = client.refetchQueries({ queryKey: dashboardCountryRecordsKey })
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete country' }))
+  expect(remove).toHaveBeenCalledWith(ae.id)
+  await screen.findByText(sa.name.ar)
+  finishRead([sa, ae])
+  await staleRead
+  expect(client.getQueryData(dashboardCountryRecordsKey)).toEqual([sa])
+  expect(screen.queryByText(ae.name.ar)).not.toBeInTheDocument()
 })
