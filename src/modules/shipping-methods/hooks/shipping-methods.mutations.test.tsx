@@ -15,6 +15,7 @@ const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
 
 const createPayload: ShippingMethodCreatePayload = {
+  freeWithFreeShippingProducts: false,
   code: 'standard',
   name: { ar: 'عادي', en: 'Standard' },
   etaLabel: { ar: '٣-٥ أيام عمل', en: '3-5 business days' },

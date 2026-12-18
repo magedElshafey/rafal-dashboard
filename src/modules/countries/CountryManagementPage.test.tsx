@@ -28,6 +28,9 @@ const sa: LaravelCountry = {
   default_locale: 'ar',
   vat_rate: 15,
   free_shipping_enabled: true,
+  cod_enabled: false,
+  cod_fee: '0.00',
+  cod_max_order_amount: null,
   free_shipping_threshold: '300.00',
   gift_wrap_enabled: true,
   gift_wrap_fee: '15.00',
@@ -110,6 +113,56 @@ it('allows Super Admin updates and deletes without explicit country permissions'
   await user.click(screen.getByRole('button', { name: 'Delete country' }))
   await user.click(screen.getAllByRole('button', { name: 'Delete country' }).at(-1)!)
   await waitFor(() => expect(remove).toHaveBeenCalledWith(2))
+})
+
+it('clears a persisted COD maximum while retaining the fee when COD is disabled', async () => {
+  const configured = { ...ae, cod_enabled: true, cod_fee: '10.00', cod_max_order_amount: '500.00' }
+  vi.mocked(service.detail).mockResolvedValue(configured)
+  const update = vi
+    .spyOn(service, 'update')
+    .mockResolvedValue({ ...configured, cod_enabled: false, cod_max_order_amount: null })
+  const user = userEvent.setup()
+  mount('/dashboard/settings/countries/2', ['countries.view', 'countries.update'])
+  expect(await screen.findByRole('checkbox', { name: 'Cash on delivery enabled' })).toBeChecked()
+  const maximum = screen.getByRole('textbox', { name: 'Maximum order amount for cash on delivery' })
+  expect(maximum).toHaveValue('500.00')
+  await user.click(screen.getByRole('checkbox', { name: 'Cash on delivery enabled' }))
+  await user.clear(maximum)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ cod_enabled: false, cod_fee: '10.00', cod_max_order_amount: null }),
+      configured
+    )
+  )
+})
+
+it('keeps unrelated country edits available without submitting unavailable COD configuration', async () => {
+  const { cod_enabled: _enabled, cod_fee: _fee, cod_max_order_amount: _maximum, ...withoutCod } = ae
+  vi.mocked(service.detail).mockResolvedValue(withoutCod)
+  const update = vi.spyOn(service, 'update').mockResolvedValue(withoutCod)
+  const user = userEvent.setup()
+  mount('/dashboard/settings/countries/2', ['countries.view', 'countries.update'])
+  expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('dashboard.countryManagement.codUnavailable'))
+  expect(screen.queryByRole('checkbox', { name: 'Cash on delivery enabled' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('checkbox', { name: 'Free shipping enabled' }))
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+  const payload = vi.mocked(update).mock.calls[0][1]
+  expect(payload.free_shipping_enabled).toBe(false)
+  expect(payload).not.toHaveProperty('cod_enabled')
+  expect(payload).not.toHaveProperty('cod_fee')
+  expect(payload).not.toHaveProperty('cod_max_order_amount')
+})
+
+it.each(['en', 'ar'])('provides localized COD labels and monetary help in %s', async (language) => {
+  await i18n.changeLanguage(language)
+  vi.mocked(service.detail).mockResolvedValue(ae)
+  mount('/dashboard/settings/countries/2', ['countries.view', 'countries.update'])
+  expect(await screen.findByRole('textbox', { name: i18n.t('dashboard.countryManagement.codFee') })).toBeInTheDocument()
+  expect(screen.getByText(i18n.t('dashboard.countryManagement.codFeeHelp'))).toBeInTheDocument()
+  expect(screen.getByText(i18n.t('dashboard.countryManagement.codMaximumHelp'))).toBeInTheDocument()
 })
 
 it('lists Laravel countries and only offers create with countries.create', async () => {

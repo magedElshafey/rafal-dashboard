@@ -25,6 +25,9 @@ export function createEmptyProductVariant(): ProductCreateVariantFormValues {
 export function createEmptyProductCreateFormValues(): ProductCreateFormValues {
   return {
     // RAF-722 business default: new products are eligible unless explicitly excluded.
+    isBestSeller: false,
+    isLimitedOffer: false,
+    isFreeShipping: false,
     earnsLoyaltyPoints: true,
     categoryId: null,
     sku: '',
@@ -54,6 +57,9 @@ export function buildProductCreatePayload(values: ProductCreateFormValues): Prod
 
   return {
     prices: values.prices ?? [],
+    isBestSeller: values.isBestSeller,
+    isLimitedOffer: values.isLimitedOffer,
+    isFreeShipping: values.isFreeShipping,
     earnsLoyaltyPoints: values.earnsLoyaltyPoints,
     categoryId: values.categoryId,
     sku: values.sku.trim(),

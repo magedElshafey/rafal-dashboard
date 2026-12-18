@@ -42,6 +42,7 @@ export function serializeCityUpdate(payload: CityUpdatePayload) {
   if (payload.nameAr !== undefined) body.set('name[ar]', payload.nameAr.trim())
   if (payload.nameEn !== undefined) body.set('name[en]', payload.nameEn.trim())
   if (payload.isActive !== undefined) body.set('is_active', payload.isActive ? '1' : '0')
+  if (payload.codEnabled !== undefined) body.set('cod_enabled', payload.codEnabled ? '1' : '0')
   if (payload.sortOrder !== undefined && payload.sortOrder !== null) body.set('sort_order', String(payload.sortOrder))
   if (payload.center !== undefined) {
     if (!Number.isFinite(payload.center.lat) || !Number.isFinite(payload.center.lng)) {
@@ -74,6 +75,7 @@ function normalizeCity(city: City): City {
     boundary: city.boundary?.map((point) => ({ ...point })) ?? null,
     center: city.center ? { ...city.center } : null,
     is_active: city.is_active,
+    cod_enabled: city.cod_enabled ?? true,
     sort_order: city.sort_order,
     created_at: city.created_at,
     updated_at: city.updated_at,

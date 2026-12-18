@@ -33,6 +33,9 @@ HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()
 
 const product: ProductDetail = {
+  isBestSeller: false,
+  isLimitedOffer: false,
+  isFreeShipping: false,
   id: 7,
   categoryId: 1,
   sku: 'PRODUCT',

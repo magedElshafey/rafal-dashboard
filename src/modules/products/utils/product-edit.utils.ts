@@ -8,6 +8,9 @@ import { productPricesToForm } from './product-pricing'
 export function productDetailToFormValues(product: ProductDetail): ProductFormValues {
   return {
     prices: productPricesToForm(product.prices ?? []),
+    isBestSeller: product.isBestSeller,
+    isLimitedOffer: product.isLimitedOffer,
+    isFreeShipping: product.isFreeShipping,
     // Unknown read values are not editable or submitted; this is only a form placeholder.
     earnsLoyaltyPoints: product.earnsLoyaltyPoints === true,
     categoryId: product.categoryId,
@@ -34,6 +37,9 @@ export function buildProductUpdatePayload(
   dirty: Partial<Readonly<FieldNamesMarkedBoolean<ProductFormValues>>>
 ): ProductUpdatePayload {
   const payload: ProductUpdatePayload = {}
+  if (dirty.isBestSeller) payload.isBestSeller = values.isBestSeller
+  if (dirty.isLimitedOffer) payload.isLimitedOffer = values.isLimitedOffer
+  if (dirty.isFreeShipping) payload.isFreeShipping = values.isFreeShipping
   if (dirty.earnsLoyaltyPoints) payload.earnsLoyaltyPoints = values.earnsLoyaltyPoints
   if (dirty.categoryId && values.categoryId !== null) payload.categoryId = values.categoryId
   if (dirty.sku) payload.sku = values.sku.trim()

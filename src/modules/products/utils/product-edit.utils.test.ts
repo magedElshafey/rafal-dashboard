@@ -4,6 +4,9 @@ import type { ProductDetail, ProductFormValues } from '@/modules/products/types/
 import { buildProductUpdatePayload, productDetailToFormValues } from './product-edit.utils'
 
 const detail: ProductDetail = {
+  isBestSeller: false,
+  isLimitedOffer: false,
+  isFreeShipping: false,
   id: 5,
   categoryId: 2,
   sku: 'SKU',

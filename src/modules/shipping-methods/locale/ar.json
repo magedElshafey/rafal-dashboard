@@ -41,6 +41,7 @@
       "price": "السعر",
       "isPickup": "استلام من الفرع",
       "isActive": "نشط",
+      "freeWithFreeShippingProducts": "مجاني مع منتجات الشحن المجاني",
       "sortOrder": "ترتيب العرض",
       "type": "النوع",
       "status": "الحالة"

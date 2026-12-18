@@ -43,6 +43,9 @@ function mockIndex(product: RawProductListItem, meta = { current_page: 2, last_p
 }
 
 const createPayload = (overrides: Partial<ProductCreatePayload> = {}): ProductCreatePayload => ({
+  isBestSeller: false,
+  isLimitedOffer: false,
+  isFreeShipping: false,
   earnsLoyaltyPoints: true,
   categoryId: 4,
   sku: ' RFL-CREATE-001 ',
@@ -65,6 +68,14 @@ const createPayload = (overrides: Partial<ProductCreatePayload> = {}): ProductCr
   images: [],
   variants: [],
   ...overrides,
+})
+
+it('serializes product badge flags independently for partial updates', () => {
+  expect(serializeProductUpdate({ isBestSeller: false, isLimitedOffer: true, isFreeShipping: false })).toMatchObject({
+    is_best_seller: 0,
+    is_limited_offer: 1,
+    is_free_shipping: 0,
+  })
 })
 
 const rawDetail = (overrides: Partial<RawProductDetail> = {}): RawProductDetail => ({
@@ -600,6 +611,9 @@ describe('products service', () => {
       ['personalization_languages[]', 'en'],
       ['max_cart_item_quantity', '8'],
       ['is_new_arrival', '0'],
+      ['is_best_seller', '0'],
+      ['is_limited_offer', '0'],
+      ['is_free_shipping', '0'],
       ['is_active', '1'],
       ['sort_order', '-2'],
       ['images[]', firstImage],

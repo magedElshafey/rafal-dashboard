@@ -85,6 +85,7 @@ describe('Cities HTTP transport', () => {
       ],
       center: { lat: 24.75, lng: 46.7 },
       isActive: true,
+      codEnabled: true,
       sortOrder: 1,
     }
 

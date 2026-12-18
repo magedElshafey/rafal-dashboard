@@ -87,6 +87,9 @@ export type ProductsFilters = {
 export type PersonalizationLanguage = 'ar' | 'en'
 
 export type ProductFormValues = {
+  isBestSeller: boolean
+  isLimitedOffer: boolean
+  isFreeShipping: boolean
   prices?: ProductPriceRow[]
   earnsLoyaltyPoints: boolean
   categoryId: number | null
@@ -126,6 +129,9 @@ export type ProductCreateFormValues = ProductFormValues & {
 }
 
 export type RawProductDetail = {
+  is_best_seller?: boolean | 0 | 1 | '0' | '1'
+  is_limited_offer?: boolean | 0 | 1 | '0' | '1'
+  is_free_shipping?: boolean | 0 | 1 | '0' | '1'
   prices?: Array<
     ProductPriceRow & {
       country_code?: string
@@ -162,6 +168,9 @@ export type RawProductDetail = {
 }
 
 export type ProductDetail = {
+  isBestSeller: boolean
+  isLimitedOffer: boolean
+  isFreeShipping: boolean
   prices?: ProductPriceRow[]
   earnsLoyaltyPoints?: boolean | null
   id: number
@@ -195,6 +204,9 @@ export type RawProductDetailResponse = { success: boolean; message: string; data
 export type ProductDeleteResponse = { success: boolean; message: string }
 
 export type ProductUpdatePayload = Partial<{
+  isBestSeller: boolean
+  isLimitedOffer: boolean
+  isFreeShipping: boolean
   prices: ProductPriceRow[]
   earnsLoyaltyPoints: boolean
   categoryId: number
@@ -216,6 +228,9 @@ export type ProductUpdatePayload = Partial<{
 }>
 
 export type ProductCreatePayload = {
+  isBestSeller: boolean
+  isLimitedOffer: boolean
+  isFreeShipping: boolean
   prices?: ProductPriceRow[]
   earnsLoyaltyPoints: boolean
   categoryId: number

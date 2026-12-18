@@ -6,6 +6,7 @@ const base = {
   regionId: 1,
   name: { ar: ' الدرعية ', en: ' Diriyah ' },
   isActive: true,
+  codEnabled: true,
   sortOrder: null,
   boundary: [
     { lat: 24.6, lng: 46.5 },
@@ -58,6 +59,8 @@ describe('cities service serialization', () => {
     [{ nameEn: ' Diriyah New ' }, [['name[en]', 'Diriyah New']]],
     [{ isActive: true }, [['is_active', '1']]],
     [{ isActive: false }, [['is_active', '0']]],
+    [{ codEnabled: true }, [['cod_enabled', '1']]],
+    [{ codEnabled: false }, [['cod_enabled', '0']]],
     [{ sortOrder: 0 }, [['sort_order', '0']]],
     [{ sortOrder: -1 }, [['sort_order', '-1']]],
   ] as const)('serializes one changed scalar field without unrelated multipart entries', (payload, entries) => {

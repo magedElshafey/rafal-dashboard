@@ -35,6 +35,9 @@ const validVariant = () => ({
 })
 
 const validValues = (overrides: Partial<ProductCreateFormValues> = {}): ProductCreateFormValues => ({
+  isBestSeller: false,
+  isLimitedOffer: false,
+  isFreeShipping: false,
   earnsLoyaltyPoints: true,
   categoryId: 1,
   sku: 'RFL-1',

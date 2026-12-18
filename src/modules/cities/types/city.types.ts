@@ -15,6 +15,7 @@ export type City = {
   boundary: Coordinate[] | null
   center: Coordinate | null
   is_active: boolean
+  cod_enabled?: boolean
   sort_order: number
   created_at: string
   updated_at: string
@@ -24,12 +25,13 @@ export type CityFormValues = {
   regionId: number | null
   name: LocalizedName
   isActive: boolean
+  codEnabled: boolean
   sortOrder: number | null
   boundary: Coordinate[]
   center: Coordinate | null
 }
 
-export type CityPayload = CityFormValues
+export type CityPayload = Omit<CityFormValues, 'codEnabled'> & { codEnabled?: boolean }
 
 export type CityCreateRequest = {
   region_id: number
@@ -46,6 +48,7 @@ export type CityUpdatePayload = {
   nameEn?: string
   sortOrder?: number | null
   isActive?: boolean
+  codEnabled?: boolean
   center?: Coordinate
   boundary?: Coordinate[]
 }

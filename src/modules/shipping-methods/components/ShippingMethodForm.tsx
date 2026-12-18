@@ -21,6 +21,7 @@ export const EMPTY_SHIPPING_METHOD_FORM_VALUES: ShippingMethodFormValues = {
   etaLabel: { ar: '', en: '' },
   price: '0',
   isPickup: false,
+  freeWithFreeShippingProducts: false,
   isActive: true,
   sortOrder: null,
 }
@@ -259,6 +260,11 @@ export function ShippingMethodForm({
           />
           <div className="pt-8">
             <FormCheckbox name="isActive" label={t('shippingMethods.fields.isActive')} disabled={isSubmitting} />
+            <FormCheckbox
+              name="freeWithFreeShippingProducts"
+              label={t('shippingMethods.fields.freeWithFreeShippingProducts')}
+              disabled={isSubmitting}
+            />
           </div>
         </div>
       </section>

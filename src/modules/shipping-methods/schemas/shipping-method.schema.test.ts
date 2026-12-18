@@ -19,6 +19,7 @@ const valid: ShippingMethodFormValues = {
   etaLabel: { ar: '٣-٥ أيام عمل', en: '3-5 business days' },
   price: 25,
   isPickup: false,
+  freeWithFreeShippingProducts: false,
   isActive: true,
   sortOrder: 0,
 }

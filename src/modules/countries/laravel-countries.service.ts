@@ -22,6 +22,9 @@ const fields = z.object({
   default_locale: z.enum(['ar', 'en']),
   vat_rate: z.number().min(0).max(100),
   free_shipping_enabled: z.boolean(),
+  cod_enabled: z.boolean().optional(),
+  cod_fee: money.optional(),
+  cod_max_order_amount: money.nullable().optional(),
   free_shipping_threshold: money.nullable(),
   gift_wrap_enabled: z.boolean(),
   gift_wrap_fee: money.nullable(),
@@ -55,8 +58,14 @@ export function validateCountryWrite(input: CountryWrite, original?: LaravelCoun
   if (original?.is_default && !value.is_active) throw new Error('Default country cannot be deactivated')
   if (value.is_default && !value.is_active) throw new Error('Default country must be active')
   const decimals = currencyDecimals[value.currency_code]
-  for (const amount of [value.free_shipping_threshold, value.gift_wrap_fee, value.affiliate_min_payout]) {
-    if (amount !== null && (amount.split('.')[1]?.length ?? 0) > decimals) {
+  for (const amount of [
+    value.free_shipping_threshold,
+    value.gift_wrap_fee,
+    value.affiliate_min_payout,
+    value.cod_fee,
+    value.cod_max_order_amount,
+  ]) {
+    if (amount != null && (amount.split('.')[1]?.length ?? 0) > decimals) {
       throw new Error('Amount has too many currency decimals')
     }
   }
@@ -69,7 +78,8 @@ const path = (id: number) => `${root}/${z.number().int().positive().parse(id)}`
 export const laravelCountriesService = {
   async list(signal?: AbortSignal) {
     const response = await $http.get<{ success: boolean; data: CountryRead[] }>({ ...options, url: root, signal })
-    if (response.data.success !== true || !Array.isArray(response.data.data)) throw new Error('Country list unavailable')
+    if (response.data.success !== true || !Array.isArray(response.data.data))
+      throw new Error('Country list unavailable')
     return response.data.data.map(mapCountry)
   },
   async detail(id: number, signal?: AbortSignal) {
@@ -80,12 +90,26 @@ export const laravelCountriesService = {
     return country
   },
   async create(input: CountryWrite) {
-    const response = await $http.post<{ success: boolean; data: CountryRead }>({ ...options, url: root, data: validateCountryWrite(input) })
+    const {
+      cod_enabled: _codEnabled,
+      cod_fee: _codFee,
+      cod_max_order_amount: _codMaximum,
+      ...createFields
+    } = validateCountryWrite(input)
+    const response = await $http.post<{ success: boolean; data: CountryRead }>({
+      ...options,
+      url: root,
+      data: createFields,
+    })
     if (response.data.success !== true || !response.data.data) throw new Error('Country unavailable')
     return mapCountry(response.data.data)
   },
   async update(id: number, input: CountryWrite, original: LaravelCountry) {
-    const response = await $http.put<{ success: boolean; data: CountryRead }>({ ...options, url: path(id), data: validateCountryWrite(input, original) })
+    const response = await $http.put<{ success: boolean; data: CountryRead }>({
+      ...options,
+      url: path(id),
+      data: validateCountryWrite(input, original),
+    })
     if (response.data.success !== true || !response.data.data) throw new Error('Country unavailable')
     const country = mapCountry(response.data.data)
     if (country.id !== id) throw new Error('Country identity mismatch')

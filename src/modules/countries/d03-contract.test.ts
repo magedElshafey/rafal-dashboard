@@ -154,6 +154,7 @@ it('preserves KWD money strings, separates percentages and requires a new shippi
     etaLabel: coupon.name,
     price: '1.250',
     isPickup: false,
+    freeWithFreeShippingProducts: false,
     isActive: true,
     sortOrder: 0,
   }

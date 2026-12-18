@@ -18,6 +18,7 @@ export type ShippingMethod = {
   etaLabel: LocalizedName
   price: string | number
   isPickup: boolean
+  freeWithFreeShippingProducts: boolean
   isActive: boolean
   sortOrder: number
   createdAt: string
@@ -31,6 +32,7 @@ export type ShippingMethodFormValues = {
   etaLabel: LocalizedName
   price: string | number
   isPickup: boolean
+  freeWithFreeShippingProducts: boolean
   isActive: boolean
   sortOrder: number | null
 }
@@ -46,6 +48,7 @@ export type ShippingMethodUpdatePayload = {
   etaLabelEn?: string
   price?: string | number
   isPickup?: boolean
+  freeWithFreeShippingProducts?: boolean
   isActive?: boolean
   sortOrder?: number
 }
@@ -59,6 +62,7 @@ export type RawShippingMethod = {
   eta_label: LocalizedName
   price: string
   is_pickup: boolean
+  free_with_free_shipping_products?: boolean
   is_active: boolean
   sort_order: number
   created_at: string

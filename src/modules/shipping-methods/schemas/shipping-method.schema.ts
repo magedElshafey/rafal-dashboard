@@ -31,6 +31,7 @@ export function createShippingMethodSchema(mode: 'create' | 'edit', messages: Sh
         return !this.parent.isPickup || Number(value) === 0
       }),
     isPickup: yup.boolean().defined(),
+    freeWithFreeShippingProducts: yup.boolean().defined(),
     isActive: yup.boolean().defined(),
     sortOrder: yup
       .number()

@@ -141,6 +141,24 @@ export function ProductFormSections({
           />
         </div>
       </ProductFormSection>
+      <ProductFormSection
+        title={t('products.create.sections.badges.title')}
+        description={t('products.create.sections.badges.description')}
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FormCheckbox name="isBestSeller" label={t('products.create.fields.isBestSeller')} disabled={isSubmitting} />
+          <FormCheckbox
+            name="isLimitedOffer"
+            label={t('products.create.fields.isLimitedOffer')}
+            disabled={isSubmitting}
+          />
+          <FormCheckbox
+            name="isFreeShipping"
+            label={t('products.create.fields.isFreeShipping')}
+            disabled={isSubmitting}
+          />
+        </div>
+      </ProductFormSection>
 
       <ProductFormSection
         title={t('products.create.sections.description.title')}

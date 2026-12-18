@@ -49,11 +49,13 @@ let shippingMethods: ShippingMethod[] = []
 function toShippingMethod(raw: RawShippingMethod): ShippingMethod {
   return {
     id: raw.id,
+    ...(raw.country_id !== undefined ? { countryId: raw.country_id } : {}),
     code: raw.code,
     name: { ...raw.name },
     etaLabel: { ...raw.eta_label },
     price: Number(raw.price),
     isPickup: raw.is_pickup,
+    freeWithFreeShippingProducts: raw.free_with_free_shipping_products ?? false,
     isActive: raw.is_active,
     sortOrder: raw.sort_order,
     createdAt: raw.created_at,
@@ -90,6 +92,7 @@ function installServiceFixtures() {
   vi.spyOn(shippingMethodsService, 'create').mockImplementation(async (payload: ShippingMethodCreatePayload) => {
     const now = '2026-09-28T00:00:00Z'
     const created: ShippingMethod = {
+      freeWithFreeShippingProducts: payload.freeWithFreeShippingProducts ?? false,
       id: Math.max(0, ...shippingMethods.map((method) => method.id)) + 1,
       code: payload.code,
       name: { ...payload.name },
@@ -121,6 +124,7 @@ function installServiceFixtures() {
       },
       price: payload.price ?? current.price,
       isPickup: payload.isPickup ?? current.isPickup,
+      freeWithFreeShippingProducts: payload.freeWithFreeShippingProducts ?? current.freeWithFreeShippingProducts,
       isActive: payload.isActive ?? current.isActive,
       sortOrder: payload.sortOrder ?? current.sortOrder,
     }
@@ -291,6 +295,7 @@ describe('ShippingMethodsPage', () => {
         etaLabel: { ar: '٣-٥ أيام عمل', en: '3-5 business days' },
         price: '30.5',
         isPickup: false,
+        freeWithFreeShippingProducts: false,
         isActive: true,
         sortOrder: -1,
       })
@@ -367,6 +372,42 @@ describe('ShippingMethodsPage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Update' }))
     await waitFor(() => expect(update).toHaveBeenCalledWith(1, { etaLabelEn: '2-4 business days' }))
+  })
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])('updates only free-shipping eligibility from %s to %s', async (persisted, next) => {
+    seedShippingMethods([rawMethod(1, { country_id: 1, free_with_free_shipping_products: persisted })])
+    const update = vi.spyOn(shippingMethodsService, 'update')
+    const user = userEvent.setup()
+    renderPage()
+    await openAction(user, 'Method 1', 'Edit')
+    const eligibility = screen.getByRole('checkbox', { name: 'Free with free-shipping products' })
+    if (persisted) expect(eligibility).toBeChecked()
+    else expect(eligibility).not.toBeChecked()
+    await user.click(eligibility)
+    if (next) expect(eligibility).toBeChecked()
+    else expect(eligibility).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(1, { freeWithFreeShippingProducts: next }))
+  })
+
+  it.each(['en', 'ar'])('labels shipping eligibility accessibly in %s', async (language) => {
+    await i18n.changeLanguage(language)
+    seedShippingMethods([rawMethod(1, { country_id: 1 })])
+    const user = userEvent.setup()
+    renderPage()
+    const name = language === 'ar' ? rawMethod(1).name.ar : 'Method 1'
+    await user.click(
+      (await screen.findAllByRole('button', { name: i18n.t('shippingMethods.actions.forMethod', { name }) }))[0]
+    )
+    await user.click(
+      await screen.findByRole('menuitem', { name: i18n.t('shippingMethods.actions.editNamed', { name }) })
+    )
+    expect(
+      screen.getByRole('checkbox', { name: i18n.t('shippingMethods.fields.freeWithFreeShippingProducts') })
+    ).toBeInTheDocument()
   })
 
   it('prevents Edit from clearing an existing Sort Order', async () => {

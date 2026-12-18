@@ -36,6 +36,7 @@ describe('useCreateCity cache ownership', () => {
         regionId: 1,
         name: { ar: 'الدرعية', en: 'Diriyah' },
         isActive: true,
+        codEnabled: true,
         sortOrder: null,
         boundary: [
           { lat: 24.6, lng: 46.5 },

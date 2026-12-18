@@ -35,6 +35,7 @@ export function serializeShippingMethodCreate(payload: ShippingMethodCreatePaylo
   body.set('eta_label[ar]', payload.etaLabel.ar.trim())
   body.set('eta_label[en]', payload.etaLabel.en.trim())
   body.set('is_pickup', String(toApiBoolean(payload.isPickup)))
+  body.set('free_with_free_shipping_products', String(toApiBoolean(payload.freeWithFreeShippingProducts)))
   body.set('price', String(payload.price))
   if (payload.sortOrder !== null) body.set('sort_order', String(payload.sortOrder))
   body.set('is_active', String(toApiBoolean(payload.isActive)))
@@ -55,6 +56,8 @@ export function serializeShippingMethodUpdate(payload: ShippingMethodUpdatePaylo
   if (payload.etaLabelAr !== undefined) body.set('eta_label[ar]', payload.etaLabelAr.trim())
   if (payload.etaLabelEn !== undefined) body.set('eta_label[en]', payload.etaLabelEn.trim())
   if (payload.isPickup !== undefined) body.set('is_pickup', String(toApiBoolean(payload.isPickup)))
+  if (payload.freeWithFreeShippingProducts !== undefined)
+    body.set('free_with_free_shipping_products', String(toApiBoolean(payload.freeWithFreeShippingProducts)))
   if (payload.price !== undefined) body.set('price', String(payload.price))
   if (payload.sortOrder !== undefined) body.set('sort_order', String(payload.sortOrder))
   if (payload.isActive !== undefined) body.set('is_active', String(toApiBoolean(payload.isActive)))
@@ -73,6 +76,7 @@ export function normalizeShippingMethod(raw: RawShippingMethod): ShippingMethod 
     etaLabel: { ...raw.eta_label },
     price: String(raw.price),
     isPickup: raw.is_pickup,
+    freeWithFreeShippingProducts: raw.free_with_free_shipping_products ?? false,
     isActive: raw.is_active,
     sortOrder: raw.sort_order,
     createdAt: raw.created_at,

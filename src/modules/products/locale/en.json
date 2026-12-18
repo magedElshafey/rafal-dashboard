@@ -146,6 +146,9 @@
         "images": "Product Images",
         "maxCartItemQuantity": "Maximum Cart Item Quantity",
         "isNewArrival": "New Arrival",
+        "isBestSeller": "Best Seller",
+        "isLimitedOffer": "Limited Offer",
+        "isFreeShipping": "Free Shipping",
         "isActive": "Active",
         "sortOrder": "Sort Order"
       },
@@ -177,6 +180,10 @@
         "images": {
           "title": "Product Images",
           "description": "Upload at least one product image, up to 5 MB each."
+        },
+        "badges": {
+          "title": "Product Badges",
+          "description": "Choose the badges shown for this product."
         },
         "settings": {
           "title": "Product Settings",

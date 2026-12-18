@@ -59,6 +59,9 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
   }
   body.set('max_cart_item_quantity', String(payload.maxCartItemQuantity))
   body.set('is_new_arrival', String(toApiBoolean(payload.isNewArrival)))
+  body.set('is_best_seller', String(toApiBoolean(payload.isBestSeller)))
+  body.set('is_limited_offer', String(toApiBoolean(payload.isLimitedOffer)))
+  body.set('is_free_shipping', String(toApiBoolean(payload.isFreeShipping)))
   body.set('is_active', String(toApiBoolean(payload.isActive)))
   body.set('sort_order', String(payload.sortOrder))
   payload.images.forEach((image) => body.append('images[]', image))
@@ -171,6 +174,9 @@ export function normalizeProductDetail(raw: RawProductDetail): ProductDetail {
       : [],
     maxCartItemQuantity: nullableFiniteNumber(raw.max_cart_item_quantity ?? null, 'maximum cart item quantity'),
     isNewArrival: apiBoolean(raw.is_new_arrival, 'new arrival flag'),
+    isBestSeller: apiBoolean(raw.is_best_seller ?? false, 'best seller flag'),
+    isLimitedOffer: apiBoolean(raw.is_limited_offer ?? false, 'limited offer flag'),
+    isFreeShipping: apiBoolean(raw.is_free_shipping ?? false, 'free shipping flag'),
     isActive: apiBoolean(raw.is_active, 'active flag'),
     sortOrder: finiteNumber(raw.sort_order, 'sort order'),
     simulatedViewersCount: nullableFiniteNumber(raw.simulated_viewers_count ?? null, 'simulated viewers count'),
@@ -227,6 +233,9 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
       : {}),
     ...(payload.maxCartItemQuantity !== undefined ? { max_cart_item_quantity: payload.maxCartItemQuantity } : {}),
     ...(payload.isNewArrival !== undefined ? { is_new_arrival: toApiBoolean(payload.isNewArrival) } : {}),
+    ...(payload.isBestSeller !== undefined ? { is_best_seller: toApiBoolean(payload.isBestSeller) } : {}),
+    ...(payload.isLimitedOffer !== undefined ? { is_limited_offer: toApiBoolean(payload.isLimitedOffer) } : {}),
+    ...(payload.isFreeShipping !== undefined ? { is_free_shipping: toApiBoolean(payload.isFreeShipping) } : {}),
     ...(payload.isActive !== undefined ? { is_active: toApiBoolean(payload.isActive) } : {}),
     ...(payload.sortOrder !== undefined ? { sort_order: payload.sortOrder } : {}),
   }
@@ -254,6 +263,9 @@ export function serializeProductUpdate(payload: ProductUpdatePayload) {
   }
   appendPartial(body, 'max_cart_item_quantity', payload.maxCartItemQuantity)
   if (payload.isNewArrival !== undefined) body.set('is_new_arrival', String(toApiBoolean(payload.isNewArrival)))
+  if (payload.isBestSeller !== undefined) body.set('is_best_seller', String(toApiBoolean(payload.isBestSeller)))
+  if (payload.isLimitedOffer !== undefined) body.set('is_limited_offer', String(toApiBoolean(payload.isLimitedOffer)))
+  if (payload.isFreeShipping !== undefined) body.set('is_free_shipping', String(toApiBoolean(payload.isFreeShipping)))
   if (payload.isActive !== undefined) body.set('is_active', String(toApiBoolean(payload.isActive)))
   appendPartial(body, 'sort_order', payload.sortOrder)
   payload.images?.forEach((image) => body.append('images[]', image))

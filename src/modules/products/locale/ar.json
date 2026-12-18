@@ -154,6 +154,9 @@
         "images": "صور المنتج",
         "maxCartItemQuantity": "الحد الأقصى لكمية المنتج في السلة",
         "isNewArrival": "وصل حديثًا",
+        "isBestSeller": "الأكثر مبيعًا",
+        "isLimitedOffer": "عرض محدود",
+        "isFreeShipping": "شحن مجاني",
         "isActive": "نشط",
         "sortOrder": "ترتيب العرض"
       },
@@ -185,6 +188,10 @@
         "images": {
           "title": "صور المنتج",
           "description": "ارفع صورة واحدة على الأقل للمنتج بحجم أقصى 5 ميجابايت لكل صورة."
+        },
+        "badges": {
+          "title": "شارات المنتج",
+          "description": "اختر الشارات المعروضة لهذا المنتج."
         },
         "settings": {
           "title": "إعدادات المنتج",

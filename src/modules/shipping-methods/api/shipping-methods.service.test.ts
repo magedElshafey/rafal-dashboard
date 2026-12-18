@@ -51,6 +51,7 @@ describe('shippingMethodsService', () => {
       etaLabel: rawMethod.eta_label,
       price: '25.00',
       isPickup: false,
+      freeWithFreeShippingProducts: false,
       isActive: true,
       sortOrder: -1,
       createdAt: rawMethod.created_at,
@@ -86,6 +87,7 @@ describe('shippingMethodsService', () => {
     const body = serializeShippingMethodCreate({
       countryId: 1,
       code: ' standard ',
+      freeWithFreeShippingProducts: false,
       name: { ar: ' شحن عادي ', en: ' Standard Shipping ' },
       etaLabel: rawMethod.eta_label,
       price: 25.5,
@@ -101,6 +103,7 @@ describe('shippingMethodsService', () => {
       ['eta_label[ar]', '٣-٥ أيام عمل'],
       ['eta_label[en]', '3-5 business days'],
       ['is_pickup', '0'],
+      ['free_with_free_shipping_products', '0'],
       ['price', '25.5'],
       ['sort_order', '0'],
       ['is_active', '1'],
@@ -117,6 +120,8 @@ describe('shippingMethodsService', () => {
     [{ etaLabelEn: ' 3-5 business days ' }, [['eta_label[en]', '3-5 business days']]],
     [{ price: 12.5 }, [['price', '12.5']]],
     [{ isActive: false }, [['is_active', '0']]],
+    [{ freeWithFreeShippingProducts: true }, [['free_with_free_shipping_products', '1']]],
+    [{ freeWithFreeShippingProducts: false }, [['free_with_free_shipping_products', '0']]],
     [{ sortOrder: -2 }, [['sort_order', '-2']]],
     [{ isPickup: false }, [['is_pickup', '0']]],
   ] as const)('serializes only the supplied partial field', (payload, expected) => {
@@ -135,6 +140,7 @@ describe('shippingMethodsService', () => {
       serializeShippingMethodCreate({
         countryId: 1,
         code: 'pickup',
+        freeWithFreeShippingProducts: false,
         name: { ar: 'استلام', en: 'Pickup' },
         etaLabel: { ar: 'جاهز للاستلام', en: 'Ready for pickup' },
         price: 5,
@@ -153,6 +159,7 @@ describe('shippingMethodsService', () => {
       countryId: 1,
       code: 'standard',
       name: rawMethod.name,
+      freeWithFreeShippingProducts: false,
       etaLabel: rawMethod.eta_label,
       price: 25,
       isPickup: false,

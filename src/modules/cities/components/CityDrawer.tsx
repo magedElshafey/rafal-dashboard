@@ -24,18 +24,21 @@ export function toCityFormValues(city: City): CityFormValues {
     name: { ...city.name },
     sortOrder: city.sort_order,
     isActive: city.is_active,
+    codEnabled: city.cod_enabled ?? true,
     boundary: openBoundaryRing(city.boundary),
     center: city.center ? { ...city.center } : null,
   }
 }
 
-function toCityUpdatePayload(values: CityFormValues, methods: UseFormReturn<CityFormValues>): CityUpdatePayload {
+function toCityUpdatePayload(values: CityPayload, methods: UseFormReturn<CityFormValues>): CityUpdatePayload {
   const payload: CityUpdatePayload = {}
   if (methods.getFieldState('regionId').isDirty && values.regionId !== null) payload.regionId = values.regionId
   if (methods.getFieldState('name.ar').isDirty) payload.nameAr = values.name.ar
   if (methods.getFieldState('name.en').isDirty) payload.nameEn = values.name.en
   if (methods.getFieldState('sortOrder').isDirty) payload.sortOrder = values.sortOrder
   if (methods.getFieldState('isActive').isDirty) payload.isActive = values.isActive
+  if (methods.getFieldState('codEnabled').isDirty && values.codEnabled !== undefined)
+    payload.codEnabled = values.codEnabled
   if (methods.getFieldState('center').isDirty && values.center) payload.center = { ...values.center }
   if (methods.getFieldState('boundary').isDirty) {
     payload.boundary = values.boundary.map((point) => ({ ...point }))
@@ -67,7 +70,8 @@ export function CityDrawer({ open, mode, city, onOpenChange }: Props) {
     lockRef.current = true
     try {
       if (mode === 'create') {
-        await createCity.mutateAsync(values)
+        const { codEnabled: _codEnabled, ...createValues } = values
+        await createCity.mutateAsync(createValues)
         const emptyValues = createEmptyCityFormValues()
         methods.reset(emptyValues)
         if (intent === 'create-another') {
@@ -112,6 +116,7 @@ export function CityDrawer({ open, mode, city, onOpenChange }: Props) {
           initialValues={initialValues}
           resetValuesKey={`${mode}-${city?.id ?? 'new'}-${resetKey}`}
           isSubmitting={isSubmitting}
+          mode={mode}
           onFormStateChange={onFormStateChange}
           onSubmit={handleSubmit}
         />

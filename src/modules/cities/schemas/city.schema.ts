@@ -38,6 +38,7 @@ export function createCitySchema(messages: Messages) {
       en: yup.string().trim().required(messages.nameEnRequired),
     }),
     isActive: yup.boolean().defined(),
+    codEnabled: yup.boolean().defined(),
     sortOrder: yup
       .number()
       .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))

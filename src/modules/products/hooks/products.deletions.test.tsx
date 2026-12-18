@@ -16,6 +16,9 @@ const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toastMocks }))
 
 const product: ProductDetail = {
+  isBestSeller: false,
+  isLimitedOffer: false,
+  isFreeShipping: false,
   id: 7,
   categoryId: 1,
   sku: 'SKU',

@@ -37,6 +37,7 @@
       "price": "Price",
       "isPickup": "Pickup from Branch",
       "isActive": "Active",
+      "freeWithFreeShippingProducts": "Free with free-shipping products",
       "sortOrder": "Sort Order",
       "type": "Type",
       "status": "Status"

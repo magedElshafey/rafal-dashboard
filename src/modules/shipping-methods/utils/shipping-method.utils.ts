@@ -21,6 +21,7 @@ export function toShippingMethodFormValues(method: ShippingMethod): ShippingMeth
     etaLabel: { ...method.etaLabel },
     price: method.price,
     isPickup: method.isPickup,
+    freeWithFreeShippingProducts: method.freeWithFreeShippingProducts,
     isActive: method.isActive,
     sortOrder: method.sortOrder,
   }
@@ -46,6 +47,7 @@ export function buildShippingMethodUpdatePayload(
     payload.price = values.price
   }
   if (dirty.isPickup) payload.isPickup = values.isPickup
+  if (dirty.freeWithFreeShippingProducts) payload.freeWithFreeShippingProducts = values.freeWithFreeShippingProducts
   if (dirty.isActive) payload.isActive = values.isActive
   if (dirty.sortOrder) {
     if (values.sortOrder === null) throw new Error('A dirty Shipping Method sort order must be numeric.')

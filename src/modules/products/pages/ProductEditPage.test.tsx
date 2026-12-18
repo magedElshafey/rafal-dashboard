@@ -27,6 +27,9 @@ HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()
 
 const product: ProductDetail = {
+  isBestSeller: false,
+  isLimitedOffer: false,
+  isFreeShipping: false,
   id: 7,
   categoryId: 1,
   sku: 'ORIGINAL',
@@ -429,6 +432,35 @@ describe('ProductEditPage', () => {
     expect(queryClient.getQueryData(productsKeys.detail(7))).toMatchObject({ sku: 'AUTHORITATIVE' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: productsKeys.lists() })
     expect(toastMocks.success).toHaveBeenCalledWith('Product updated successfully.')
+  })
+
+  it('edits badge flags independently and preserves false updates', async () => {
+    vi.mocked(productsService.show).mockResolvedValue({
+      ...product,
+      isBestSeller: true,
+      isLimitedOffer: false,
+      isFreeShipping: false,
+    })
+    const update = vi
+      .spyOn(productsService, 'update')
+      .mockResolvedValue({ ...product, isBestSeller: false, isLimitedOffer: false, isFreeShipping: false })
+    const user = userEvent.setup()
+    renderPage()
+    const best = await screen.findByRole('checkbox', { name: 'Best Seller' })
+    expect(best).toBeChecked()
+    await user.click(best)
+    expect(screen.getByRole('checkbox', { name: 'Limited Offer' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Free Shipping' })).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(7, { isBestSeller: false }))
+  })
+
+  it.each(['en', 'ar'])('labels each product badge accessibly in %s', async (language) => {
+    await i18n.changeLanguage(language)
+    renderPage()
+    for (const key of ['isBestSeller', 'isLimitedOffer', 'isFreeShipping']) {
+      expect(await screen.findByRole('checkbox', { name: i18n.t(`products.create.fields.${key}`) })).toBeInTheDocument()
+    }
   })
 
   it('omits unchanged country pricing with a non-null discount timestamp on a SKU update', async () => {

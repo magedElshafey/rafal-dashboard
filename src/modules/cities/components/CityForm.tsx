@@ -20,6 +20,7 @@ export function createEmptyCityFormValues(): CityFormValues {
     name: { ar: '', en: '' },
     sortOrder: null,
     isActive: true,
+    codEnabled: true,
     boundary: [],
     center: null,
   }
@@ -30,6 +31,7 @@ type Props = {
   initialValues: CityFormValues
   resetValuesKey: string | number
   isSubmitting: boolean
+  mode?: 'create' | 'edit'
   onFormStateChange: (state: { isDirty: boolean; isValid: boolean }) => void
   onSubmit: (
     values: CityPayload,
@@ -89,7 +91,15 @@ function CityGeometryFields({ disabled, resetValuesKey }: { disabled: boolean; r
   )
 }
 
-export function CityForm({ formId, initialValues, resetValuesKey, isSubmitting, onFormStateChange, onSubmit }: Props) {
+export function CityForm({
+  formId,
+  initialValues,
+  resetValuesKey,
+  isSubmitting,
+  mode,
+  onFormStateChange,
+  onSubmit,
+}: Props) {
   const { t, i18n } = useTranslation()
   const regionsQuery = useRegions()
   const regions = useMemo(() => regionsQuery.data?.pages.flatMap((page) => page.items) ?? [], [regionsQuery.data])
@@ -142,6 +152,7 @@ export function CityForm({ formId, initialValues, resetValuesKey, isSubmitting, 
         'name[en]': 'name.en',
         sort_order: 'sortOrder',
         is_active: 'isActive',
+        cod_enabled: 'codEnabled',
         boundary: 'boundary',
         'boundary.*.lat': 'boundary',
         'boundary.*.lng': 'boundary',
@@ -209,6 +220,16 @@ export function CityForm({ formId, initialValues, resetValuesKey, isSubmitting, 
           </div>
         </div>
       </section>
+
+      {mode === 'edit' && (
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-5" aria-labelledby="city-cod-title">
+          <h2 id="city-cod-title" className="font-semibold text-foreground">
+            {t('cities.sections.cod')}
+          </h2>
+          <FormCheckbox name="codEnabled" label={t('cities.fields.codEnabled')} disabled={isSubmitting} />
+          <p className="text-sm text-muted-foreground">{t('cities.fields.codCountryHint')}</p>
+        </section>
+      )}
 
       <section
         className="space-y-5 rounded-2xl border border-border bg-surface p-5"

@@ -34,6 +34,9 @@ const initial: FormValues = {
   default_locale: 'ar',
   vat_rate: '0',
   free_shipping_enabled: false,
+  cod_enabled: false,
+  cod_fee: '0',
+  cod_max_order_amount: null,
   free_shipping_threshold: null,
   gift_wrap_enabled: false,
   gift_wrap_fee: null,
@@ -56,6 +59,9 @@ const toWrite = (values: FormValues): CountryWrite => ({
   vat_rate: values.vat_rate.trim() === '' ? Number.NaN : Number(values.vat_rate),
   sort_order: values.sort_order.trim() === '' ? Number.NaN : Number(values.sort_order),
   free_shipping_threshold: values.free_shipping_threshold || null,
+  ...(values.cod_max_order_amount !== undefined
+    ? { cod_max_order_amount: values.cod_max_order_amount === '' ? null : values.cod_max_order_amount }
+    : {}),
   gift_wrap_fee: values.gift_wrap_fee || null,
 })
 
@@ -75,6 +81,11 @@ function ErrorText({ error }: { error: unknown }) {
 
 function CountryForm({ country, onSaved }: { country?: LaravelCountry; onSaved: (value: LaravelCountry) => void }) {
   const { t } = useTranslation()
+  const codAvailable =
+    country &&
+    typeof country.cod_enabled === 'boolean' &&
+    typeof country.cod_fee === 'string' &&
+    (country.cod_max_order_amount === null || typeof country.cod_max_order_amount === 'string')
   const client = useQueryClient()
   const canWrite = useAuth((state) => canAccessStaffAction(state, country ? 'countries.update' : 'countries.create'))
   const session = useAuth((state) => state.sessionVersion)
@@ -230,6 +241,39 @@ function CountryForm({ country, onSaved }: { country?: LaravelCountry; onSaved: 
           disabled={mutation.isPending}
         />
       </div>
+      {codAvailable ? (
+        <section className="space-y-4" aria-labelledby="country-cod-title">
+          <h2 id="country-cod-title" className="font-semibold">
+            {t('dashboard.countryManagement.codSection')}
+          </h2>
+          <FormCheckbox
+            name="cod_enabled"
+            label={t('dashboard.countryManagement.codEnabled')}
+            disabled={mutation.isPending}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormInput
+              name="cod_fee"
+              label={t('dashboard.countryManagement.codFee')}
+              description={t('dashboard.countryManagement.codFeeHelp')}
+              inputMode="decimal"
+              required
+              disabled={mutation.isPending}
+              dir="ltr"
+            />
+            <FormInput
+              name="cod_max_order_amount"
+              label={t('dashboard.countryManagement.codMaximum')}
+              description={t('dashboard.countryManagement.codMaximumHelp')}
+              inputMode="decimal"
+              disabled={mutation.isPending}
+              dir="ltr"
+            />
+          </div>
+        </section>
+      ) : country ? (
+        <p role="alert">{t('dashboard.countryManagement.codUnavailable')}</p>
+      ) : null}
       <ErrorText error={mutation.error} />
       {canWrite && (
         <Button type="submit" disabled={mutation.isPending}>

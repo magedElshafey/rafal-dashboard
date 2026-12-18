@@ -30,7 +30,9 @@
       "boundary": "City Boundary",
       "sortOrder": "Sort Order",
       "status": "Status",
-      "active": "Active"
+      "active": "Active",
+      "codEnabled": "Cash on delivery enabled",
+      "codCountryHint": "Cash on delivery also requires the country setting to be enabled."
     },
     "status": { "active": "Active", "inactive": "Inactive" },
     "boundary": {
@@ -41,6 +43,7 @@
     "sections": {
       "basic": "Basic Information",
       "basicDescription": "Choose the Region and enter the City details.",
+      "cod": "Cash on delivery",
       "geography": "Geographic Location",
       "geographyDescription": "Set the City center on the map and draw the City boundary."
     },
