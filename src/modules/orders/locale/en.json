@@ -64,6 +64,19 @@
     "close": "Close",
     "updated": "Order status updated successfully",
     "updateError": "Could not update the order status. Please try again.",
+    "cod": {
+      "unavailable": "This action is no longer available for this order.",
+      "collected": "Mark COD collected",
+      "notCollected": "Mark COD not collected",
+      "collectedDescription": "Confirm that the COD payment for order {{number}} was collected.",
+      "notCollectedDescription": "Confirm that COD was not collected for order {{number}}. This cancels the order.",
+      "note": "Note (optional)",
+      "confirm": "Confirm",
+      "submitting": "Saving…",
+      "collectedSuccess": "COD payment recorded as collected.",
+      "notCollectedSuccess": "COD non-collection recorded; the order was cancelled.",
+      "error": "Could not confirm the result. Refresh order details before trying again."
+    },
     "product": "Product",
     "sku": "Variant SKU",
     "attributes": "Variant attributes",
@@ -94,6 +107,12 @@
       "status": { "pending": "Pending", "cancelled": "Cancelled" }
     },
     "gift": {
+      "details": "Gift details",
+      "recipientName": "Recipient name",
+      "recipientPhone": "Recipient phone",
+      "senderDisplay": "Sender",
+      "cardText": "Gift card text",
+      "hidePrice": "Hide prices",
       "anonymous": "Anonymous",
       "message": "Gift message",
       "wrap": "Gift wrap",

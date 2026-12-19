@@ -15,6 +15,20 @@ export class OrderTransitionError extends Error {
 const scope = (countryCode?: string) => (countryCode ? { countryCode, suppressForbiddenRedirect: true } : {})
 
 export const ordersService = {
+  async updateCodCollection(id: number, action: 'collected' | 'not-collected', note?: string, code?: string) {
+    z.number().int().positive().safe().parse(id)
+    const response = await $http.post({
+      url: `/dashboard/orders/${id}/cod/${action}`,
+      ...scope(code),
+      ...(note?.trim() ? { data: { note: note.trim() } } : {}),
+      suppressErrorNotification: true,
+      suppressSuccessNotification: true,
+      suppressForbiddenRedirect: true,
+    })
+    const detail = normalizeOrderDetail(successEnvelopeSchema.parse(response.data).data)
+    if (detail.id !== id) throw new Error('Order identity mismatch')
+    return detail
+  },
   async statuses(signal?: AbortSignal, code?: string) {
     const response = await $http.get({
       url: '/dashboard/orders/statuses',

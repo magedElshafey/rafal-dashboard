@@ -240,6 +240,17 @@ export const rawOrderDetailSchema = z
     created_at: nullableText,
     updated_at: nullableText,
     gift: rawOrderGiftSchema.nullable().optional(),
+    gift_details: z
+      .object({
+        recipient_name: z.string().nullish(),
+        recipient_phone: z.string().nullish(),
+        sender_name: z.string().nullish(),
+        sender_display: z.string().nullish(),
+        is_anonymous: giftBoolean,
+        card_text: z.string().nullish(),
+        hide_price: giftBoolean,
+      })
+      .nullish(),
   })
   .transform((raw, ctx) => {
     const currency = raw.currency ?? raw.money.currency

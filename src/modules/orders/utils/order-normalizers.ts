@@ -138,5 +138,22 @@ export function normalizeOrderDetail(value: unknown): OrderDetail {
           },
         }
       : null,
+    ...(raw.gift_details !== undefined
+      ? {
+          giftDetails: raw.gift_details
+            ? {
+                recipientName: raw.gift_details.recipient_name ?? null,
+                recipientPhone: raw.gift_details.recipient_phone ?? null,
+                senderDisplay:
+                  raw.gift_details.is_anonymous === true || raw.gift_details.is_anonymous === 1
+                    ? null
+                    : (raw.gift_details.sender_display ?? null),
+                isAnonymous: raw.gift_details.is_anonymous === true || raw.gift_details.is_anonymous === 1,
+                cardText: raw.gift_details.card_text ?? null,
+                hidePrice: raw.gift_details.hide_price === true || raw.gift_details.hide_price === 1,
+              }
+            : null,
+        }
+      : {}),
   }
 }

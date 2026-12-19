@@ -10,6 +10,7 @@ import { formatDateTime, resolveAppLocale } from '@/utils/date/date.helpers'
 import type { OrderDetail } from '../types/order.types'
 import { OrderStatusBadge } from './OrderStatusBadge'
 import { OrderStatusAction } from './OrderStatusAction'
+import { OrderCodActions } from './OrderCodActions'
 
 export function OrderDetailsHeader({
   order,
@@ -57,6 +58,7 @@ export function OrderDetailsHeader({
                 </Link>
               </Button>
               {order ? <OrderStatusAction key={order.id} order={order} refreshing={refreshing} /> : null}
+              {order ? <OrderCodActions key={`cod:${order.id}`} order={order} refreshing={refreshing} /> : null}
             </>
           )
         }

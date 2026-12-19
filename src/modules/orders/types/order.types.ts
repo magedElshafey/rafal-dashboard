@@ -85,6 +85,14 @@ export type OrderGift = {
     streetDetails: string
   }
 }
+export type OrderGiftDetails = {
+  recipientName: string | null
+  recipientPhone: string | null
+  senderDisplay: string | null
+  isAnonymous: boolean
+  cardText: string | null
+  hidePrice: boolean
+}
 export type OrderDetail = Omit<OrderIdentity, 'customer'> & {
   returns?: RawOrderDetail['returns']
   returnLabel?: RawOrderDetail['return_label']
@@ -126,6 +134,7 @@ export type OrderDetail = Omit<OrderIdentity, 'customer'> & {
   createdAt: string | null
   updatedAt: string | null
   gift: OrderGift | null
+  giftDetails?: OrderGiftDetails | null
 }
 export type OrdersFilters = {
   search: string
