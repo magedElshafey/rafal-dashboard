@@ -641,6 +641,16 @@ describe('products service', () => {
     )
   })
 
+  it('omits an absent product-specific quantity override on Create', () => {
+    const body = serializeProductCreate(
+      createPayload({
+        maxCartItemQuantity: null,
+        images: [new File(['image'], 'product.png', { type: 'image/png' })],
+      })
+    )
+    expect(body.has('max_cart_item_quantity')).toBe(false)
+  })
+
   it('omits nullable Create fields and disabled personalization values', () => {
     const image = new File(['image'], 'product.png', { type: 'image/png' })
     const body = serializeProductCreate(

@@ -145,6 +145,8 @@
         "personalizationFee": "Personalization Fee",
         "images": "Product Images",
         "maxCartItemQuantity": "Maximum Cart Item Quantity",
+        "maxCartItemQuantityHelp": "Leave empty to use the global maximum quantity.",
+        "maxCartItemQuantityExistingHelp": "This existing limit cannot currently be cleared. Enter a positive quantity to keep or change it.",
         "isNewArrival": "New Arrival",
         "isBestSeller": "Best Seller",
         "isLimitedOffer": "Limited Offer",

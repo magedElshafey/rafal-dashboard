@@ -3,6 +3,14 @@
     "title": "الإعدادات",
     "description": "إدارة سياسات المتجر وحدود العملاء وتوقيتات الأمان.",
     "sections": {
+      "commercial": {
+        "title": "المعلومات التجارية والأعمال",
+        "description": "هذه البيانات متاحة للعرض فقط حاليًا."
+      },
+      "firstOrdersDiscount": {
+        "title": "خصم الطلبات الأولى",
+        "description": "تحديد خصم الطلبات الأولى للعملاء المسجلين المؤهلين."
+      },
       "tax": {
         "title": "الضريبة",
         "description": "تحديد نسبة ضريبة القيمة المضافة المطبقة في المتجر."
@@ -29,6 +37,13 @@
       }
     },
     "fields": {
+      "commercialRegistrationNumber": "رقم السجل التجاري",
+      "vatRegistrationNumber": "الرقم الضريبي",
+      "businessCenterUrl": "رابط التحقق من المركز السعودي للأعمال",
+      "businessCenterBadgeUrl": "رابط صورة شعار المركز السعودي للأعمال",
+      "firstOrdersDiscountEnabled": "تفعيل خصم الطلبات الأولى",
+      "firstOrdersDiscountPercent": "نسبة الخصم",
+      "firstOrdersDiscountCount": "عدد الطلبات الأولى المؤهلة",
       "vatRate": "نسبة ضريبة القيمة المضافة",
       "freeShippingEnabled": "الشحن المجاني",
       "freeShippingThreshold": "الحد الأدنى للشحن المجاني",
@@ -60,7 +75,8 @@
       "nonNegative": "أدخل صفرًا أو رقمًا موجبًا.",
       "integer": "أدخل عددًا صحيحًا.",
       "minimumOne": "أدخل عددًا صحيحًا لا يقل عن 1.",
-      "vatRange": "يجب أن تكون نسبة الضريبة بين 0 و100."
+      "vatRange": "يجب أن تكون نسبة الضريبة بين 0 و100.",
+      "discountRange": "يجب أن تكون نسبة الخصم بين 0 و100."
     }
   }
 }

@@ -3,6 +3,14 @@
     "title": "Settings",
     "description": "Manage store policies, customer limits, and security timing.",
     "sections": {
+      "commercial": {
+        "title": "Commercial and Business Information",
+        "description": "These details are currently available for viewing only."
+      },
+      "firstOrdersDiscount": {
+        "title": "First Orders Discount",
+        "description": "Set the discount for eligible registered customers' first orders."
+      },
       "tax": {
         "title": "Tax",
         "description": "Set the VAT rate applied by the store."
@@ -29,6 +37,13 @@
       }
     },
     "fields": {
+      "commercialRegistrationNumber": "Commercial Registration Number",
+      "vatRegistrationNumber": "VAT Registration Number",
+      "businessCenterUrl": "Business Center Verification URL",
+      "businessCenterBadgeUrl": "Business Center Badge Image URL",
+      "firstOrdersDiscountEnabled": "Enable First Orders Discount",
+      "firstOrdersDiscountPercent": "Discount Percentage",
+      "firstOrdersDiscountCount": "Number of Eligible First Orders",
       "vatRate": "VAT Rate",
       "freeShippingEnabled": "Free Shipping",
       "freeShippingThreshold": "Free Shipping Threshold",
@@ -60,7 +75,8 @@
       "nonNegative": "Enter zero or a positive number.",
       "integer": "Enter a whole number.",
       "minimumOne": "Enter a whole number of at least 1.",
-      "vatRange": "VAT rate must be between 0 and 100."
+      "vatRange": "VAT rate must be between 0 and 100.",
+      "discountRange": "Discount percentage must be between 0 and 100."
     }
   }
 }

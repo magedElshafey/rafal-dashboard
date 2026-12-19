@@ -7,6 +7,9 @@ export function buildSettingsUpdatePayload(
   dirtyFields: Partial<Readonly<FieldNamesMarkedBoolean<SettingsFormValues>>>
 ): SettingsUpdatePayload {
   const payload: SettingsUpdatePayload = {}
+  if (dirtyFields.firstOrdersDiscountEnabled) payload.firstOrdersDiscountEnabled = values.firstOrdersDiscountEnabled
+  if (dirtyFields.firstOrdersDiscountPercent) payload.firstOrdersDiscountPercent = values.firstOrdersDiscountPercent
+  if (dirtyFields.firstOrdersDiscountCount) payload.firstOrdersDiscountCount = values.firstOrdersDiscountCount
   if (dirtyFields.maxAddressesPerUser) payload.maxAddressesPerUser = values.maxAddressesPerUser
   if (dirtyFields.otpResendCooldownSeconds) {
     payload.otpResendCooldownSeconds = values.otpResendCooldownSeconds

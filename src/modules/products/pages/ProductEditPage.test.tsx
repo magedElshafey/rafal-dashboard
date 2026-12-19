@@ -290,11 +290,30 @@ describe('ProductEditPage', () => {
   })
 
   it('still requires an existing cart limit when the user clears it', async () => {
+    const update = vi.spyOn(productsService, 'update')
     const user = userEvent.setup()
     renderPage()
     const limit = await screen.findByRole('spinbutton', { name: 'Maximum Cart Item Quantity' })
+    expect(
+      screen.getByText(
+        'This existing limit cannot currently be cleared. Enter a positive quantity to keep or change it.'
+      )
+    ).toBeInTheDocument()
     await user.clear(limit)
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('updates an existing cart limit to another positive integer', async () => {
+    const update = vi.spyOn(productsService, 'update').mockResolvedValue({ ...product, maxCartItemQuantity: 12 })
+    const user = userEvent.setup()
+    renderPage()
+    const limit = await screen.findByRole('spinbutton', { name: 'Maximum Cart Item Quantity' })
+    expect(limit).toHaveValue(10)
+    await user.clear(limit)
+    await user.type(limit, '12')
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(7, { maxCartItemQuantity: 12 }))
   })
 
   it('hydrates an absent cart limit as empty and omits it from an unrelated dirty-field update', async () => {

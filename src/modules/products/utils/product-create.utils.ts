@@ -51,7 +51,7 @@ export function createEmptyProductCreateFormValues(): ProductCreateFormValues {
 }
 
 export function buildProductCreatePayload(values: ProductCreateFormValues): ProductCreatePayload {
-  if (values.categoryId === null || values.maxCartItemQuantity === null || values.sortOrder === null) {
+  if (values.categoryId === null || values.sortOrder === null) {
     throw new Error('Required Product Create values are missing')
   }
 

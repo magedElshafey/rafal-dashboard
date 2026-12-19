@@ -57,7 +57,7 @@ export function serializeProductCreate(payload: ProductCreatePayload) {
     appendOptional(body, 'personalization_max_length', payload.personalizationMaxLength)
     payload.personalizationLanguages.forEach((language) => body.append('personalization_languages[]', language))
   }
-  body.set('max_cart_item_quantity', String(payload.maxCartItemQuantity))
+  if (payload.maxCartItemQuantity !== null) body.set('max_cart_item_quantity', String(payload.maxCartItemQuantity))
   body.set('is_new_arrival', String(toApiBoolean(payload.isNewArrival)))
   body.set('is_best_seller', String(toApiBoolean(payload.isBestSeller)))
   body.set('is_limited_offer', String(toApiBoolean(payload.isLimitedOffer)))

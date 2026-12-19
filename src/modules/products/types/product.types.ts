@@ -244,7 +244,7 @@ export type ProductCreatePayload = {
   personalizationMaxLength: number | null
   personalizationFee: number | null
   personalizationLanguages: PersonalizationLanguage[]
-  maxCartItemQuantity: number
+  maxCartItemQuantity: number | null
   isNewArrival: boolean
   isActive: boolean
   sortOrder: number

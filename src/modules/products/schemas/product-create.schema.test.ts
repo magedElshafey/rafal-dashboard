@@ -144,10 +144,10 @@ describe('aggregate Product Create validation', () => {
     await expect(schema.validateAt('sortOrder', validValues({ sortOrder: -8 }))).resolves.toBe(-8)
   })
 
-  it('requires a cart quantity limit that is an integer of at least one', async () => {
-    await expect(schema.validateAt('maxCartItemQuantity', validValues({ maxCartItemQuantity: null }))).rejects.toThrow(
-      'required'
-    )
+  it('accepts no cart quantity override and validates a provided limit', async () => {
+    await expect(
+      schema.validateAt('maxCartItemQuantity', validValues({ maxCartItemQuantity: null }))
+    ).resolves.toBeNull()
     await expect(schema.validateAt('maxCartItemQuantity', validValues({ maxCartItemQuantity: 0 }))).rejects.toThrow(
       'minimum-one'
     )

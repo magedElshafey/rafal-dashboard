@@ -22,6 +22,7 @@ type ProductFormSectionsProps = {
   onDeleteExistingImage?: (imageId: number) => Promise<unknown>
   deletingExistingImageId?: number | null
   requireImages?: boolean
+  requireCartItemQuantity?: boolean
   loyaltyEligibilityAvailable?: boolean
 }
 
@@ -51,6 +52,7 @@ export function ProductFormSections({
   onDeleteExistingImage,
   deletingExistingImageId = null,
   requireImages = false,
+  requireCartItemQuantity = false,
   loyaltyEligibilityAvailable = true,
 }: ProductFormSectionsProps) {
   const { t, i18n } = useTranslation()
@@ -268,12 +270,17 @@ export function ProductFormSections({
           <FormInput
             name="maxCartItemQuantity"
             label={t('products.create.fields.maxCartItemQuantity')}
+            description={t(
+              requireCartItemQuantity
+                ? 'products.create.fields.maxCartItemQuantityExistingHelp'
+                : 'products.create.fields.maxCartItemQuantityHelp'
+            )}
             type="number"
             inputMode="numeric"
             min={1}
             step={1}
             disabled={isSubmitting}
-            required
+            required={requireCartItemQuantity}
           />
           <FormCheckbox name="isNewArrival" label={t('products.create.fields.isNewArrival')} disabled={isSubmitting} />
           <FormCheckbox name="isActive" label={t('products.create.fields.isActive')} disabled={isSubmitting} />

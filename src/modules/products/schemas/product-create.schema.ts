@@ -108,7 +108,7 @@ export function createProductFormSchema(
 }
 
 export function createProductCreateSchema(messages: ProductCreateValidationMessages, managed = false) {
-  const baseFields = createProductFormSchema(messages, { managed }).fields
+  const baseFields = createProductFormSchema(messages, { managed, allowMissingCartItemQuantity: true }).fields
   const required = messages.required
   const nonNegative = messages.nonNegative
   const integer = messages.integer

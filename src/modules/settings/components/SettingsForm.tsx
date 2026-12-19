@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
-import type { UseFormReturn } from 'react-hook-form'
+import { useFormContext, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { FormWrapper } from '@/components/core/FormWrapper'
-import { FormInput } from '@/components/form'
+import { FormCheckbox, FormInput } from '@/components/form'
 import { DashboardCard } from '@/components/shared/dashboard/atoms/DashboardCard'
 import { Button } from '@/components/ui/button'
 import { createSettingsSchema } from '@/modules/settings/schemas/settings.schema'
@@ -38,8 +38,57 @@ function SettingsSection({ title, description, children }: SettingsSectionProps)
 
 function SettingsFields({ isSubmitting }: { isSubmitting: boolean }) {
   const { t } = useTranslation()
+  const { control } = useFormContext<SettingsFormValues>()
+  const discountEnabled = useWatch({ control, name: 'firstOrdersDiscountEnabled' })
   return (
     <div className="space-y-5">
+      <SettingsSection
+        title={t('settings.sections.commercial.title')}
+        description={t('settings.sections.commercial.description')}
+      >
+        <FormInput
+          name="commercialRegistrationNumber"
+          label={t('settings.fields.commercialRegistrationNumber')}
+          readOnly
+        />
+        <FormInput name="vatRegistrationNumber" label={t('settings.fields.vatRegistrationNumber')} readOnly />
+        <FormInput name="businessCenterUrl" label={t('settings.fields.businessCenterUrl')} type="url" readOnly />
+        <FormInput
+          name="businessCenterBadgeUrl"
+          label={t('settings.fields.businessCenterBadgeUrl')}
+          type="url"
+          readOnly
+        />
+      </SettingsSection>
+
+      <SettingsSection
+        title={t('settings.sections.firstOrdersDiscount.title')}
+        description={t('settings.sections.firstOrdersDiscount.description')}
+      >
+        <FormCheckbox
+          name="firstOrdersDiscountEnabled"
+          label={t('settings.fields.firstOrdersDiscountEnabled')}
+          disabled={isSubmitting}
+        />
+        <FormInput
+          name="firstOrdersDiscountPercent"
+          label={t('settings.fields.firstOrdersDiscountPercent')}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={100}
+          disabled={isSubmitting || !discountEnabled}
+        />
+        <FormInput
+          name="firstOrdersDiscountCount"
+          label={t('settings.fields.firstOrdersDiscountCount')}
+          type="number"
+          inputMode="numeric"
+          step={1}
+          disabled={isSubmitting}
+        />
+      </SettingsSection>
+
       <SettingsSection
         title={t('settings.sections.customerLimits.title')}
         description={t('settings.sections.customerLimits.description')}
@@ -124,6 +173,7 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
         integer: t('settings.validation.integer'),
         minimumOne: t('settings.validation.minimumOne'),
         vatRange: t('settings.validation.vatRange'),
+        discountRange: t('settings.validation.discountRange'),
       }),
     [t]
   )
@@ -134,9 +184,16 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
     try {
       const payload = buildSettingsUpdatePayload(values, methods.formState.dirtyFields)
       const updated = await onSubmit(payload)
-      methods.reset(updated)
+      methods.reset({
+        ...updated,
+        firstOrdersDiscountEnabled: updated.firstOrdersDiscountEnabled ?? false,
+        firstOrdersDiscountCount: updated.firstOrdersDiscountCount ?? 3,
+      })
     } catch (error) {
       applyApiValidationErrors(error, methods.setError, {
+        first_orders_discount_enabled: 'firstOrdersDiscountEnabled',
+        first_orders_discount_percent: 'firstOrdersDiscountPercent',
+        first_orders_discount_count: 'firstOrdersDiscountCount',
         max_addresses_per_user: 'maxAddressesPerUser',
         otp_resend_cooldown_seconds: 'otpResendCooldownSeconds',
         guest_order_verification_minutes: 'guestOrderVerificationMinutes',
@@ -151,8 +208,16 @@ export function SettingsForm({ settings, isSubmitting, onSubmit }: SettingsFormP
   return (
     <FormWrapper<SettingsFormValues>
       schema={schema}
-      defaultValues={settings}
-      resetValues={settings}
+      defaultValues={{
+        ...settings,
+        firstOrdersDiscountEnabled: settings.firstOrdersDiscountEnabled ?? false,
+        firstOrdersDiscountCount: settings.firstOrdersDiscountCount ?? 3,
+      }}
+      resetValues={{
+        ...settings,
+        firstOrdersDiscountEnabled: settings.firstOrdersDiscountEnabled ?? false,
+        firstOrdersDiscountCount: settings.firstOrdersDiscountCount ?? 3,
+      }}
       resetValuesKey={JSON.stringify(settings)}
       validationMode="onChange"
       submissionDisabled={isSubmitting}

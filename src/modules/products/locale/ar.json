@@ -153,6 +153,8 @@
         "personalizationFee": "رسوم التخصيص",
         "images": "صور المنتج",
         "maxCartItemQuantity": "الحد الأقصى لكمية المنتج في السلة",
+        "maxCartItemQuantityHelp": "اتركه فارغًا لاستخدام الحد الأقصى العام للكمية.",
+        "maxCartItemQuantityExistingHelp": "لا يمكن مسح هذا الحد الحالي حاليًا. أدخل كمية موجبة للإبقاء عليه أو تغييره.",
         "isNewArrival": "وصل حديثًا",
         "isBestSeller": "الأكثر مبيعًا",
         "isLimitedOffer": "عرض محدود",

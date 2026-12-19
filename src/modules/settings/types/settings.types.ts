@@ -1,4 +1,11 @@
 export type Settings = {
+  commercialRegistrationNumber?: string | null
+  vatRegistrationNumber?: string | null
+  businessCenterUrl?: string | null
+  businessCenterBadgeUrl?: string | null
+  firstOrdersDiscountEnabled?: boolean
+  firstOrdersDiscountPercent?: number | null
+  firstOrdersDiscountCount?: number
   vatRate?: number | null
   freeShippingEnabled?: boolean
   freeShippingThreshold?: number | null
@@ -21,6 +28,13 @@ export type SettingsUpdatePayload = Partial<Omit<Settings, 'giftWrapFee' | 'vatR
 export type ApiBoolean = boolean | 0 | 1
 
 export type RawSettings = {
+  commercial_registration_number?: string | null
+  vat_registration_number?: string | null
+  business_center_url?: string | null
+  business_center_badge_url?: string | null
+  first_orders_discount_enabled?: ApiBoolean
+  first_orders_discount_percent?: number | null
+  first_orders_discount_count?: number
   vat_rate?: number | null
   free_shipping_enabled?: ApiBoolean
   free_shipping_threshold?: number | null
@@ -35,6 +49,9 @@ export type RawSettings = {
 }
 
 export type RawSettingsUpdatePayload = Partial<{
+  first_orders_discount_enabled: 0 | 1
+  first_orders_discount_percent: number
+  first_orders_discount_count: number
   vat_rate: number
   free_shipping_enabled: 0 | 1
   free_shipping_threshold: number | null

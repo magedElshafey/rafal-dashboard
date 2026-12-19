@@ -26,3 +26,28 @@ it('writes only global settings and rejects country-owned edits', async () => {
   expect(serializeSettingsUpdate({ vatRate: 15, giftWrapFee: 10 })).toEqual({})
   await expect(settingsService.update({ vatRate: 15 })).rejects.toThrow('Country settings')
 })
+
+it('preserves explicit false, zero, and persisted count on read and write', async () => {
+  const discount = { ...raw, first_orders_discount_enabled: 0, first_orders_discount_percent: 0, first_orders_discount_count: 5 }
+  http.get.mockResolvedValue({ data: { success: true, data: discount } })
+  expect(await settingsService.get()).toMatchObject({ firstOrdersDiscountEnabled: false, firstOrdersDiscountPercent: 0, firstOrdersDiscountCount: 5 })
+  http.put.mockResolvedValue({ data: { success: true, data: discount } })
+  await settingsService.update({ firstOrdersDiscountEnabled: false, firstOrdersDiscountPercent: 0, firstOrdersDiscountCount: 5 })
+  expect(http.put.mock.calls[0][0].data).toEqual({ first_orders_discount_enabled: 0, first_orders_discount_percent: 0, first_orders_discount_count: 5 })
+})
+
+it('hydrates commercial strings without losing leading zeros', async () => {
+  http.get.mockResolvedValue({ data: { success: true, data: {
+    ...raw, commercial_registration_number: '001234', vat_registration_number: '000567',
+    business_center_url: 'https://example.com/verify', business_center_badge_url: 'https://example.com/badge.png',
+  } } })
+  expect(await settingsService.get()).toMatchObject({
+    commercialRegistrationNumber: '001234', vatRegistrationNumber: '000567',
+    businessCenterUrl: 'https://example.com/verify', businessCenterBadgeUrl: 'https://example.com/badge.png',
+  })
+})
+
+it('does not write commercial fields before ownership and clearing semantics are confirmed', async () => {
+  await expect(settingsService.update({ commercialRegistrationNumber: '001234' })).rejects.toThrow('Commercial settings editing')
+  expect(http.put).not.toHaveBeenCalled()
+})

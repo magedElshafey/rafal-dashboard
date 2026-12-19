@@ -20,6 +20,28 @@ export function normalizeSettings(settings: RawSettings, _managed = false): Sett
   ]
   if (numericValues.some((value) => !Number.isFinite(value))) throw new Error('Settings data is unavailable')
   return {
+    ...(settings.commercial_registration_number !== undefined
+      ? { commercialRegistrationNumber: settings.commercial_registration_number }
+      : {}),
+    ...(settings.vat_registration_number !== undefined
+      ? { vatRegistrationNumber: settings.vat_registration_number }
+      : {}),
+    ...(settings.business_center_url !== undefined ? { businessCenterUrl: settings.business_center_url } : {}),
+    ...(settings.business_center_badge_url !== undefined
+      ? { businessCenterBadgeUrl: settings.business_center_badge_url }
+      : {}),
+    ...(settings.first_orders_discount_enabled !== undefined
+      ? {
+          firstOrdersDiscountEnabled:
+            settings.first_orders_discount_enabled === true || settings.first_orders_discount_enabled === 1,
+        }
+      : {}),
+    ...(settings.first_orders_discount_percent !== undefined
+      ? { firstOrdersDiscountPercent: settings.first_orders_discount_percent }
+      : {}),
+    ...(settings.first_orders_discount_count !== undefined
+      ? { firstOrdersDiscountCount: settings.first_orders_discount_count }
+      : {}),
     maxAddressesPerUser: settings.max_addresses_per_user,
     otpResendCooldownSeconds: settings.otp_resend_cooldown_seconds,
     guestOrderVerificationMinutes: settings.guest_order_verification_minutes,
@@ -30,6 +52,15 @@ export function normalizeSettings(settings: RawSettings, _managed = false): Sett
 
 export function serializeSettingsUpdate(payload: SettingsUpdatePayload): RawSettingsUpdatePayload {
   return {
+    ...(payload.firstOrdersDiscountEnabled !== undefined
+      ? { first_orders_discount_enabled: payload.firstOrdersDiscountEnabled ? 1 : 0 }
+      : {}),
+    ...(payload.firstOrdersDiscountPercent !== undefined && payload.firstOrdersDiscountPercent !== null
+      ? { first_orders_discount_percent: payload.firstOrdersDiscountPercent }
+      : {}),
+    ...(payload.firstOrdersDiscountCount !== undefined
+      ? { first_orders_discount_count: payload.firstOrdersDiscountCount }
+      : {}),
     ...(payload.maxAddressesPerUser !== undefined ? { max_addresses_per_user: payload.maxAddressesPerUser } : {}),
     ...(payload.otpResendCooldownSeconds !== undefined
       ? { otp_resend_cooldown_seconds: payload.otpResendCooldownSeconds }
@@ -57,6 +88,12 @@ export const settingsService = {
     return normalizeResponse(response.data).data
   },
   async update(payload: SettingsUpdatePayload, countryCode?: string): Promise<Settings> {
+    if (
+      ['commercialRegistrationNumber', 'vatRegistrationNumber', 'businessCenterUrl', 'businessCenterBadgeUrl'].some(
+        (field) => field in payload
+      )
+    )
+      throw new Error('Commercial settings editing requires confirmed backend ownership and clearing semantics')
     if (
       ['vatRate', 'freeShippingEnabled', 'freeShippingThreshold', 'giftWrapEnabled', 'giftWrapFee'].some(
         (field) => field in payload
