@@ -27,6 +27,9 @@ export function normalizeOrderListItem(value: unknown): OrderListItem {
     total: raw.total,
     currency: raw.currency,
     paymentStatus: raw.payment_status,
+    ...(raw.payment_method !== undefined ? { paymentMethod: raw.payment_method } : {}),
+    ...(raw.payment_status_label !== undefined ? { paymentStatusLabel: raw.payment_status_label } : {}),
+    ...(raw.cod_amount_to_collect !== undefined ? { codAmountToCollect: raw.cod_amount_to_collect } : {}),
     isGift: raw.is_gift === true || raw.is_gift === 1,
   }
 }
@@ -72,12 +75,14 @@ export function normalizeOrderDetail(value: unknown): OrderDetail {
       shippingFee: money.shipping_fee,
       personalizationTotal: money.personalization_total,
       giftWrapFee: money.gift_wrap_fee,
+      ...(money.cod_fee !== undefined ? { codFee: money.cod_fee } : {}),
       taxableAmount: money.taxable_amount,
       vat: money.vat,
       total: money.total,
       currency: money.currency,
     },
     coupon: raw.coupon,
+    ...(raw.first_order_discount !== undefined ? { firstOrderDiscount: raw.first_order_discount } : {}),
     loyalty: raw.loyalty
       ? {
           pointsEarned: raw.loyalty.points_earned,
@@ -95,7 +100,12 @@ export function normalizeOrderDetail(value: unknown): OrderDetail {
       : null,
     payment: {
       method: raw.payment.method,
+      ...(raw.payment.method_label !== undefined ? { methodLabel: raw.payment.method_label } : {}),
       status: raw.payment.status,
+      ...(raw.payment.status_label !== undefined ? { statusLabel: raw.payment.status_label } : {}),
+      ...(raw.payment.cod_amount_to_collect !== undefined
+        ? { codAmountToCollect: raw.payment.cod_amount_to_collect }
+        : {}),
       reference: raw.payment.reference,
       paidAt: raw.payment.paid_at,
     },

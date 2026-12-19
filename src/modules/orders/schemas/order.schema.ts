@@ -98,6 +98,9 @@ export const rawOrderListItemSchema = z.object({
   total: decimal,
   currency: orderCurrency,
   payment_status: text,
+  payment_method: text.optional(),
+  payment_status_label: text.optional(),
+  cod_amount_to_collect: decimal.nullish(),
   is_gift: z.union([z.boolean(), z.literal(0), z.literal(1)]),
 })
 const giftBoolean = z.union([z.boolean(), z.literal(0), z.literal(1)])
@@ -184,6 +187,7 @@ export const rawOrderDetailSchema = z
         shipping_fee: decimal,
         personalization_total: decimal,
         gift_wrap_fee: decimal,
+        cod_fee: decimal.nullish(),
         taxable_amount: decimal.optional(),
         vat: z.object({ rate: decimal, amount: decimal }).optional(),
         vat_amount: decimal.optional(),
@@ -210,7 +214,16 @@ export const rawOrderDetailSchema = z
       .nullable()
       .optional()
       .transform((value) => value ?? null),
-    payment: z.object({ method: text, status: text, reference: nullableText, paid_at: nullableText }),
+    first_order_discount: z.object({ percent: z.union([z.number().finite(), decimal]), amount: decimal }).nullish(),
+    payment: z.object({
+      method: text,
+      method_label: text.optional(),
+      status: text,
+      status_label: text.optional(),
+      cod_amount_to_collect: decimal.nullish(),
+      reference: nullableText,
+      paid_at: nullableText,
+    }),
     status_history: z.array(
       z.object({
         from_status: text.nullable(),

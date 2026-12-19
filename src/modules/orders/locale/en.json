@@ -45,6 +45,7 @@
     "noCoupon": "No coupon applied",
     "payment": "Payment",
     "method": "Method",
+    "codCollection": "COD amount to collect",
     "reference": "Reference",
     "paidAt": "Paid at",
     "id": "ID",
@@ -105,6 +106,8 @@
       "customer": "Customer",
       "status": "Status",
       "paymentStatus": "Payment status",
+      "paymentInfo": "Payment",
+      "paymentMethod": "Payment method",
       "items": "Items",
       "total": "Total",
       "gift": "Gift",
@@ -115,6 +118,9 @@
     "money": {
       "subtotal": "Subtotal",
       "discountTotal": "Discount",
+      "firstOrdersDiscount": "First Orders Discount",
+      "includedInDiscount": "included in Discount",
+      "codFee": "COD fee",
       "shippingFee": "Shipping",
       "personalizationTotal": "Personalization",
       "giftWrapFee": "Gift wrap",
@@ -135,9 +141,9 @@
       "paymentFailed": "Payment failed",
       "pendingVerification": "Pending verification"
     },
-    "paymentStatus": { "paid": "Paid", "pending": "Pending", "failed": "Failed" },
+    "paymentStatus": { "paid": "Paid", "pending": "Pending", "failed": "Failed", "pending_collection": "Pending Collection", "collected": "Collected", "not_collected": "Not Collected" },
     "values": {
-      "tabby": "Tabby", "tamara": "Tamara", "tap": "Tap", "guest": "Guest", "registered": "Registered", "system": "System", "admin": "Admin", "card": "Card" },
+      "tabby": "Tabby", "tamara": "Tamara", "tap": "Tap", "guest": "Guest", "registered": "Registered", "system": "System", "admin": "Admin", "card": "Card", "cod": "Cash on Delivery" },
     "affiliate": {
       "title": "Affiliate attribution",
       "name": "Affiliate",

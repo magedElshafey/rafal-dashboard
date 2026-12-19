@@ -1,10 +1,11 @@
 import type { OrdersFilters } from '../types/order.types'
 import { toApiBoolean } from '@/utils/api/serialize-api-boolean'
 
-export const paymentFilterValues = ['paid', 'pending'] as const
+export const paymentFilterValues = ['paid', 'pending', 'pending_collection', 'collected', 'not_collected'] as const
 export const orderFilterNames = [
   'status',
   'payment_status',
+  'payment_method',
   'date_from',
   'date_to',
   'warehouse_id',
@@ -15,6 +16,7 @@ export const emptyOrdersFilters: OrdersFilters = {
   search: '',
   status: null,
   paymentStatus: null,
+  paymentMethod: null,
   dateFrom: '',
   dateTo: '',
   warehouseId: null,
@@ -27,7 +29,8 @@ export function readOrdersFilters(query: Record<string, string> | null): OrdersF
   return {
     search: query?.search?.trim() ?? '',
     status: query?.status?.trim() || null,
-    paymentStatus: query?.payment_status?.trim() || null,
+    paymentStatus: paymentFilterValues.find((value) => value === query?.payment_status?.trim()) ?? null,
+    paymentMethod: query?.payment_method === 'cod' ? 'cod' : null,
     dateFrom: query?.date_from ?? '',
     dateTo: query?.date_to ?? '',
     warehouseId: Number.isSafeInteger(warehouseId) && warehouseId > 0 ? warehouseId : null,
@@ -53,7 +56,11 @@ export function serializeOrdersFilters(filters: OrdersFilters) {
   return {
     ...(filters.search ? { search: filters.search } : {}),
     ...(filters.status ? { status: filters.status } : {}),
-    ...(filters.paymentStatus ? { payment_status: filters.paymentStatus } : {}),
+    ...(filters.paymentStatus &&
+    paymentFilterValues.includes(filters.paymentStatus as (typeof paymentFilterValues)[number])
+      ? { payment_status: filters.paymentStatus }
+      : {}),
+    ...(filters.paymentMethod === 'cod' ? { payment_method: 'cod' } : {}),
     ...(filters.dateFrom ? { date_from: filters.dateFrom } : {}),
     ...(filters.dateTo ? { date_to: filters.dateTo } : {}),
     ...(filters.warehouseId !== null ? { warehouse_id: filters.warehouseId } : {}),

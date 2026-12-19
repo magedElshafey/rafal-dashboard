@@ -16,14 +16,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Routes } from '@/routes/routes'
 import { formatDateTime } from '@/utils/date/date.helpers'
 import type { OrderListItem, OrderStatusDefinition } from '../types/order.types'
-import { customerLabel, orderMoneyLabel } from '../utils/order-presentation'
+import { customerLabel, orderMoneyLabel, paymentMethodLabel } from '../utils/order-presentation'
 import { OrderStatusBadge } from './OrderStatusBadge'
 
 const fields = [
   'number',
   'customer',
   'status',
-  'paymentStatus',
+  'paymentInfo',
   'items',
   'total',
   'gift',
@@ -49,7 +49,20 @@ export function OrdersList({ orders, definitions }: { orders: OrderListItem[]; d
       </p>
     </div>,
     <OrderStatusBadge value={order.status} definitions={definitions} />,
-    <OrderStatusBadge value={order.paymentStatus} payment />,
+    <div className="space-y-1">
+      {order.paymentMethod ? (
+        <p>
+          <bdi>{paymentMethodLabel(order.paymentMethod, t)}</bdi>
+        </p>
+      ) : null}
+      <OrderStatusBadge value={order.paymentStatus} label={order.paymentStatusLabel} payment />
+      {order.paymentMethod === 'cod' && order.codAmountToCollect != null ? (
+        <p className="text-xs text-muted-foreground">
+          {t('orders.codCollection')}:{' '}
+          <bdi>{orderMoneyLabel(order.codAmountToCollect, order.currency, i18n.language)}</bdi>
+        </p>
+      ) : null}
+    </div>,
     order.itemsCount,
     <bdi>{orderMoneyLabel(order.total, order.currency, i18n.language)}</bdi>,
     t(order.isGift ? 'orders.yes' : 'orders.no'),

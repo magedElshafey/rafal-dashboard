@@ -45,6 +45,7 @@
     "noCoupon": "لم يُستخدم كوبون",
     "payment": "الدفع",
     "method": "طريقة الدفع",
+    "codCollection": "المبلغ المطلوب تحصيله عند الاستلام",
     "reference": "المرجع",
     "paidAt": "تاريخ الدفع",
     "id": "المعرّف",
@@ -108,6 +109,8 @@
       "customer": "العميل",
       "status": "الحالة",
       "paymentStatus": "حالة الدفع",
+      "paymentInfo": "الدفع",
+      "paymentMethod": "طريقة الدفع",
       "items": "الأصناف",
       "total": "الإجمالي",
       "gift": "هدية",
@@ -118,6 +121,9 @@
     "money": {
       "subtotal": "المجموع الفرعي",
       "discountTotal": "الخصم",
+      "firstOrdersDiscount": "خصم الطلبات الأولى",
+      "includedInDiscount": "مشمول في الخصم",
+      "codFee": "رسوم الدفع عند الاستلام",
       "shippingFee": "الشحن",
       "personalizationTotal": "التخصيص",
       "giftWrapFee": "تغليف الهدية",
@@ -138,9 +144,9 @@
       "paymentFailed": "فشل الدفع",
       "pendingVerification": "بانتظار التحقق"
     },
-    "paymentStatus": { "paid": "مدفوع", "pending": "قيد الانتظار", "failed": "فشل الدفع" },
+    "paymentStatus": { "paid": "مدفوع", "pending": "قيد الانتظار", "failed": "فشل الدفع", "pending_collection": "بانتظار التحصيل", "collected": "تم التحصيل", "not_collected": "لم يتم التحصيل" },
     "values": {
-      "tabby": "تابي", "tamara": "تمارا", "tap": "Tap", "guest": "زائر", "registered": "مسجل", "system": "النظام", "admin": "مسؤول", "card": "بطاقة" },
+      "tabby": "تابي", "tamara": "تمارا", "tap": "Tap", "guest": "زائر", "registered": "مسجل", "system": "النظام", "admin": "مسؤول", "card": "بطاقة", "cod": "الدفع عند الاستلام" },
     "affiliate": {
       "title": "إسناد المسوّق",
       "name": "المسوّق",

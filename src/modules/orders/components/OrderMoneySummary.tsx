@@ -19,7 +19,20 @@ export function OrderMoneySummary({ order }: { order?: OrderDetail }) {
     'taxableAmount',
   ] as const
   const facts = [
-    ...fields.map((field) => [t(`orders.money.${field}`), format(money?.[field])]),
+    ...fields.flatMap((field) => [
+      [t(`orders.money.${field}`), format(money?.[field])],
+      ...(field === 'discountTotal' && order?.firstOrderDiscount
+        ? [
+            [
+              `${t('orders.money.firstOrdersDiscount')} (${order.firstOrderDiscount.percent}% · ${t('orders.money.includedInDiscount')})`,
+              format(order.firstOrderDiscount.amount),
+            ],
+          ]
+        : []),
+      ...(field === 'giftWrapFee' && order?.payment.method === 'cod' && money?.codFee != null
+        ? [[t('orders.money.codFee'), format(money.codFee)]]
+        : []),
+    ]),
     [t('orders.money.vatRate'), vatRate],
     [t('orders.money.vatAmount'), format(money?.vat.amount)],
   ]

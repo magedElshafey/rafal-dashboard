@@ -9,7 +9,15 @@ import {
 import { ordersKeys } from '../queries/orders.keys'
 
 describe('Orders server query serialization', () => {
-  it('isolates current confirmed payment filters', () => expect(paymentFilterValues).toEqual(['paid', 'pending']))
+  it('isolates confirmed payment filters', () =>
+    expect(paymentFilterValues).toEqual(['paid', 'pending', 'pending_collection', 'collected', 'not_collected']))
+  it('serializes only supported COD method and payment statuses', () => {
+    expect(
+      serializeOrdersFilters(readOrdersFilters({ payment_method: 'cod', payment_status: 'pending_collection' }))
+    ).toEqual({ payment_method: 'cod', payment_status: 'pending_collection' })
+    expect(serializeOrdersFilters(readOrdersFilters({ payment_method: 'card', payment_status: 'unknown' }))).toEqual({})
+    expect(serializeOrdersFilters({ ...emptyOrdersFilters, paymentStatus: 'unknown' })).toEqual({})
+  })
   it.each(['isGift', 'isGuest'] as const)('preserves all/yes/no for %s', (key) => {
     const wireKey = key === 'isGift' ? 'is_gift' : 'is_guest'
     expect(serializeOrdersFilters(emptyOrdersFilters)).not.toHaveProperty(wireKey)
@@ -53,6 +61,8 @@ describe('Orders server query serialization', () => {
       { search: 'x' },
       { status: 'confirmed' },
       { paymentStatus: 'pending' },
+      { paymentStatus: 'collected' },
+      { paymentMethod: 'cod' as const },
       { warehouseId: 2 },
       { dateFrom: '2026-10-01' },
       { dateTo: '2026-10-04' },

@@ -9,6 +9,7 @@ import OrderDetailPage from '../pages/OrderDetailPage'
 import { VariantAttributes } from '../components/OrderItems'
 import { OrderReturnsSection } from '../components/OrderReturnsSection'
 import { OrderMoneySummary } from '../components/OrderMoneySummary'
+import { OrderPaymentSections } from '../components/OrderPaymentSections'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { ordersKeys } from '../queries/orders.keys'
 import { emptyOrdersFilters } from '../utils/order-filters'
@@ -70,6 +71,92 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Order Show', () => {
+  it.each(['SAR', 'AED', 'KWD'])('shows backend COD and discount amounts in %s without changing totals', (currency) => {
+    const order = normalizeOrderDetail({
+      ...show.data,
+      payment: {
+        ...show.data.payment,
+        method: 'cod',
+        method_label: 'Cash on Delivery',
+        status: 'pending_collection',
+        status_label: 'Awaiting collection',
+        cod_amount_to_collect: '12.345',
+      },
+      money: { ...show.data.money, currency, cod_fee: '1.250' },
+      first_order_discount: { percent: '10.00', amount: '4.125' },
+    })
+    const originalMoney = structuredClone(order.money)
+    renderOrders(
+      <>
+        <OrderPaymentSections order={order} />
+        <OrderMoneySummary order={order} />
+      </>
+    )
+    expect(screen.getByText('Awaiting collection')).toBeInTheDocument()
+    expect(screen.getAllByText('Cash on Delivery').length).toBeGreaterThan(0)
+    expect(screen.getByText(orderMoneyLabel('12.345', currency, 'en'))).toBeInTheDocument()
+    expect(screen.getByText(orderMoneyLabel('1.250', currency, 'en'))).toBeInTheDocument()
+    expect(screen.getByText('First Orders Discount (10.00% · included in Discount)')).toBeInTheDocument()
+    expect(screen.getByText(orderMoneyLabel('4.125', currency, 'en'))).toBeInTheDocument()
+    expect(screen.getByText(orderMoneyLabel(order.money.total, currency, 'en'))).toBeInTheDocument()
+    expect(order.money).toEqual(originalMoney)
+  })
+
+  it('omits collection and discount breakdown for explicit null values', () => {
+    const order = normalizeOrderDetail({
+      ...show.data,
+      payment: { ...show.data.payment, method: 'cod', status: 'collected', cod_amount_to_collect: null },
+      money: { ...show.data.money, cod_fee: '0.00' },
+      first_order_discount: null,
+    })
+    renderOrders(
+      <>
+        <OrderPaymentSections order={order} />
+        <OrderMoneySummary order={order} />
+      </>
+    )
+    expect(screen.queryByText('COD amount to collect')).not.toBeInTheDocument()
+    expect(screen.queryByText(/First Orders Discount/)).not.toBeInTheDocument()
+    expect(screen.getByText('COD fee')).toBeInTheDocument()
+    const feeRow = screen.getByText('COD fee').parentElement
+    if (!feeRow) throw new Error('Missing COD fee row')
+    expect(within(feeRow).getByText(orderMoneyLabel('0.00', order.money.currency, 'en'))).toBeInTheDocument()
+  })
+  it('shows an explicit zero COD collection amount rather than treating it as unavailable', () => {
+    const order = normalizeOrderDetail({
+      ...show.data,
+      payment: { ...show.data.payment, method: 'cod', status: 'pending_collection', cod_amount_to_collect: '0.00' },
+    })
+    renderOrders(<OrderPaymentSections order={order} />)
+    expect(screen.getByText('COD amount to collect')).toBeInTheDocument()
+    expect(screen.getByText(orderMoneyLabel('0.00', order.money.currency, 'en'))).toBeInTheDocument()
+  })
+  it('shows Arabic payment and discount labels while retaining backend status wording', async () => {
+    await i18n.changeLanguage('ar')
+    const order = normalizeOrderDetail({
+      ...show.data,
+      payment: {
+        ...show.data.payment,
+        method: 'cod',
+        method_label: 'الدفع عند الاستلام',
+        status: 'pending_collection',
+        status_label: 'التحصيل بانتظار',
+        cod_amount_to_collect: '12.50',
+      },
+      money: { ...show.data.money, cod_fee: '2.00' },
+      first_order_discount: { percent: 10, amount: '5.00' },
+    })
+    renderOrders(
+      <>
+        <OrderPaymentSections order={order} />
+        <OrderMoneySummary order={order} />
+      </>
+    )
+    expect(screen.getByText('التحصيل بانتظار')).toBeInTheDocument()
+    expect(screen.getByText('المبلغ المطلوب تحصيله عند الاستلام')).toBeInTheDocument()
+    expect(screen.getByText('رسوم الدفع عند الاستلام')).toBeInTheDocument()
+    expect(screen.getByText('خصم الطلبات الأولى (10% · مشمول في الخصم)')).toBeInTheDocument()
+  })
   it.each(['en', 'ar'])('localizes partial-return terminal order statuses in %s', async (language) => {
     await i18n.changeLanguage(language)
     renderOrders(

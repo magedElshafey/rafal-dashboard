@@ -74,6 +74,45 @@ describe('Orders Index', () => {
     expect(screen.getAllByText('Pending')).toHaveLength(2)
     expect(screen.getAllByText('Yes')).toHaveLength(2)
   })
+  it('shows COD payment labels and a precise collection amount in both layouts without inventing null amounts', async () => {
+    listResponse = {
+      ...index,
+      data: [
+        {
+          ...index.data[0],
+          id: 21,
+          payment_method: 'cod',
+          payment_status: 'pending_collection',
+          payment_status_label: 'Awaiting collection',
+          cod_amount_to_collect: '12.345',
+          currency: { code: 'KWD', decimals: 3 },
+        },
+        {
+          ...index.data[0],
+          id: 22,
+          display_number: '#RF-10022',
+          payment_method: 'cod',
+          payment_status: 'collected',
+          payment_status_label: 'Collected by courier',
+          cod_amount_to_collect: null,
+        },
+      ],
+      meta: { ...index.meta, last_page: 1 },
+    }
+    const { container } = renderOrders(<OrdersPage />)
+    await screen.findAllByText('Awaiting collection')
+    for (const root of [
+      container.querySelector('[data-slot="responsive-data-desktop"]'),
+      container.querySelector('[data-slot="responsive-data-mobile-cards"]'),
+    ]) {
+      if (!(root instanceof HTMLElement)) throw new Error('Missing responsive view')
+      expect(within(root).getByText('Awaiting collection')).toBeInTheDocument()
+      expect(within(root).getByText('Collected by courier')).toBeInTheDocument()
+      expect(within(root).getByText('12.345 KWD')).toBeInTheDocument()
+      expect(within(root).getAllByText('Cash on Delivery')).toHaveLength(2)
+      expect(within(root).getAllByText(/COD amount to collect:/)).toHaveLength(1)
+    }
+  })
   it('shows a stable skeleton, then empty state', async () => {
     let resolve: (value: unknown) => void = () => {}
     http.get.mockImplementationOnce(
@@ -127,6 +166,32 @@ describe('Orders Index', () => {
 })
 
 describe('URL search and server filters', () => {
+  it('applies and clears COD filters through the URL while preserving unrelated filters', async () => {
+    const user = userEvent.setup()
+    renderOrders(<OrdersPage />, '/dashboard/orders?search=RF&status=confirmed&page=3&view=compact')
+    await screen.findAllByText('#RF-10021')
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.click(screen.getByRole('combobox', { name: 'Payment method' }))
+    await user.click(screen.getByRole('option', { name: 'Cash on Delivery' }))
+    await user.click(screen.getByRole('combobox', { name: 'Payment status' }))
+    await user.click(screen.getByRole('option', { name: 'Pending Collection' }))
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(indexCalls().at(-1)?.query).toEqual({
+        search: 'RF',
+        status: 'confirmed',
+        payment_method: 'cod',
+        payment_status: 'pending_collection',
+        page: 1,
+      })
+    )
+    expect(screen.getByTestId('location')).toHaveTextContent('view=compact')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('page=3')
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await waitFor(() => expect(indexCalls().at(-1)?.query).toEqual({ page: 1 }))
+    expect(screen.getByTestId('location')).toHaveTextContent('view=compact')
+  })
   it('starts a new pagination stream when search changes after loading page two', async () => {
     http.get.mockImplementation(async ({ url, query }: Request) => {
       if (url.endsWith('/statuses')) return { data: statuses }
@@ -218,7 +283,13 @@ describe('URL search and server filters', () => {
     expect(screen.getAllByRole('option')).toHaveLength(9)
     await user.click(screen.getByRole('option', { name: 'Processing' }))
     await user.click(screen.getByRole('combobox', { name: 'Payment status' }))
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Paid', 'Pending'])
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Paid',
+      'Pending',
+      'Pending Collection',
+      'Collected',
+      'Not Collected',
+    ])
     await user.click(screen.getByRole('option', { name: 'Pending' }))
     await user.click(screen.getByRole('combobox', { name: 'Warehouse' }))
     await user.click(await screen.findByRole('option', { name: 'Jeddah West Warehouse' }))
@@ -243,6 +314,20 @@ describe('URL search and server filters', () => {
     )
     expect(http.get.mock.calls.filter((call) => (call[0] as Request).url.endsWith('/statuses'))).toHaveLength(1)
   })
+  it('exposes localized COD filters with accessible Arabic labels', async () => {
+    await i18n.changeLanguage('ar')
+    const user = userEvent.setup()
+    renderOrders(<OrdersPage />)
+    await screen.findAllByText('#RF-10021')
+    await user.click(screen.getByRole('button', { name: 'تصفية' }))
+    const method = screen.getByRole('combobox', { name: 'طريقة الدفع' })
+    const status = screen.getByRole('combobox', { name: 'حالة الدفع' })
+    await user.click(method)
+    await user.click(screen.getByRole('option', { name: 'الدفع عند الاستلام' }))
+    await user.click(status)
+    for (const label of ['بانتظار التحصيل', 'تم التحصيل', 'لم يتم التحصيل'])
+      expect(screen.getByRole('option', { name: label })).toBeInTheDocument()
+  })
   it('restores URL filters on browser back navigation', async () => {
     renderOrders(<OrdersPage />, '/dashboard/orders?is_gift=0')
     await screen.findAllByText('#RF-10021')
@@ -260,7 +345,16 @@ describe('URL search and server filters', () => {
     expect(trigger).toHaveClass('border-border', 'bg-muted', 'text-foreground', 'focus-visible:ring-ring/20')
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
     await user.click(trigger)
-    for (const label of ['Status', 'Payment status', 'Warehouse', 'Gift', 'Guest order', 'From date', 'To date'])
+    for (const label of [
+      'Status',
+      'Payment method',
+      'Payment status',
+      'Warehouse',
+      'Gift',
+      'Guest order',
+      'From date',
+      'To date',
+    ])
       expect(screen.getByLabelText(label)).toBeInTheDocument()
     for (const control of screen
       .getAllByRole('combobox')

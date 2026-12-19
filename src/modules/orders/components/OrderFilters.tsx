@@ -43,6 +43,14 @@ export function OrderFilters() {
         />
       )}
       <FilterSelect
+        name="payment_method"
+        label={t('orders.fields.paymentMethod')}
+        placeholder={all}
+        data={[{ value: 'cod', label: t('orders.values.cod') }]}
+        valueKey="value"
+        labelKey="label"
+      />
+      <FilterSelect
         name="payment_status"
         label={t('orders.fields.paymentStatus')}
         placeholder={all}

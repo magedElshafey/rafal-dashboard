@@ -30,6 +30,9 @@ export type OrderListItem = OrderIdentity & {
   total: string
   currency: string
   paymentStatus: string
+  paymentMethod?: string
+  paymentStatusLabel?: string
+  codAmountToCollect?: string | null
   isGift: boolean
 }
 export type OrderItem = {
@@ -49,6 +52,7 @@ export type OrderMoney = {
   shippingFee: string
   personalizationTotal: string
   giftWrapFee: string
+  codFee?: string | null
   taxableAmount: string | null
   vat: { rate: string | null; amount: string }
   total: string
@@ -98,7 +102,16 @@ export type OrderDetail = Omit<OrderIdentity, 'customer'> & {
   money: OrderMoney
   coupon: unknown
   loyalty: OrderLoyalty | null
-  payment: { method: string; status: string; reference: string | null; paidAt: string | null }
+  firstOrderDiscount?: { percent: number | string; amount: string } | null
+  payment: {
+    method: string
+    methodLabel?: string
+    status: string
+    statusLabel?: string
+    codAmountToCollect?: string | null
+    reference: string | null
+    paidAt: string | null
+  }
   statusHistory: {
     fromStatus: string | null
     toStatus: string
@@ -118,6 +131,7 @@ export type OrdersFilters = {
   search: string
   status: string | null
   paymentStatus: string | null
+  paymentMethod: 'cod' | null
   dateFrom: string
   dateTo: string
   warehouseId: number | null
